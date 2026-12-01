@@ -85,7 +85,7 @@
       game.actionUp();
     };
     window.addEventListener('blur', () => { center(); actionId = null; game.actionUp(); });
-    el.hand = mk(ui, 'w-hand', '👇');
+    el.hand = mk(ui, 'w-hand', '↓');
     el.hand.setAttribute('aria-hidden', 'true');
     el.skip = document.createElement('button');
     el.skip.className = 'w-skip';
@@ -141,8 +141,8 @@
     installControls(ui);
     const T = CV.logic.reel.TUNE;
     el.safe.style.bottom = T.SAFE_LO * 100 + '%'; el.safe.style.height = (T.SAFE_HI - T.SAFE_LO) * 100 + '%';
-    el.book = button(ui, 'w-btn w-book', '📖 ' + t('Sổ cá'), () => { TW.game.panel(true); });
-    el.shop = button(ui, 'w-btn w-shop', '🎣 ' + t('Nâng cấp'), () => TW.game.panel('shop'));
+    el.book = button(ui, 'w-btn w-book', t('Sổ cá'), () => { TW.game.panel(true); });
+    el.shop = button(ui, 'w-btn w-shop', t('Nâng cấp'), () => TW.game.panel('shop'));
     el.dial = mk(ui, 'w-dial');
     el.needle = mk(el.dial, 'w-needle');
     // bảng tên ở màn khoe cá
@@ -170,6 +170,21 @@
     lang.textContent = 'VI / EN';
     lang.onclick = ev => { ev.stopPropagation(); CV.i18n.set(CV.i18n.lang() === 'vi' ? 'en' : 'vi'); };
     const actions = mk(ui, 'w-top-actions');
+    const menu = el.menu = button(ui, 'w-menu', '⋯', () => toggleMenu(actions.hidden));
+    function toggleMenu(open) {
+      actions.hidden = !open;
+      menu.setAttribute('aria-expanded', String(open));
+    }
+    el.closeMenu=()=>toggleMenu(false);
+    toggleMenu(false);
+    menu.setAttribute('aria-controls', 'tw-top-actions');
+    actions.appendChild(document.getElementById('tw-audio-ctl') || document.createElement('div'));
+    window.addEventListener('pointerdown', ev => {
+      if (!actions.hidden && !actions.contains(ev.target) && !menu.contains(ev.target)) toggleMenu(false);
+    }, true);
+    window.addEventListener('keydown', ev => {
+      if (ev.key === 'Escape' && !actions.hidden) { toggleMenu(false); menu.focus(); }
+    });
     actions.id = 'tw-top-actions';
     actions.appendChild(lang);
     function setPhoto(on) {
@@ -177,9 +192,13 @@
       ui.classList.toggle('w-photo-mode', on);
       (on ? el.restore : el.photo).focus?.({preventScroll:true});
     }
-    el.photo = button(ui, 'w-photo', '📷', () => setPhoto(true));
+    el.photo = button(actions, 'w-photo', '', () => {toggleMenu(false); setPhoto(true);});
     el.restore = button(ui, 'w-restore', '', () => setPhoto(false));
+    const reset=button(actions, 'w-reset', '', () => { if (window.confirm(t('Bấm lần nữa: xóa tiền, ngày và nhà, làm lại từ ngày 1'))) {TW.game.restart();location.reload();} });
     function photoLabels() {
+      menu.setAttribute('aria-label', CV.i18n.lang()==='vi'?'Tùy chọn':'Options');
+      reset.textContent=t('Chơi lại từ đầu');
+      el.photo.textContent=CV.i18n.lang()==='vi'?'Chụp ảnh':'Photo mode';
       el.photo.title = t('Ẩn giao diện để chụp cảnh');
       el.photo.setAttribute('aria-label', el.photo.title);
       el.restore.setAttribute('aria-label', t('Hiện lại giao diện'));
@@ -190,8 +209,8 @@
       lang.setAttribute('aria-label', CV.i18n.lang() === 'vi' ? 'Switch to English' : 'Chuyển sang tiếng Việt');
       el.stick.setAttribute('aria-label', t('Cần chèo'));
       el.skip.textContent = t('Bỏ qua');
-      el.book.textContent = '📖 ' + t('Sổ cá');
-      el.shop.textContent = '🎣 ' + t('Nâng cấp');
+      el.book.textContent = t('Sổ cá');
+      el.shop.textContent = t('Nâng cấp');
       el.wLead.textContent = t('Cá vàng cất tiếng: “Thả ta về biển, ta cho ông một điều ước.”');
       el.normalWish.textContent = t('Ước');
       el.release.textContent = t('Thả cá, không ước');
@@ -286,7 +305,7 @@
       el.day = S.day;
       el.weatherMood = S.weatherMood;
       const time = [Math.floor(mins / 60), mins % 60].map(v => String(v).padStart(2, '0')).join(':');
-      el.clock.textContent = t('Ngày ') + S.day + ' · ' + time + ' ' + ({calm:'☀',wind:'🌬',fog:'🌫',rain:'🌧',storm:'⛈',squall:'🌩'}[S.weatherMood] || '');
+      el.clock.textContent = t('Ngày ') + S.day + ' · ' + time + ' ' + t(TW.weather?.mood?.name || '');
       el.clock.classList.toggle('w-dusk', S.hour >= 17 && S.hour < 19.5);
     }
     const hint = lesson || (G.panel ? '' : G.state === 'result' ? t(G.msg) :
@@ -299,7 +318,8 @@
     const sub = sail && !G.panel ? [S.hour >= 17 && t('Sắp tối · Về nhà'), TW.home.reminder()].filter(Boolean).join(' · ') : '';
     if (el.sub.textContent !== sub) el.sub.textContent = sub;
     const P = TW.game.prog(), atHome = !!(P && P.family && P.family.atHome), modal = atHome || !!G.panel || G.state === 'wish';
-    el.photo.hidden = modal || G.state === 'show';
+    el.menu.hidden = modal || G.state === 'show';
+    if (el.menu.hidden && !document.getElementById('tw-top-actions').hidden) el.closeMenu();
     el.clock.hidden = modal;
     el.count.hidden = modal;
     if (el.lang) el.lang.hidden = modal;

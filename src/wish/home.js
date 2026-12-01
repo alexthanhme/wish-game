@@ -136,24 +136,35 @@
   function room(parent,h) {
     const img=endingData(h.ending)?.img;
     const portrait=node(parent,'img');
-    portrait.onerror=()=>{portrait.onerror=null; portrait.src=NHA;};
-    portrait.src=img || 'assets/nha-'+mood()+'.webp';
+    const fallback=h.ending && !endingData(h.ending)?.win ? 'assets/empty-home.webp' : NHA;
+    portrait.onerror=()=>{portrait.onerror=null; portrait.src=fallback;};
+    portrait.src=img || fallback;
     portrait.alt=h.ending ? message(endingData(h.ending)?.title || h.ending) : t('Nhã ngồi trên ghế tre bên cửa sổ nhìn ra biển');
     portrait.width=1000; portrait.height=563;
   }
-  function render() { draw(); if (foot && !sheet.hidden) content.appendChild(foot); }
+  function render() { draw(); if (foot && !sheet.hidden) {footReset.hidden=!!family().ending; content.appendChild(foot);} }
+  let packRequest, packReady=false;
+  function loadStories() {
+    if (packReady || packRequest || typeof fetch!=='function') return;
+    const url=location.pathname.endsWith('dev.html')?'src/data/home-events.json':'home-events.json';
+    packRequest=fetch(url).then(r=>{if(!r.ok)throw Error(r.status);return r.json();}).then(rows=>{
+      TW.data.events.push(...rows);
+    }).catch(()=>{}).finally(()=>{packReady=true; render();});
+  }
   function draw() {
     const p=progress(),h=p.family;
     sheet.hidden=!h.atHome;
     if (!h.atHome) return;
+    loadStories();
     content.replaceChildren();
     footReset.textContent='↺ '+t('Chơi lại từ đầu'); footReset._sure=false;
     footLang.setAttribute('aria-label',CV.i18n.lang()==='vi'?'Switch to English':'Chuyển sang tiếng Việt');
     node(content,'h2',message(endingData(h.ending)?.title || h.ending || houses[h.house])+t(' · Ngày ')+h.day);
     room(content,h);
     node(content,'p',t('Tâm tình của Nhã ')+h.love+'/'+caps[h.house]+' · '+p.coins+t(' xu · Giỏ ')+h.basket.length+t(' cá'));
+    const shareRow=node(content,'nav');
     if (h.ending || p.bestDays >= 1) {
-      const share = button(content, t('Khoe kỷ lục'), async () => {
+      const share = button(shareRow, t('Khoe kỷ lục'), async () => {
         const text = CV.i18n.record(p.bestDays);
         if (navigator.share) {
           try { await navigator.share({text}); return; }
@@ -167,8 +178,8 @@
     }
     if(h.ending) {
       node(content,'p',message(endingData(h.ending)?.text || h.ending));
-      node(content,'p',t('Kỷ lục ')+p.bestDays+t(' ngày · Kết cục đã gặp: ')+p.endings.map(k=>message(endingData(k)?.title || k)).join(', '));
-      button(content,t('Chơi lại'),()=>{game().restart();render();});return;
+      node(content,'p',t('Kỷ lục ')+p.bestDays+t(' ngày · Kết cục đã gặp: ')+p.endings.length+'/10 · '+p.endings.map(k=>message(endingData(k)?.title || k)).join(', '));
+      content.appendChild(shareRow); button(shareRow,t('Chơi lại'),()=>{game().restart();render();});return;
     }
     node(content,'p','Nhã · '+t(lines[h.scene]||lines.visit));
     if (!h.meal) node(content,'p',reminder());
@@ -177,6 +188,7 @@
     if (target>=0 && h.house<=target) node(content,'p',local('Nhã muốn ','Nhã wants ')+t(houses[target+1])+local(' trước hết ngày ',' by the end of day ')+([5,12,20][target]+2));
     const nav=node(content,'nav');
     if(h.meal){
+      if (!packReady && packRequest && h.pendingEvent) return;
       const event=CV.logic.events.pending(h);
       if (event) {
         node(content,'p',message(event.text));
@@ -211,7 +223,7 @@
   }
   let foot,footLang,footReset;
   function init(ui,row) {
-    dock=button(ui,'🏠 ' + t('Về nhà'),()=>enter()); dock.className='w-housebtn';dock.setAttribute('aria-label',t('Về nhà'));
+    dock=button(ui,t('Về nhà'),()=>enter()); dock.className='w-housebtn';dock.setAttribute('aria-label',t('Về nhà'));
     sheet=node(ui,'section');sheet.className='w-home';content=node(sheet,'article');
     // chân trang nhỏ: đổi ngôn ngữ + chơi lại từ đầu (ít dùng nên để nhỏ, cuối trang)
     foot=node(sheet,'footer');foot.className='w-home-foot';
@@ -221,7 +233,7 @@
       game().restart();location.reload();
     });
     wishButton=button(row,'',familyWish);wishButton.className='w-btn w-gold'; ensureRequest(); render();
-    CV.i18n.onChange(()=>{dock.textContent='🏠 ' + t('Về nhà');dock.setAttribute('aria-label',t('Về nhà'));render();update();});
+    CV.i18n.onChange(()=>{dock.textContent=t('Về nhà');dock.setAttribute('aria-label',t('Về nhà'));render();update();});
   }
   function update() {
     const g=game().state, atHome=!!family().atHome;

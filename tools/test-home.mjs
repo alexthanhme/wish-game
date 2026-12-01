@@ -35,7 +35,12 @@ for (const name of ['events','endings']) {
   const path=new URL('../src/data/'+name+'.js',import.meta.url);
   if (existsSync(path)) vm.runInContext(readFileSync(path,'utf8'),ctx);
 }
-const storyEvents=ctx.TW.data.events;
+const sideStories=JSON.parse(readFileSync(new URL('../src/data/home-events.json',import.meta.url),'utf8'));
+const storyEvents=[...ctx.TW.data.events,...sideStories];
+const cycle={day:10,house:1,love:50,flags:{},seen:{}};
+ctx.TW.data.events=sideStories;
+for(let i=0;i<sideStories.length;i++){ctx.CV.logic.events.draw(cycle,0);cycle.day++;}
+assert.equal(Object.keys(cycle.seen).length,sideStories.length);
 ctx.TW.data.events=[];
 game.init();
 const ui=new Element(), wish=new Element();
@@ -77,7 +82,7 @@ press('VI / EN');
 assert.equal(changes,1);
 assert.equal(game.prog().lang,'en');
 assert.equal(ctx.CV.logic.save.load(storage).lang,'en');
-assert.ok(ui.all().some(el=>el.textContent?.startsWith('The Wish Nhã Overheard')));
+assert.ok(ui.all().some(el=>el.textContent?.startsWith('Nhã Returns Her Wedding Ring')));
 const shareButton=ui.all().find(el=>el.textContent==='Share Record');
 let shared;
 ctx.navigator.share=async ({text})=>{shared=text;};
@@ -104,7 +109,7 @@ for (const [language,search,savedLang,expected] of [
 console.log('Đạt: chọn và lưu ngôn ngữ, đổi tại Nhà, chia sẻ và sao chép kỷ lục VI/EN.');
 
 const hud = new Element();
-ctx.document.getElementById = () => hud;
+ctx.document.getElementById = id => id==='tw-ui' ? hud : hud.all().find(el=>el.id===id);
 ctx.TW.on = () => {};
 ctx.TW.boat.rest = {px:0,pz:0};
 ctx.TW.state.hour = 6;
