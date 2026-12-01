@@ -1,0 +1,1072 @@
+// CHỦ FILE: Gemini-Neon. Lõi đọc để dựng cá 3D / 2.5D trên màn khoe cá và sổ cá.
+//
+// Triết lý hiển thị (chuẩn hồ cá Koi — cá tươi sống vừa nhấc khỏi mặt biển, ướt bóng và óng vảy):
+//   - Không tô một màu bẹt: thân luôn chuyển 5 tầng từ Lưng sẫm -> Hông trên -> Đường bên -> Hông dưới -> Bụng ngọc trai.
+//   - Lớp nhớt nước biển (wetness) + ánh xà cừ theo góc nghiêng (iridescence Fresnel) tạo cảm giác cá thật đang thở.
+//   - Vây mỏng bán trong suốt (opacity giảm dần từ gốc ra ngọn) có tia xương vây (rayColor) và viền vây (rimColor).
+//   - Mắt ướt nhiều lớp: mống mắt chuyển sắc + con ngươi đen sâu + đốm phản quang trắng sắc nét.
+//   - Cá Vàng ('ca-vang') là tuyệt tác trung tâm: vảy lớn ánh vàng lá thếp 24K, điểm vân đỏ chu sa Kohaku trên đỉnh đầu,
+//     bộ vây lụa voan 3 thùy dài thướt tha uốn sóng mềm như dải lụa sống.
+//
+// Khóa xuất ra (báo Fable):
+//   CV.data.fishLook      — bảng tra theo id loài cá ('ca-nuc', 'ca-com', 'ca-bac-ma', 'ca-thu', 'ca-bop', 'ca-vang', 'ca-chim')
+//   CV.data.fishLookFor   — hàm (fishId) trả về cấu hình ngoại hình (kèm sẵn mảng màu tuyến tính .linear cho WebGL)
+(function () {
+  function hexToLinear(hex) {
+    var h = String(hex || '#000000').replace('#', '');
+    if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+    var n = parseInt(h, 16) || 0;
+    return [
+      Math.pow(((n >> 16) & 255) / 255, 2.2),
+      Math.pow(((n >> 8) & 255) / 255, 2.2),
+      Math.pow((n & 255) / 255, 2.2)
+    ];
+  }
+
+  // Đường cong mặt cắt dọc thân chuẩn hóa: [x01 (0=mũi..1=gốc đuôi), caoLưng 0..1, sâuBụng 0..1, dàyNgang 0..1]
+  // Giúp lõi dựng lưới 3D tròn lẳn tự nhiên thay vì dẹt phẳng.
+  var LOOKS = {
+    // 1. CÁ NỤC SUÔN (Decapterus maruadsi) — thân thoi tròn săn chắc, sọc vàng đồng dọc đường bên, đốm đen nắp mang
+    'ca-nuc': {
+      id: 'ca-nuc',
+      commonName: 'Cá nục suôn',
+      body: {
+        aspect: 3.9,          // dài / cao thân (không tính vây đuôi)
+        thickness: 0.62,      // độ dày ngang / chiều cao thân (mình tròn thoi)
+        headRatio: 0.24,      // tỷ lệ đầu / chiều dài thân
+        snoutSharpness: 0.68,
+        peduncleHeight: 0.085,// cuống đuôi thon gọn có vảy gờ cứng
+        profileCurve: [
+          [0.00, 0.00, 0.00, 0.00],
+          [0.08, 0.34, 0.28, 0.36],
+          [0.22, 0.76, 0.70, 0.78],
+          [0.38, 0.98, 0.96, 1.00],
+          [0.55, 0.92, 0.90, 0.92],
+          [0.72, 0.66, 0.62, 0.68],
+          [0.86, 0.32, 0.30, 0.38],
+          [0.95, 0.16, 0.16, 0.22],
+          [1.00, 0.14, 0.14, 0.16]
+        ]
+      },
+      gradient: {
+        dorsal: '#163d52',     // lưng xanh lam lục biển sâu
+        upperFlank: '#3b738c', // hông trên xanh ngọc thép
+        lateral: '#8fb2c2',    // trục giữa ánh bạc lam
+        lowerFlank: '#d2e0e8', // hông dưới bạc sáng
+        belly: '#f2f6f8',      // bụng trắng xà cừ
+        stops: [0.0, 0.28, 0.52, 0.74, 1.0]
+      },
+      iridescence: {
+        strength: 0.72,
+        fresnelPower: 2.4,
+        wetness: 0.90,
+        roughness: 0.18,
+        tintPrimary: '#63d4c6',   // ánh xanh ngọc lục bảo khi nghiêng nắng
+        tintSecondary: '#c8a2e8'  // ánh hồng tím nhẹ dọc bụng bạc
+      },
+      scales: {
+        size: 0.026,          // vảy nhỏ mịn ánh bạc
+        relief: 0.32,
+        rimTint: '#e3f0f5'
+      },
+      markings: {
+        lateralStripe: { color: '#d4b257', y: 0.53, width: 0.048, alpha: 0.82, scutesFrom: 0.62 }, // sọc vàng đồng + gờ vảy đuôi
+        gillSpot: { color: '#101820', x: 0.23, y: 0.60, radius: 0.024, alpha: 0.92 },              // chấm đen đặc trưng mép nắp mang
+        bars: null,
+        spots: null,
+        patches: null
+      },
+      fins: {
+        baseColor: '#b9c9b8',
+        tipColor: '#d9c97e',  // vây đuôi và vây lưng phớt vàng lục nhạt đặc trưng cá nục tươi
+        rimColor: '#52635c',
+        rayColor: '#e8efe6',
+        pectoralColor: '#dce6ea',
+        opacityBase: 0.76,
+        opacityTip: 0.32,
+        lengthScale: 1.0,
+        finlets: 1            // 1 vây phụ nhỏ sát gốc đuôi
+      },
+      tail: {
+        shape: 'forked-deep', // đuôi chẻ chữ V sâu, hai thùy nhọn gọn
+        lengthRatio: 0.22,
+        spread: 0.48,
+        notchDepth: 0.62,
+        flowWave: 0.28
+      },
+      eye: {
+        pos: [0.11, 0.58],
+        sizeRatio: 0.058,     // mắt cá nục to trong
+        irisInner: '#e6d39c',
+        irisOuter: '#8c99a6',
+        pupil: '#070a0f',
+        specular: '#ffffff',
+        gloss: 0.95
+      }
+    },
+
+    // 2. CÁ CƠM NGỌC (Stolephorus commersonnii) — thân mảnh trong mờ như ngọc, dải gương bạc chói dọc hông
+    'ca-com': {
+      id: 'ca-com',
+      commonName: 'Cá cơm ngọc',
+      body: {
+        aspect: 5.5,
+        thickness: 0.48,
+        headRatio: 0.21,
+        snoutSharpness: 0.75, // mõm hơi nhô trong trẻo
+        peduncleHeight: 0.095,
+        translucency: 0.38,   // thịt cá trong mờ ánh ngọc khi soi ngược sáng
+        profileCurve: [
+          [0.00, 0.00, 0.00, 0.00],
+          [0.09, 0.38, 0.26, 0.35],
+          [0.22, 0.74, 0.66, 0.72],
+          [0.40, 0.96, 0.92, 0.96],
+          [0.58, 0.88, 0.84, 0.88],
+          [0.76, 0.58, 0.52, 0.60],
+          [0.90, 0.30, 0.28, 0.34],
+          [1.00, 0.18, 0.18, 0.20]
+        ]
+      },
+      gradient: {
+        dorsal: '#3a6978',     // lưng xanh lục ngọc trong
+        upperFlank: '#7ba3b0',
+        lateral: '#dce8ed',
+        lowerFlank: '#e6eff2',
+        belly: '#f5f9fa',
+        stops: [0.0, 0.30, 0.50, 0.76, 1.0]
+      },
+      iridescence: {
+        strength: 0.85,
+        fresnelPower: 2.1,
+        wetness: 0.94,
+        roughness: 0.14,
+        tintPrimary: '#b8f2ec',
+        tintSecondary: '#f2d5e8'
+      },
+      scales: {
+        size: 0.032,          // vảy mỏng óng dễ bắt sáng
+        relief: 0.22,
+        rimTint: '#ffffff'
+      },
+      markings: {
+        lateralStripe: { color: '#f7fbfc', y: 0.50, width: 0.095, alpha: 0.96, metallic: 0.95 }, // dải bạc sáng như gương
+        gillSpot: null,
+        bars: null,
+        spots: { color: '#284957', zone: 'dorsal-line', count: 16, size: 0.007, alpha: 0.45 },
+        patches: null
+      },
+      fins: {
+        baseColor: '#d9e6eb',
+        tipColor: '#eef5f7',
+        rimColor: '#90a8b3',
+        rayColor: '#ffffff',
+        pectoralColor: '#e8f1f5',
+        opacityBase: 0.52,    // vây mỏng tang trong suốt
+        opacityTip: 0.16,
+        lengthScale: 0.92,
+        finlets: 0
+      },
+      tail: {
+        shape: 'forked-deep',
+        lengthRatio: 0.20,
+        spread: 0.42,
+        notchDepth: 0.58,
+        flowWave: 0.32
+      },
+      eye: {
+        pos: [0.095, 0.57],
+        sizeRatio: 0.064,
+        irisInner: '#f0f4f7',
+        irisOuter: '#9cb0bd',
+        pupil: '#06090d',
+        specular: '#ffffff',
+        gloss: 0.96
+      }
+    },
+
+    // 3. CÁ BẠC MÁ (Rastrelliger kanagurta) — lưng xanh lục bảo vân sóng sẫm, má ánh bạc xà cừ, 5 vây phụ cuống đuôi
+    'ca-bac-ma': {
+      id: 'ca-bac-ma',
+      commonName: 'Cá bạc má',
+      body: {
+        aspect: 3.15,         // mình bầu dẹt hình thoi cao hơn cá nục
+        thickness: 0.48,
+        headRatio: 0.26,
+        snoutSharpness: 0.65,
+        peduncleHeight: 0.075,
+        profileCurve: [
+          [0.00, 0.00, 0.00, 0.00],
+          [0.09, 0.40, 0.34, 0.38],
+          [0.24, 0.84, 0.80, 0.82],
+          [0.42, 1.00, 1.00, 1.00],
+          [0.60, 0.88, 0.86, 0.86],
+          [0.76, 0.54, 0.52, 0.56],
+          [0.89, 0.22, 0.22, 0.28],
+          [1.00, 0.12, 0.12, 0.15]
+        ]
+      },
+      gradient: {
+        dorsal: '#124d54',     // xanh lục bảo biển sâu
+        upperFlank: '#2e7d82', // lục lam óng kim
+        lateral: '#9fc4c7',
+        lowerFlank: '#ddebed',
+        belly: '#f5f9fa',
+        stops: [0.0, 0.30, 0.54, 0.74, 1.0]
+      },
+      iridescence: {
+        strength: 0.82,
+        fresnelPower: 2.3,
+        wetness: 0.92,
+        roughness: 0.16,
+        tintPrimary: '#4be3c8',   // ánh ngọc bích tươi
+        tintSecondary: '#f0d27d'  // ánh vàng kim nhạt dọc hông trên
+      },
+      scales: {
+        size: 0.030,
+        relief: 0.35,
+        rimTint: '#e1f5f2'
+      },
+      markings: {
+        cheekGlow: { color: '#f7fbfc', x: 0.16, y: 0.44, rx: 0.055, ry: 0.075, metallic: 0.96 }, // má bạc lấp lánh đúng tên gọi
+        lateralStripe: { color: '#dfbe6b', y: 0.56, width: 0.032, alpha: 0.55 },
+        gillSpot: { color: '#0e242b', x: 0.25, y: 0.55, radius: 0.020, alpha: 0.75 },
+        bars: {
+          type: 'wavy-dorsal',    // các dải vằn xiên gợn sóng trên vùng lưng xanh lục
+          color: '#092830',
+          count: 14,
+          xMin: 0.26,
+          xMax: 0.86,
+          yMin: 0.58,
+          yMax: 0.96,
+          tilt: 0.34,
+          width: 0.018,
+          alpha: 0.68
+        },
+        spots: { color: '#0a262e', zone: 'dorsal-base', count: 6, size: 0.014, alpha: 0.80 },
+        patches: null
+      },
+      fins: {
+        baseColor: '#a6c2ba',
+        tipColor: '#e0ca79',      // vây lưng và vây đuôi phớt vàng chanh dịu
+        rimColor: '#2d474a',      // viền mép vây sẫm mảnh
+        rayColor: '#e8f2ee',
+        pectoralColor: '#c9dde0',
+        opacityBase: 0.78,
+        opacityTip: 0.30,
+        lengthScale: 1.05,
+        finlets: 5                // 5 vây phụ nhỏ rải dọc cuống đuôi họ cá thu-bạc má
+      },
+      tail: {
+        shape: 'forked-deep',
+        lengthRatio: 0.24,
+        spread: 0.56,
+        notchDepth: 0.66,
+        flowWave: 0.26
+      },
+      eye: {
+        pos: [0.115, 0.57],
+        sizeRatio: 0.056,
+        irisInner: '#ede2b4',
+        irisOuter: '#789199',
+        pupil: '#06090d',
+        specular: '#ffffff',
+        gloss: 0.95
+      }
+    },
+
+    // 4. CÁ THU VẠCH (Scomberomorus commerson) — thoi dài săn mồi, lưng chàm thép, vằn hổ lượn sóng, đuôi trăng khuyết
+    'ca-thu': {
+      id: 'ca-thu',
+      commonName: 'Cá thu ảo',
+      body: {
+        aspect: 4.65,         // mình thuôn dài khí động học
+        thickness: 0.56,
+        headRatio: 0.22,
+        snoutSharpness: 0.82, // mõm nhọn sắc của cá săn mồi
+        peduncleHeight: 0.068,// cuống đuôi cực thon khỏe có gờ bên
+        profileCurve: [
+          [0.00, 0.00, 0.00, 0.00],
+          [0.08, 0.30, 0.24, 0.32],
+          [0.20, 0.68, 0.62, 0.68],
+          [0.36, 0.94, 0.90, 0.94],
+          [0.54, 1.00, 0.96, 1.00],
+          [0.72, 0.74, 0.70, 0.76],
+          [0.86, 0.36, 0.34, 0.42],
+          [0.95, 0.14, 0.14, 0.22],
+          [1.00, 0.12, 0.12, 0.16]
+        ]
+      },
+      gradient: {
+        dorsal: '#102945',     // xanh chàm thép đại dương
+        upperFlank: '#2c5b80', // lam ánh kim lạnh
+        lateral: '#9eb6c7',    // bạc crôm
+        lowerFlank: '#d7e2ea',
+        belly: '#f2f6fa',
+        stops: [0.0, 0.26, 0.48, 0.74, 1.0]
+      },
+      iridescence: {
+        strength: 0.88,
+        fresnelPower: 2.6,
+        wetness: 0.94,
+        roughness: 0.13,      // da trơn bóng loáng như kim loại ướt
+        tintPrimary: '#5aa9f5',   // ánh xanh coban điện tử
+        tintSecondary: '#c79bf2'  // ánh tím bạc xa khơi
+      },
+      scales: {
+        size: 0.012,          // vảy cực nhỏ gần như da trơn bóng gương
+        relief: 0.12,
+        rimTint: '#dcebf5'
+      },
+      markings: {
+        lateralStripe: { color: '#7090a6', y: 0.46, width: 0.018, alpha: 0.50, waveDropAt: 0.58 }, // đường bên uốn lượn xuống dưới vây lưng thứ 2
+        gillSpot: null,
+        bars: {
+          type: 'tiger-vertical', // hàng chục vạch vằn hổ lượn sóng đứng đặc trưng cá thu vạch
+          color: '#17324d',
+          count: 26,
+          xMin: 0.24,
+          xMax: 0.90,
+          yMin: 0.26,
+          yMax: 0.88,
+          tilt: 0.08,
+          wave: 0.18,
+          width: 0.011,
+          alpha: 0.74
+        },
+        spots: null,
+        patches: null
+      },
+      fins: {
+        baseColor: '#2d4963',
+        tipColor: '#6f8ca3',
+        rimColor: '#132233',
+        rayColor: '#b8cddb',
+        pectoralColor: '#3a5975', // vây ngực lưỡi liềm sẫm khỏe
+        opacityBase: 0.86,
+        opacityTip: 0.42,
+        lengthScale: 1.08,
+        finlets: 8                // 8 vây phụ nhỏ dọc cuống đuôi cá thu thật
+      },
+      tail: {
+        shape: 'lunate',          // đuôi trăng khuyết sải rộng đầy uy lực
+        lengthRatio: 0.26,
+        spread: 0.74,
+        notchDepth: 0.54,
+        flowWave: 0.20
+      },
+      eye: {
+        pos: [0.095, 0.56],
+        sizeRatio: 0.046,
+        irisInner: '#dce6f0',
+        irisOuter: '#5b768f',
+        pupil: '#05080c',
+        specular: '#ffffff',
+        gloss: 0.96
+      }
+    },
+
+    // 5. CÁ BỚP (Rachycentron canadum) — đầu bè dẹt khỏe, lưng nâu đen bóng, sọc kem-đen sắc dọc thân, vây ngực cánh rộng
+    'ca-bop': {
+      id: 'ca-bop',
+      commonName: 'Cá bớp biển',
+      body: {
+        aspect: 3.85,
+        thickness: 0.74,      // thân tròn nạc dày dặn, đầu hơi dẹt ngang
+        headRatio: 0.25,
+        snoutSharpness: 0.42, // đầu bè rộng hùng dũng
+        peduncleHeight: 0.135,// cuống đuôi dày lực lưỡng
+        profileCurve: [
+          [0.00, 0.00, 0.00, 0.00],
+          [0.08, 0.32, 0.30, 0.52],
+          [0.22, 0.72, 0.74, 0.92],
+          [0.38, 0.96, 0.98, 1.00],
+          [0.56, 0.90, 0.90, 0.92],
+          [0.74, 0.68, 0.66, 0.72],
+          [0.88, 0.42, 0.40, 0.48],
+          [1.00, 0.26, 0.26, 0.30]
+        ]
+      },
+      gradient: {
+        dorsal: '#1f1915',     // lưng nâu đen sô-cô-la đậm
+        upperFlank: '#3d332a', // nâu đồng sẫm
+        lateral: '#cfc6b8',    // dải sáng kem bạc ngang hông
+        lowerFlank: '#383028', // dải sẫm thứ hai kẹp dưới
+        belly: '#ede6d8',      // bụng trắng ngà kem ấm
+        stops: [0.0, 0.25, 0.40, 0.56, 0.80]
+      },
+      iridescence: {
+        strength: 0.48,
+        fresnelPower: 2.8,
+        wetness: 0.93,        // da trơn bóng ướt đẫm
+        roughness: 0.20,
+        tintPrimary: '#c9a673',   // ánh đồng cổ ấm
+        tintSecondary: '#7a8c99'
+      },
+      scales: {
+        size: 0.015,          // vảy nhỏ chìm trong lớp da dày mượt
+        relief: 0.16,
+        rimTint: '#8a7b6a'
+      },
+      markings: {
+        // Đặc trưng không thể nhầm của cá bớp: dải kem bạc sáng nổi bật giữa hai dải nâu đen từ mõm qua mắt tới đuôi
+        stripes: [
+          { color: '#1a1512', y: 0.62, width: 0.12, alpha: 0.90 },
+          { color: '#dfd8c8', y: 0.49, width: 0.075, alpha: 0.88 },
+          { color: '#2b231d', y: 0.38, width: 0.065, alpha: 0.78 }
+        ],
+        lateralStripe: { color: '#dfd8c8', y: 0.49, width: 0.075, alpha: 0.88 },
+        gillSpot: null,
+        bars: null,
+        spots: null,
+        patches: null
+      },
+      fins: {
+        baseColor: '#29221d',
+        tipColor: '#4a3f36',
+        rimColor: '#ded6c6',  // chóp thùy trên đuôi và mép vây điểm viền trắng ngà thật
+        rayColor: '#6e6053',
+        pectoralColor: '#241e19',
+        opacityBase: 0.92,
+        opacityTip: 0.62,
+        lengthScale: 1.22,    // vây ngực sải rộng như vây cá mập
+        finlets: 0
+      },
+      tail: {
+        shape: 'emarginate',  // đuôi bản rộng hơi khuyết trăng, thùy trên hơi vươn dài hơn thùy dưới
+        lengthRatio: 0.25,
+        spread: 0.64,
+        notchDepth: 0.32,
+        upperLobeBoost: 1.12,
+        flowWave: 0.24
+      },
+      eye: {
+        pos: [0.105, 0.56],
+        sizeRatio: 0.042,
+        irisInner: '#c99b59', // mống mắt nâu hổ phách sắc sảo
+        irisOuter: '#4a3823',
+        pupil: '#060708',
+        specular: '#ffffff',
+        gloss: 0.94
+      }
+    },
+
+    // 6. CÁ VÀNG HOÀNG GIA (Tâm điểm thẩm mỹ của Wish — vàng lá thếp 24K, điểm son Kohaku, vây lụa voan 3 thùy)
+    'ca-vang': {
+      id: 'ca-vang',
+      commonName: 'Cá vàng vương giả',
+      isGolden: true,
+      body: {
+        aspect: 2.35,         // thân tròn đầy phúc hậu, uyển chuyển kiểu cá vàng hoàng gia / Koi quý
+        thickness: 0.68,
+        headRatio: 0.26,
+        snoutSharpness: 0.35, // đầu tròn đầy đặn vương giả
+        peduncleHeight: 0.145,
+        profileCurve: [
+          [0.00, 0.00, 0.00, 0.00],
+          [0.08, 0.46, 0.38, 0.46],
+          [0.20, 0.86, 0.82, 0.84],
+          [0.38, 1.00, 1.00, 1.00],
+          [0.56, 0.94, 0.96, 0.94],
+          [0.74, 0.68, 0.70, 0.68],
+          [0.88, 0.38, 0.36, 0.40],
+          [1.00, 0.24, 0.24, 0.26]
+        ]
+      },
+      gradient: {
+        dorsal: '#d96914',     // sống lưng cam vàng rực lửa sơn son
+        upperFlank: '#f2a81d', // hông trên vàng mật ong đậm
+        lateral: '#f7ca44',    // giữa thân vàng kim lá thếp (#f2c549)
+        lowerFlank: '#fae17a', // hông dưới vàng tơ óng ả
+        belly: '#fff4c7',      // bụng trắng kem ánh vàng ngọc trai
+        stops: [0.0, 0.24, 0.50, 0.76, 1.0]
+      },
+      iridescence: {
+        strength: 0.96,        // vảy kim hoàn bắt sáng mạnh nhất game
+        fresnelPower: 1.9,
+        wetness: 0.96,
+        roughness: 0.12,
+        tintPrimary: '#ffe875',   // ánh vàng ròng 24K lấp lánh trên từng chiếc vảy
+        tintSecondary: '#ff9459'  // ánh xà cừ hồng cam đào ở rìa bụng
+      },
+      scales: {
+        size: 0.068,           // vảy tròn lớn xếp lớp rõ nét như cá Koi Kin-Kabuto / Yamabuki Ogon
+        relief: 0.86,
+        rimTint: '#fff099',    // viền mỗi vảy mạ vàng kim sáng rực (fukurin)
+        coreTint: '#e68a19'
+      },
+      markings: {
+        lateralStripe: { color: '#ffe98a', y: 0.54, width: 0.04, alpha: 0.55, metallic: 1.0 },
+        gillSpot: { color: '#ffcf5c', x: 0.22, y: 0.50, radius: 0.042, alpha: 0.70 }, // nắp mang ánh vàng ròng
+        bars: null,
+        spots: { color: '#fff6bd', zone: 'flank-sparkle', count: 18, size: 0.013, alpha: 0.85 }, // vảy kim tuyến điểm xuyết
+        // Vân đỏ son cẩm thạch trên đỉnh đầu và lưng trước như cá Koi Tancho/Kohaku quý hiếm
+        patches: [
+          { color: '#d63218', x: 0.14, y: 0.76, rx: 0.085, ry: 0.13, softness: 0.42, alpha: 0.88 },
+          { color: '#de451b', x: 0.44, y: 0.84, rx: 0.120, ry: 0.15, softness: 0.48, alpha: 0.78 }
+        ]
+      },
+      fins: {
+        baseColor: '#f5b32e',  // gốc vây vàng cam mật
+        tipColor: '#fff8e3',   // ngọn vây chuyển sang trắng lụa ngà trong mờ
+        rimColor: '#ffe794',   // viền tơ ánh vàng kim mảnh ở mép lụa
+        rayColor: '#ffdf78',   // tia vây mảnh óng ánh như sợi tơ vàng
+        pectoralColor: '#fae296',
+        opacityBase: 0.82,
+        opacityTip: 0.18,      // mép vây mỏng tang như lụa sống dưới nước
+        lengthScale: 1.75,     // vây ngực, vây lưng và vây bụng rủ dài thướt tha
+        finlets: 0
+      },
+      tail: {
+        shape: 'veil-triple',  // đuôi voan lụa 3 thùy xòe rộng mềm mại
+        lengthRatio: 0.58,     // đuôi dài bằng hơn nửa thân cá, uốn lượn kiêu kỳ
+        spread: 0.78,
+        notchDepth: 0.44,
+        flowWave: 1.0          // biên độ uốn sóng tơ lụa mềm nhất game
+      },
+      eye: {
+        pos: [0.11, 0.56],
+        sizeRatio: 0.056,
+        irisInner: '#ffd966',  // mắt viền vàng kim trong veo
+        irisOuter: '#c95b16',
+        pupil: '#090608',
+        specular: '#ffffff',
+        gloss: 0.98
+      }
+    },
+
+    // 7. CÁ CHIM TRẮNG (Pampus argenteus — dự phòng mở rộng, khớp 'ca-chim' trong shapes.js)
+    'ca-chim': {
+      id: 'ca-chim',
+      commonName: 'Cá chim trắng',
+      body: {
+        aspect: 1.75,
+        thickness: 0.28,      // thân dẹt quả trám ánh bạc
+        headRatio: 0.22,
+        snoutSharpness: 0.30,
+        peduncleHeight: 0.09,
+        profileCurve: [
+          [0.00, 0.00, 0.00, 0.00],
+          [0.14, 0.62, 0.58, 0.55],
+          [0.36, 1.00, 1.00, 1.00],
+          [0.62, 0.86, 0.84, 0.82],
+          [0.84, 0.42, 0.40, 0.45],
+          [1.00, 0.16, 0.16, 0.20]
+        ]
+      },
+      gradient: {
+        dorsal: '#4a6678',
+        upperFlank: '#8eaab8',
+        lateral: '#d5e2e8',
+        lowerFlank: '#ebf2f5',
+        belly: '#f7fafc',
+        stops: [0.0, 0.32, 0.55, 0.78, 1.0]
+      },
+      iridescence: {
+        strength: 0.84,
+        fresnelPower: 2.2,
+        wetness: 0.94,
+        roughness: 0.14,
+        tintPrimary: '#b8e8f5',
+        tintSecondary: '#f5d3e6'
+      },
+      scales: { size: 0.018, relief: 0.18, rimTint: '#ffffff' },
+      markings: { lateralStripe: null, gillSpot: null, bars: null, spots: null, patches: null },
+      fins: {
+        baseColor: '#b5c7d1',
+        tipColor: '#697c87',
+        rimColor: '#485863',
+        rayColor: '#e4eef2',
+        pectoralColor: '#d0dfe6',
+        opacityBase: 0.80,
+        opacityTip: 0.34,
+        lengthScale: 1.25,
+        finlets: 0
+      },
+      tail: { shape: 'forked-deep', lengthRatio: 0.30, spread: 0.68, notchDepth: 0.70, flowWave: 0.30 },
+      eye: {
+        pos: [0.10, 0.52],
+        sizeRatio: 0.048,
+        irisInner: '#e6eef2',
+        irisOuter: '#7d929e',
+        pupil: '#06080b',
+        specular: '#ffffff',
+        gloss: 0.95
+      }
+    },
+
+    // 8. CÁ MÒI (Sardinella gibbosa) — lưng xanh ngọc biển cạn, bụng bạc cong mềm, chỉ vàng óng dọc hông
+    'ca-moi': {
+      id: 'ca-moi',
+      commonName: 'Cá mòi',
+      body: {
+        aspect: 3.7,
+        thickness: 0.44,
+        headRatio: 0.22,
+        snoutSharpness: 0.66,
+        peduncleHeight: 0.09,
+        translucency: 0.18,
+        profileCurve: [
+          [0.00, 0.00, 0.00, 0.00],
+          [0.09, 0.36, 0.34, 0.36],
+          [0.24, 0.78, 0.86, 0.78],
+          [0.42, 0.94, 1.04, 0.96],
+          [0.60, 0.84, 0.90, 0.86],
+          [0.78, 0.54, 0.56, 0.58],
+          [0.92, 0.24, 0.24, 0.28],
+          [1.00, 0.14, 0.14, 0.16]
+        ]
+      },
+      gradient: {
+        dorsal: '#1b5563',
+        upperFlank: '#4c8e99',
+        lateral: '#c5dce0',
+        lowerFlank: '#e5eff2',
+        belly: '#f8fbfc',
+        stops: [0.0, 0.28, 0.50, 0.74, 1.0]
+      },
+      iridescence: {
+        strength: 0.84,
+        fresnelPower: 2.2,
+        wetness: 0.93,
+        roughness: 0.15,
+        tintPrimary: '#8af0d8',
+        tintSecondary: '#f5e29d'
+      },
+      scales: { size: 0.036, relief: 0.34, rimTint: '#eef9fa' },
+      markings: {
+        lateralStripe: { color: '#ebc65b', y: 0.56, width: 0.042, alpha: 0.88, metallic: 0.85 },
+        gillSpot: { color: '#d4a63f', x: 0.22, y: 0.56, radius: 0.022, alpha: 0.65 },
+        bars: null,
+        spots: { color: '#173e4a', zone: 'dorsal-base', count: 1, size: 0.016, alpha: 0.75 },
+        patches: null
+      },
+      fins: {
+        baseColor: '#d0ded9',
+        tipColor: '#e6cf73',
+        rimColor: '#5c6e69',
+        rayColor: '#f2f7f4',
+        pectoralColor: '#dfecee',
+        opacityBase: 0.68,
+        opacityTip: 0.24,
+        lengthScale: 0.96,
+        finlets: 0
+      },
+      tail: { shape: 'forked-deep', lengthRatio: 0.23, spread: 0.48, notchDepth: 0.62, flowWave: 0.30 },
+      eye: {
+        pos: [0.10, 0.57],
+        sizeRatio: 0.058,
+        irisInner: '#f2e4a8',
+        irisOuter: '#8fa3ad',
+        pupil: '#06090d',
+        specular: '#ffffff',
+        gloss: 0.95
+      }
+    },
+
+    // 9. CÁ ĐỐI (Mugil cephalus) — đầu bằng dẹt rộng, mình tròn lẳn màu chì bạc với các đường kẻ dọc hông
+    'ca-doi': {
+      id: 'ca-doi',
+      commonName: 'Cá đối',
+      body: {
+        aspect: 3.85,
+        thickness: 0.70,
+        headRatio: 0.23,
+        snoutSharpness: 0.38,
+        peduncleHeight: 0.125,
+        profileCurve: [
+          [0.00, 0.00, 0.00, 0.00],
+          [0.08, 0.44, 0.38, 0.52],
+          [0.22, 0.80, 0.76, 0.88],
+          [0.42, 0.96, 0.96, 1.00],
+          [0.62, 0.88, 0.86, 0.92],
+          [0.80, 0.62, 0.60, 0.66],
+          [0.93, 0.36, 0.36, 0.40],
+          [1.00, 0.24, 0.24, 0.26]
+        ]
+      },
+      gradient: {
+        dorsal: '#2d3f42',
+        upperFlank: '#63787a',
+        lateral: '#aebdbf',
+        lowerFlank: '#d8e0e2',
+        belly: '#f2f5f5',
+        stops: [0.0, 0.28, 0.52, 0.76, 1.0]
+      },
+      iridescence: {
+        strength: 0.68,
+        fresnelPower: 2.5,
+        wetness: 0.91,
+        roughness: 0.19,
+        tintPrimary: '#b8dbd9',
+        tintSecondary: '#dbc9b4'
+      },
+      scales: { size: 0.044, relief: 0.48, rimTint: '#e8eff0' },
+      markings: {
+        lateralStripe: [
+          { color: '#4c5d61', y: 0.64, width: 0.022, alpha: 0.55 },
+          { color: '#58696d', y: 0.54, width: 0.020, alpha: 0.50 },
+          { color: '#6b7c80', y: 0.44, width: 0.018, alpha: 0.42 },
+          { color: '#7d8e91', y: 0.35, width: 0.016, alpha: 0.32 }
+        ],
+        gillSpot: { color: '#1b2b36', x: 0.25, y: 0.48, radius: 0.022, alpha: 0.68 },
+        bars: null,
+        spots: null,
+        patches: null
+      },
+      fins: {
+        baseColor: '#9aa8ab',
+        tipColor: '#69777a',
+        rimColor: '#434f52',
+        rayColor: '#dce3e6',
+        pectoralColor: '#b4c2c4',
+        opacityBase: 0.78,
+        opacityTip: 0.34,
+        lengthScale: 1.02,
+        finlets: 0
+      },
+      tail: { shape: 'emarginate', lengthRatio: 0.22, spread: 0.50, notchDepth: 0.36, flowWave: 0.25 },
+      eye: {
+        pos: [0.095, 0.58],
+        sizeRatio: 0.052,
+        irisInner: '#e3ddc8',
+        irisOuter: '#788285',
+        pupil: '#080a0c',
+        specular: '#ffffff',
+        gloss: 0.93
+      }
+    },
+
+    // 10. CÁ TRÍCH (Clupea pallasii) — lưng xanh thẫm lam thép chuyển sang hông gương bạc lấp lánh ánh cầu vồng
+    'ca-trich': {
+      id: 'ca-trich',
+      commonName: 'Cá trích',
+      body: {
+        aspect: 4.25,
+        thickness: 0.46,
+        headRatio: 0.22,
+        snoutSharpness: 0.70,
+        peduncleHeight: 0.088,
+        profileCurve: [
+          [0.00, 0.00, 0.00, 0.00],
+          [0.09, 0.36, 0.30, 0.36],
+          [0.23, 0.78, 0.74, 0.76],
+          [0.42, 0.98, 0.96, 0.98],
+          [0.60, 0.88, 0.86, 0.88],
+          [0.78, 0.56, 0.54, 0.58],
+          [0.91, 0.25, 0.25, 0.30],
+          [1.00, 0.14, 0.14, 0.16]
+        ]
+      },
+      gradient: {
+        dorsal: '#102f54',
+        upperFlank: '#2f6594',
+        lateral: '#b8d4e6',
+        lowerFlank: '#e3eff7',
+        belly: '#f7fbff',
+        stops: [0.0, 0.26, 0.48, 0.72, 1.0]
+      },
+      iridescence: {
+        strength: 0.90,
+        fresnelPower: 2.0,
+        wetness: 0.95,
+        roughness: 0.13,
+        tintPrimary: '#7be3ff',
+        tintSecondary: '#f2b8eb'
+      },
+      scales: { size: 0.038, relief: 0.36, rimTint: '#f2faff' },
+      markings: {
+        lateralStripe: { color: '#eaf6fc', y: 0.52, width: 0.065, alpha: 0.75, metallic: 0.95 },
+        gillSpot: null,
+        bars: null,
+        spots: null,
+        patches: null
+      },
+      fins: {
+        baseColor: '#c2d4e0',
+        tipColor: '#8ba4b5',
+        rimColor: '#566d7d',
+        rayColor: '#edf6fc',
+        pectoralColor: '#dae9f2',
+        opacityBase: 0.66,
+        opacityTip: 0.22,
+        lengthScale: 0.95,
+        finlets: 0
+      },
+      tail: { shape: 'forked-deep', lengthRatio: 0.22, spread: 0.46, notchDepth: 0.64, flowWave: 0.30 },
+      eye: {
+        pos: [0.10, 0.57],
+        sizeRatio: 0.056,
+        irisInner: '#e8f1f7',
+        irisOuter: '#7c96ab',
+        pupil: '#05080d',
+        specular: '#ffffff',
+        gloss: 0.96
+      }
+    },
+
+    // 11. CÁ PHÈN HỒNG (Upeneus moluccensis) — thân hồng san hô tươi tắn, sọc vàng nghệ rực dọc hông
+    'ca-phen': {
+      id: 'ca-phen',
+      commonName: 'Cá phèn',
+      body: {
+        aspect: 3.45,
+        thickness: 0.54,
+        headRatio: 0.25,
+        snoutSharpness: 0.52,
+        peduncleHeight: 0.105,
+        profileCurve: [
+          [0.00, 0.00, 0.00, 0.00],
+          [0.09, 0.46, 0.32, 0.44],
+          [0.24, 0.86, 0.72, 0.84],
+          [0.42, 1.00, 0.90, 0.98],
+          [0.60, 0.86, 0.80, 0.86],
+          [0.78, 0.56, 0.52, 0.60],
+          [0.92, 0.28, 0.28, 0.32],
+          [1.00, 0.18, 0.18, 0.20]
+        ]
+      },
+      gradient: {
+        dorsal: '#b82e43',
+        upperFlank: '#e35d6a',
+        lateral: '#f59aa0',
+        lowerFlank: '#fad2d4',
+        belly: '#fff5f5',
+        stops: [0.0, 0.28, 0.52, 0.76, 1.0]
+      },
+      iridescence: {
+        strength: 0.78,
+        fresnelPower: 2.2,
+        wetness: 0.92,
+        roughness: 0.16,
+        tintPrimary: '#ffd970',
+        tintSecondary: '#ff9ec4'
+      },
+      scales: { size: 0.042, relief: 0.42, rimTint: '#ffe3e6' },
+      markings: {
+        cheekGlow: { color: '#ffe6a3', x: 0.16, y: 0.46, rx: 0.050, ry: 0.065, metallic: 0.88 },
+        lateralStripe: { color: '#f7c639', y: 0.56, width: 0.054, alpha: 0.94, metallic: 0.85 },
+        gillSpot: null,
+        bars: null,
+        spots: null,
+        patches: null
+      },
+      fins: {
+        baseColor: '#f5d27a',
+        tipColor: '#e35656',
+        rimColor: '#b8353b',
+        rayColor: '#fff5d6',
+        pectoralColor: '#fad4d4',
+        opacityBase: 0.76,
+        opacityTip: 0.30,
+        lengthScale: 1.06,
+        finlets: 0
+      },
+      tail: { shape: 'forked-deep', lengthRatio: 0.24, spread: 0.50, notchDepth: 0.56, flowWave: 0.32 },
+      eye: {
+        pos: [0.11, 0.60],
+        sizeRatio: 0.058,
+        irisInner: '#ffdf85',
+        irisOuter: '#c94f4f',
+        pupil: '#080507',
+        specular: '#ffffff',
+        gloss: 0.95
+      }
+    },
+
+    // 12. CÁ MÚ ĐỐM CAM (Epinephelus coioides) — thân vạm vỡ nâu đồng rạn đá, đai vằn sẫm & đốm cam cháy nổi bật
+    'ca-mu': {
+      id: 'ca-mu',
+      commonName: 'Cá mú',
+      body: {
+        aspect: 2.75,
+        thickness: 0.66,
+        headRatio: 0.30,
+        snoutSharpness: 0.46,
+        peduncleHeight: 0.155,
+        profileCurve: [
+          [0.00, 0.00, 0.00, 0.00],
+          [0.09, 0.46, 0.42, 0.50],
+          [0.24, 0.86, 0.82, 0.88],
+          [0.44, 1.00, 0.98, 1.00],
+          [0.64, 0.90, 0.88, 0.90],
+          [0.82, 0.64, 0.62, 0.66],
+          [0.94, 0.42, 0.42, 0.44],
+          [1.00, 0.32, 0.32, 0.34]
+        ]
+      },
+      gradient: {
+        dorsal: '#3b3022',
+        upperFlank: '#6e5a3e',
+        lateral: '#a8916d',
+        lowerFlank: '#cfbda0',
+        belly: '#ebe0ce',
+        stops: [0.0, 0.30, 0.55, 0.78, 1.0]
+      },
+      iridescence: {
+        strength: 0.58,
+        fresnelPower: 2.6,
+        wetness: 0.92,
+        roughness: 0.20,
+        tintPrimary: '#ff9d4d',
+        tintSecondary: '#a3d9b8'
+      },
+      scales: { size: 0.024, relief: 0.34, rimTint: '#e3d2b6' },
+      markings: {
+        lateralStripe: null,
+        gillSpot: { color: '#d94e14', x: 0.22, y: 0.52, radius: 0.032, alpha: 0.72 },
+        bars: {
+          type: 'vertical',
+          color: '#261d12',
+          count: 5,
+          xMin: 0.28,
+          xMax: 0.88,
+          yMin: 0.28,
+          yMax: 0.96,
+          tilt: 0.18,
+          width: 0.048,
+          alpha: 0.52
+        },
+        spots: { color: '#f05416', zone: 'flank-sparkle', count: 22, size: 0.015, alpha: 0.95 },
+        patches: null
+      },
+      fins: {
+        baseColor: '#695339',
+        tipColor: '#bf5624',
+        rimColor: '#e89d54',
+        rayColor: '#bfa47e',
+        pectoralColor: '#ab6938',
+        opacityBase: 0.88,
+        opacityTip: 0.48,
+        lengthScale: 1.15,
+        finlets: 0
+      },
+      tail: { shape: 'emarginate', lengthRatio: 0.23, spread: 0.48, notchDepth: 0.08, flowWave: 0.22 },
+      eye: {
+        pos: [0.11, 0.62],
+        sizeRatio: 0.052,
+        irisInner: '#f29f3d',
+        irisOuter: '#4f351c',
+        pupil: '#070605',
+        specular: '#ffffff',
+        gloss: 0.95
+      }
+    },
+
+    // 13. CÁ HỒNG ĐỎ (Lutjanus erythropterus) — lưng cao vồng kiêu hãnh, vảy đỏ hồng ngọc rực sáng chiều tà
+    'ca-hong': {
+      id: 'ca-hong',
+      commonName: 'Cá hồng',
+      body: {
+        aspect: 2.55,
+        thickness: 0.52,
+        headRatio: 0.28,
+        snoutSharpness: 0.54,
+        peduncleHeight: 0.125,
+        profileCurve: [
+          [0.00, 0.00, 0.00, 0.00],
+          [0.10, 0.48, 0.36, 0.46],
+          [0.26, 0.92, 0.78, 0.88],
+          [0.44, 1.04, 0.94, 1.00],
+          [0.64, 0.88, 0.82, 0.86],
+          [0.82, 0.56, 0.52, 0.58],
+          [0.94, 0.32, 0.32, 0.36],
+          [1.00, 0.24, 0.24, 0.26]
+        ]
+      },
+      gradient: {
+        dorsal: '#8a1426',
+        upperFlank: '#cf2d42',
+        lateral: '#eb6574',
+        lowerFlank: '#f7adb4',
+        belly: '#ffebed',
+        stops: [0.0, 0.28, 0.54, 0.78, 1.0]
+      },
+      iridescence: {
+        strength: 0.82,
+        fresnelPower: 2.1,
+        wetness: 0.94,
+        roughness: 0.15,
+        tintPrimary: '#ffb366',
+        tintSecondary: '#ff7aa8'
+      },
+      scales: { size: 0.044, relief: 0.52, rimTint: '#ffc7cc' },
+      markings: {
+        cheekGlow: { color: '#ff9ea6', x: 0.17, y: 0.46, rx: 0.055, ry: 0.070, metallic: 0.80 },
+        lateralStripe: { color: '#ffbfa8', y: 0.55, width: 0.028, alpha: 0.42 },
+        gillSpot: null,
+        bars: null,
+        spots: null,
+        patches: [
+          { color: '#4a0b15', x: 0.89, y: 0.66, rx: 0.048, ry: 0.075, softness: 0.45, alpha: 0.68 }
+        ]
+      },
+      fins: {
+        baseColor: '#d9384a',
+        tipColor: '#8c1626',
+        rimColor: '#450912',
+        rayColor: '#ff9ca6',
+        pectoralColor: '#f06e7b',
+        opacityBase: 0.84,
+        opacityTip: 0.38,
+        lengthScale: 1.18,
+        finlets: 0
+      },
+      tail: { shape: 'emarginate', lengthRatio: 0.23, spread: 0.54, notchDepth: 0.28, flowWave: 0.26 },
+      eye: {
+        pos: [0.11, 0.60],
+        sizeRatio: 0.055,
+        irisInner: '#ffba42',
+        irisOuter: '#a81e2b',
+        pupil: '#080406',
+        specular: '#ffffff',
+        gloss: 0.96
+      }
+    }
+  };
+
+  // The pomfret already has a sculpted profile above. Each other new species
+  // inherits fin and tail geometry, with its own silhouette and colouring.
+  const variants = [
+    ['ca-moi','ca-nuc',4.1,'#264b69','#88adc2','#c8d9ca','#bdc8ad'],
+    ['ca-doi','ca-bop',3.8,'#474e43','#899482','#c0c6a9','#8b875f'],
+    ['ca-trich','ca-com',4.6,'#244559','#74a7ba','#c7e8ea','#849faf'],
+    ['ca-phen','ca-bac-ma',3.7,'#a5514c','#dd9480','#e5b95c','#ed964e'],
+    ['ca-mu','ca-bop',2.7,'#574932','#898061','#b5a177','#996933'],
+    ['ca-hong','ca-bac-ma',2.8,'#a83c48','#df707b','#f5afb0','#b64053']
+  ];
+  for (const [id, baseId, aspect, dorsal, upperFlank, lateral, fin] of variants) {
+    const base = LOOKS[baseId];
+    const markings = { ...base.markings, bars: null, gillSpot: null };
+    if (id === 'ca-mu') markings.spots = { color:'#da823b', zone:'flank-sparkle', count:38, size:.028, alpha:.92 };
+    LOOKS[id] = { ...base, id, body: { ...base.body, aspect },
+      gradient: { ...base.gradient, dorsal, upperFlank, lateral }, markings,
+      fins: { ...base.fins, baseColor:fin, finlets:0 } };
+  }
+
+  // Tính sẵn mảng màu tuyến tính [r, g, b] để shader WebGL của Fable dùng thẳng không tốn phép mũ mỗi khung hình
+  Object.keys(LOOKS).forEach(function (id) {
+    var L = LOOKS[id], G = L.gradient, I = L.iridescence, F = L.fins, E = L.eye;
+    L.linear = {
+      dorsal: hexToLinear(G.dorsal),
+      upperFlank: hexToLinear(G.upperFlank),
+      lateral: hexToLinear(G.lateral),
+      lowerFlank: hexToLinear(G.lowerFlank),
+      belly: hexToLinear(G.belly),
+      iriPrimary: hexToLinear(I.tintPrimary),
+      iriSecondary: hexToLinear(I.tintSecondary),
+      finBase: hexToLinear(F.baseColor),
+      finTip: hexToLinear(F.tipColor),
+      finRim: hexToLinear(F.rimColor),
+      finRay: hexToLinear(F.rayColor),
+      eyeIrisInner: hexToLinear(E.irisInner),
+      eyeIrisOuter: hexToLinear(E.irisOuter)
+    };
+  });
+
+  function fishLookFor(id) {
+    return LOOKS[id] || LOOKS['ca-nuc'];
+  }
+
+  CV.data.fishLook = LOOKS;
+  CV.data.fishLookFor = fishLookFor;
+})();

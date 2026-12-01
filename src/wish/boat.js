@@ -1,0 +1,1001 @@
+// LÕI (Wish). Thuyền thúng tre, ông lão cầm cần hai tay 45°, cọc đèn cạp sau, nước tràn lòng thúng, phao & cá quẫy.
+(function () {
+  'use strict';
+  const TW = window.TW, S = TW.state, M = TW.M, env = TW.env;
+  const PAL = CV.data.palette, SHP = CV.data.shapes;
+
+  const SC = 2.3, YS = 1.22, LIFT = 0.11;
+  const R = 0.5 * SC;
+  const FLOOR = -0.14 * SC * YS + LIFT, RIM = 0.105 * SC * YS + LIFT;
+  const SEAT = FLOOR + 0.30, MZ = -0.30, LEAN = 0.17, HATZ = MZ + LEAN * 0.67 + 0.02;
+  const ACC = 3.75, DRAG = 1.12, WINDK = 0.016; // chèo nhanh đúng 1,5 lần bản cũ (2.5 -> 3.75 m/s², giữ DRAG)
+
+  const lin = (hex) => [1, 3, 5].map((i) => Math.pow(parseInt(hex.slice(i, i + 2), 16) / 255, 2.2));
+  const mul = (c, k) => [c[0] * k, c[1] * k, c[2] * k];
+  const mix3 = (a, c, t) => [a[0] + (c[0] - a[0]) * t, a[1] + (c[1] - a[1]) * t, a[2] + (c[2] - a[2]) * t];
+
+  // Bán kính lòng thúng theo độ cao cục bộ y (để mặt nước tràn vào khớp khít thành thúng).
+  function innerRadiusAt(y) {
+    const prof = SHP['thuyen-thung'].profile;
+    const qy = (y - LIFT) / (SC * YS);
+    for (let i = 0; i < prof.length - 1; i++) {
+      if (qy <= prof[i + 1][1]) {
+        const t = TW.saturate((qy - prof[i][1]) / (prof[i + 1][1] - prof[i][1] || 1e-4));
+        return (prof[i][0] + (prof[i + 1][0] - prof[i][0]) * t) * SC - 0.022;
+      }
+    }
+    return R - 0.03;
+  }
+
+  // ---------------------------------------------------------------- dựng khối tĩnh & động
+  function builder() {
+    const p = [], n = [], c = [], idx = [];
+    return {
+      p, n, c, idx,
+      clear() { p.length = 0; n.length = 0; c.length = 0; idx.length = 0; },
+      v(x, y, z, nx, ny, nz, col, kind) { p.push(x, y, z); n.push(nx, ny, nz); c.push(col[0], col[1], col[2], kind || 0); return p.length / 3 - 1; },
+      mesh(usage) {
+        const u = usage || TW.gl.STATIC_DRAW;
+        return TW.glx.mesh({
+          attribs: [
+            { loc: 0, size: 3, data: new Float32Array(p), usage: u },
+            { loc: 1, size: 3, data: new Float32Array(n), usage: u },
+            { loc: 3, size: 4, data: new Float32Array(c), usage: u },
+          ],
+          indices: new Uint16Array(idx),
+        });
+      },
+    };
+  }
+
+  function lathe(b, prof, cx, cy, cz, col, seg, kind) {
+    const rows = [];
+    for (let i = 0; i < prof.length; i++) {
+      const a = prof[Math.max(0, i - 1)], d = prof[Math.min(prof.length - 1, i + 1)];
+      let tr = d[0] - a[0], ty = d[1] - a[1]; const tl = Math.hypot(tr, ty) || 1; tr /= tl; ty /= tl;
+      const row = [];
+      for (let s = 0; s <= seg; s++) {
+        const an = (s / seg) * Math.PI * 2, ca = Math.cos(an), sa = Math.sin(an);
+        row.push(b.v(cx + prof[i][0] * ca, cy + prof[i][1], cz + prof[i][0] * sa, ty * ca, -tr, ty * sa, typeof col === 'function' ? col(i, s) : col, kind));
+      }
+      rows.push(row);
+    }
+    for (let i = 0; i < rows.length - 1; i++) for (let s = 0; s < seg; s++) {
+      const a = rows[i][s], c = rows[i][s + 1], d = rows[i + 1][s], e = rows[i + 1][s + 1];
+      b.idx.push(a, d, c, c, d, e);
+    }
+  }
+
+  function tube(b, p0, p1, r0, r1, col, seg, kind) {
+    seg = seg || 6;
+    let ax = p1[0] - p0[0], ay = p1[1] - p0[1], az = p1[2] - p0[2]; const al = Math.hypot(ax, ay, az) || 1e-4; ax /= al; ay /= al; az /= al;
+    const ux = Math.abs(ay) > 0.9 ? 1 : 0, uy = Math.abs(ay) > 0.9 ? 0 : 1, uz = 0;
+    let sx = ay * uz - az * uy, sy = az * ux - ax * uz, sz = ax * uy - ay * ux; const sl = Math.hypot(sx, sy, sz) || 1; sx /= sl; sy /= sl; sz /= sl;
+    const tx = ay * sz - az * sy, ty = az * sx - ax * sz, tz = ax * sy - ay * sx;
+    const r0w = [], r1w = [];
+    for (let i = 0; i <= seg; i++) {
+      const a = (i / seg) * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a), nx = sx * ca + tx * sa, ny = sy * ca + ty * sa, nz = sz * ca + tz * sa;
+      r0w.push(b.v(p0[0] + nx * r0, p0[1] + ny * r0, p0[2] + nz * r0, nx, ny, nz, col, kind));
+      r1w.push(b.v(p1[0] + nx * r1, p1[1] + ny * r1, p1[2] + nz * r1, nx, ny, nz, col, kind));
+    }
+    for (let i = 0; i < seg; i++) b.idx.push(r0w[i], r1w[i], r0w[i + 1], r0w[i + 1], r1w[i], r1w[i + 1]);
+  }
+
+  function squash(b, i0, cx, cy, cz, sx, sz, lean) {
+    for (let i = i0; i < b.p.length / 3; i++) {
+      const x = b.p[i * 3], y = b.p[i * 3 + 1], z = b.p[i * 3 + 2];
+      b.p[i * 3] = cx + (x - cx) * sx; b.p[i * 3 + 2] = cz + (z - cz) * sz + lean * (y - cy);
+      const nx = b.n[i * 3] / sx, nz = b.n[i * 3 + 2] / sz, ny = b.n[i * 3 + 1] - lean * nz, l = Math.hypot(nx, ny, nz) || 1;
+      b.n[i * 3] = nx / l; b.n[i * 3 + 1] = ny / l; b.n[i * 3 + 2] = nz / l;
+    }
+  }
+  const ball = (r, n) => { const o = []; for (let i = 0; i <= n; i++) { const a = -Math.PI / 2 + (i / n) * Math.PI; o.push([Math.max(0.0005, r * Math.cos(a)), r * Math.sin(a)]); } return o; };
+
+  function triangulate(pts) {
+    const n = pts.length; let area = 0;
+    for (let i = 0; i < n; i++) { const a = pts[i], b = pts[(i + 1) % n]; area += a[0] * b[1] - b[0] * a[1]; }
+    const V = []; for (let i = 0; i < n; i++) V.push(area > 0 ? i : n - 1 - i);
+    const out = [], cr = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+    let guard = 0;
+    while (V.length > 3 && guard++ < 2000) {
+      let cut = false;
+      for (let i = 0; i < V.length; i++) {
+        const ia = V[(i + V.length - 1) % V.length], ib = V[i], ic = V[(i + 1) % V.length];
+        const a = pts[ia], b = pts[ib], c = pts[ic];
+        if (cr(a, b, c) <= 1e-9) continue;
+        let clear = true;
+        for (let j = 0; j < V.length && clear; j++) {
+          const k = V[j]; if (k === ia || k === ib || k === ic) continue;
+          const q = pts[k];
+          if (cr(a, b, q) >= 0 && cr(b, c, q) >= 0 && cr(c, a, q) >= 0) clear = false;
+        }
+        if (!clear) continue;
+        out.push(ia, ib, ic); V.splice(i, 1); cut = true; break;
+      }
+      if (!cut) break;
+    }
+    if (V.length === 3) out.push(V[0], V[1], V[2]);
+    return out;
+  }
+
+  // ---------------------------------------------------------------- shader
+  const VS = `
+#include <env>
+layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNrm; layout(location=3) in vec4 aCol;
+uniform mat4 uModel;
+out vec3 vP; out vec3 vN; out vec4 vC; out vec3 vL;
+void main(){ vec4 w = uModel*vec4(aPos, 1.0); vP = w.xyz; vN = mat3(uModel)*aNrm; vC = aCol; vL = aPos; gl_Position = uViewProj*w; }`;
+
+  // Kênh alpha của màu đỉnh: 0 lì · 0,2 vải thô · 0,3 da · 0,4 cạp tre buộc lạt · 0,5 nan tre đan
+  // · 0,6 nón lá · 0,7 gỗ/cần trúc · 0,85 cá 3D tươi bóng · 1 đèn tự sáng.
+  const FS = `
+#include <light>
+#include <fog>
+in vec3 vP; in vec3 vN; in vec4 vC; in vec3 vL; out vec4 o;
+uniform vec3 uInner;
+uniform float uBilge;
+const float R = ${R.toFixed(4)}, FLOOR = ${FLOOR.toFixed(4)}, RIM = ${RIM.toFixed(4)};
+float K(float a){ return step(abs(vC.a - a), 0.04); }
+float hh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7)))*43758.5453); }
+float wv(vec2 p){
+  vec2 c = floor(p), f = fract(p); float par = mod(c.x + c.y, 2.0);
+  float strip = mix(f.y, f.x, par), along = mix(f.x, f.y, par);
+  return smoothstep(0.0, 0.16, strip)*smoothstep(1.0, 0.84, strip)*(0.6 + 0.4*sin(along*3.1416));
+}
+void main(){
+  vec3 V = normalize(uCamPos.xyz - vP), N = normalize(vN);
+  float inside = 0.0; if (dot(N, V) < 0.0) { N = -N; inside = 1.0; }
+  vec3 alb = vC.rgb; float rough = 0.93, spec = 0.012, emis = step(0.92, vC.a);
+  float an = atan(vL.z, vL.x), rr = length(vL.xz);
+  if (K(0.5) > 0.5) {
+    float F = 112.0/(6.28318*R), wall = smoothstep(0.6, 0.88, rr/R);
+    vec2 pw = vec2(an*R, vL.y*1.25)*F, pf = vL.xz*F;
+    float aa = clamp(1.0 - 1.6*max(fwidth(pf.x), fwidth(pf.y)), 0.0, 1.0);
+    float w = mix(0.75, mix(wv(pf), wv(pw), wall), aa);
+    float tone = 0.78 + 0.44*hh(floor(mix(pf, pw, step(0.5, wall))));
+    alb = mix(alb, uInner, inside);
+    alb *= mix(mix(0.62, 0.34, inside), 1.0, w)*mix(1.0, tone, 0.5 + 0.5*inside);
+    alb *= mix(1.0, mix(0.48, 1.0, smoothstep(FLOOR, RIM, vL.y)), inside);
+    // vệt ướt sẫm quanh mớn nước ngoài + vệt nước đọng trong lòng thúng khi sóng tràn
+    float wetOut = (1.0 - inside)*smoothstep(0.15, -0.02, vL.y);
+    float wetIn = inside*step(0.003, uBilge)*(1.0 - smoothstep(FLOOR + uBilge - 0.01, FLOOR + uBilge + 0.05, vL.y));
+    alb *= 1.0 - 0.44*wetOut - 0.42*wetIn;
+    rough = mix(0.9, 0.35, wetIn); spec = mix(0.006, 0.08, wetIn);
+  } else if (K(0.4) > 0.5) {
+    float lash = smoothstep(0.955, 0.985, abs(sin(an*8.0)));
+    alb *= 0.88 + 0.24*hh(floor(vec2(an*26.0, 2.0)));
+    alb = mix(alb, alb*0.3, lash); rough = 0.86;
+  } else if (K(0.2) > 0.5) {
+    vec2 q = vec2(vL.x + vL.z*0.6, vL.y)*320.0;
+    alb *= 0.84 + 0.16*sin(q.x)*sin(q.y);
+    alb *= 0.72 + 0.28*smoothstep(-0.5, 0.7, N.y);
+    rough = 0.97; spec = 0.005;
+  } else if (K(0.3) > 0.5) {
+    rough = 0.78; spec = 0.032; alb *= 0.85 + 0.15*smoothstep(-0.4, 0.6, N.y);
+  } else if (K(0.6) > 0.5) {
+    float ring = 0.5 + 0.5*sin(vL.y*300.0), streak = hh(vec2(floor(atan(vL.z - (${HATZ.toFixed(4)}), vL.x)*14.0), 3.0));
+    alb *= (0.8 + 0.2*ring)*(0.78 + 0.34*streak)*mix(1.0, 0.4, inside); rough = 0.92;
+  } else if (K(0.7) > 0.5) {
+    alb *= 0.80 + 0.34*hh(floor(vec2(vL.y*70.0 + vL.x*9.0, vL.z*70.0))); rough = 0.68; spec = 0.045;
+  } else if (K(0.85) > 0.5) {
+    rough = 0.16; spec = 0.28;
+  }
+  vec3 c = twLight(vP, N, V, alb, rough, spec);
+  c = c/(1.0 + 1.05*max(c.r, max(c.g, c.b)));
+  c = mix(c, vec3(dot(c, vec3(0.3, 0.55, 0.15)))*vec3(1.06, 0.98, 0.86), 0.18 + 0.20*inside)*mix(1.0, 0.80, inside);
+  c += vC.rgb*emis*(2.2 + 9.0*uLantern.w);
+  o = vec4(twFog(c, vP), 1.0);
+}`;
+
+  // Mặt nước đọng và sóng sánh trong lòng thúng khi sóng lớn tràn qua mép.
+  const BVS = `
+#include <env>
+layout(location=0) in vec2 aDisk;
+uniform mat4 uModel;
+uniform vec4 uBilgeP; // x = yLocal, y = radius, z = sloshX, w = sloshZ
+out vec3 vP; out vec2 vD; out float vR;
+void main(){
+  float r = length(aDisk);
+  float rip = 0.008*sin(r*26.0 - uTime*6.5)*smoothstep(1.0, 0.15, r) + 0.005*sin(aDisk.x*14.0 + uTime*4.2);
+  vec3 lp = vec3(aDisk.x*uBilgeP.y, uBilgeP.x + (aDisk.x*uBilgeP.z + aDisk.y*uBilgeP.w)*uBilgeP.y + rip, aDisk.y*uBilgeP.y);
+  vec4 w = uModel*vec4(lp, 1.0);
+  vP = w.xyz; vD = aDisk; vR = r;
+  gl_Position = uViewProj*w;
+}`;
+  const BFS = `
+#include <light>
+#include <fog>
+#include <sky>
+in vec3 vP; in vec2 vD; in float vR; out vec4 o;
+uniform float uBilgeA;
+void main(){
+  vec3 V = normalize(uCamPos.xyz - vP);
+  float rip = cos(vR*26.0 - uTime*6.5)*0.12;
+  vec3 N = normalize(vec3(-vD.x*rip, 1.0, -vD.y*rip));
+  vec3 refl = twSkyReflect(reflect(-V, N));
+  vec3 body = vec3(0.010, 0.026, 0.030)*twIrradiance(vP, vec3(0.0, 1.0, 0.0));
+  float foam = smoothstep(0.80, 0.98, vR)*(0.25 + 0.25*sin(atan(vD.y, vD.x)*9.0 + uTime*2.5))
+             + 0.18*smoothstep(0.14, 0.03, abs(fract(vR*4.5 - uTime*0.8) - 0.5))*smoothstep(0.9, 0.2, vR);
+  float fres = 0.05 + 0.38*pow(1.0 - max(dot(N, V), 0.0), 4.0);
+  vec3 c = mix(body, refl*0.28, fres) + twSpecular(vP, N, V, 0.16)*0.12;
+  c = mix(c, twIrradiance(vP, vec3(0.0, 1.0, 0.0))*vec3(0.32, 0.35, 0.36), clamp(foam, 0.0, 0.45));
+  float a = clamp(uBilgeA*(0.52 + 0.22*fres + 0.18*foam)*smoothstep(1.02, 0.88, vR), 0.0, 0.72);
+  o = vec4(twFog(c, vP), a);
+}`;
+
+  // Dải mảnh cho dây câu và vòng gợn mặt nước.
+  const RVS = `
+#include <env>
+layout(location=0) in vec3 aPos; layout(location=3) in vec4 aCol;
+out vec3 vP; out vec4 vC;
+void main(){ vP = aPos; vC = aCol; gl_Position = uViewProj*vec4(aPos, 1.0); }`;
+  const RFS = `
+#include <light>
+#include <fog>
+in vec3 vP; in vec4 vC; out vec4 o;
+uniform float uGlow;
+void main(){
+  vec3 c = vC.rgb*(twIrradiance(vP, vec3(0.0, 1.0, 0.0))*0.55 + uGlow);
+  o = vec4(twFog(c, vP), vC.a);
+}`;
+
+  let gl, prog, bprog, rprog, hullMesh, gheMesh, poseB, poseMesh, poseIdxBuf, bilgeMesh, capMesh, bobMesh, fishTris, fishPts;
+  const model = M.create(), invModel = M.create(), bobModel = M.create(), gheModel = M.create(), tmpM = M.create();
+  const MAXV = 1400;
+  function batch() {
+    const pos = new Float32Array(MAXV * 3), col = new Float32Array(MAXV * 4);
+    const mesh = TW.glx.mesh({ attribs: [{ loc: 0, size: 3, data: pos, usage: TW.gl.DYNAMIC_DRAW }, { loc: 3, size: 4, data: col, usage: TW.gl.DYNAMIC_DRAW }] });
+    const B = {
+      n: 0,
+      v(x, y, z, c, a) { if (B.n >= MAXV) return; const i = B.n++; pos[i * 3] = x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = z; col[i * 4] = c[0]; col[i * 4 + 1] = c[1]; col[i * 4 + 2] = c[2]; col[i * 4 + 3] = a; },
+      flush(glow) {
+        if (!B.n) return;
+        mesh.update(0, pos.subarray(0, B.n * 3)); mesh.update(1, col.subarray(0, B.n * 4)); mesh.setCount(B.n);
+        rprog.use().set1f('uGlow', glow); mesh.draw(); B.n = 0;
+      },
+    };
+    return B;
+  }
+  let glowB, decal;
+  function ribbon(B, pts, w0, w1, c, a) {
+    const cam = S.cam.pos, fn = typeof c === 'function'; let px = 0, py = 0, pz = 0, have = false, qx = 0, qy = 0, qz = 0, pc = c;
+    for (let i = 0; i < pts.length; i++) {
+      const p = pts[i], a0 = pts[Math.max(0, i - 1)], a1 = pts[Math.min(pts.length - 1, i + 1)];
+      const tx = a1[0] - a0[0], ty = a1[1] - a0[1], tz = a1[2] - a0[2];
+      const vx = cam[0] - p[0], vy = cam[1] - p[1], vz = cam[2] - p[2];
+      let sx = ty * vz - tz * vy, sy = tz * vx - tx * vz, sz = tx * vy - ty * vx;
+      const l = Math.hypot(sx, sy, sz) || 1, w = 0.5 * (w0 + (w1 - w0) * (i / (pts.length - 1)));
+      sx *= w / l; sy *= w / l; sz *= w / l;
+      const ax = p[0] - sx, ay = p[1] - sy, az = p[2] - sz, bx = p[0] + sx, by = p[1] + sy, bz = p[2] + sz;
+      const ci = fn ? c(i) : c;
+      if (have) { B.v(px, py, pz, pc, a); B.v(qx, qy, qz, pc, a); B.v(ax, ay, az, ci, a); B.v(qx, qy, qz, pc, a); B.v(bx, by, bz, ci, a); B.v(ax, ay, az, ci, a); }
+      pc = ci; px = ax; py = ay; pz = az; qx = bx; qy = by; qz = bz; have = true;
+    }
+  }
+
+  const C = {}, outlines = Object.create(null);
+  function outlineOf(id) {
+    if (outlines[id]) return outlines[id];
+    const sh = SHP[id] && SHP[id].outline;
+    return (outlines[id] = sh && sh.length > 3 ? { pts: sh, tris: triangulate(sh) } : outlines['ca-nuc']);
+  }
+
+  // Giải khớp khuỷu tay 2 đoạn để hai bàn tay luôn nắm khít thân cần câu 3D.
+  function addArm(b, sh, hd, side) {
+    const L1 = 0.27, L2 = 0.255;
+    let dx = hd[0] - sh[0], dy = hd[1] - sh[1], dz = hd[2] - sh[2];
+    let d = Math.hypot(dx, dy, dz) || 1e-4;
+    const maxD = (L1 + L2) * 0.985;
+    if (d > maxD) { const s = maxD / d; dx *= s; dy *= s; dz *= s; d = maxD; }
+    const ux = dx / d, uy = dy / d, uz = dz / d;
+    const cosA = TW.clamp((L1 * L1 + d * d - L2 * L2) / (2 * L1 * d), -1, 1);
+    const sinA = Math.sqrt(Math.max(0, 1 - cosA * cosA));
+    // Hướng khuỷu tay tự nhiên: trĩu xuống dưới và mở nhẹ sang hai bên sườn
+    let px = side * 0.44, py = -0.86, pz = -0.22;
+    const dot = px * ux + py * uy + pz * uz;
+    px -= ux * dot; py -= uy * dot; pz -= uz * dot;
+    const pl = Math.hypot(px, py, pz) || 1; px /= pl; py /= pl; pz /= pl;
+    const el = [sh[0] + (ux * cosA + px * sinA) * L1, sh[1] + (uy * cosA + py * sinA) * L1, sh[2] + (uz * cosA + pz * sinA) * L1];
+    const cuff = mix3(el, hd, 0.56);
+    tube(b, sh, el, 0.068, 0.058, C.shirt, 7, 0.2);
+    lathe(b, ball(0.070, 4), sh[0], sh[1], sh[2], C.shirt, 7, 0.2);
+    lathe(b, ball(0.058, 4), el[0], el[1], el[2], C.shirt, 7, 0.2);
+    tube(b, el, cuff, 0.056, 0.052, C.shirt, 7, 0.2);
+    tube(b, cuff, hd, 0.035, 0.029, C.skin, 6, 0.3);
+    lathe(b, ball(0.038, 4), hd[0], hd[1], hd[2], C.skin, 6, 0.3);
+  }
+
+  function init() {
+    gl = TW.gl;
+    const ALB = TW.qf('alb', 0.4), MT = PAL.materials, col = (hex, k) => mul(lin(hex), ALB * (k || 1));
+    C.boat = col(MT.hullOuter.color, 1.72); C.inner = col(MT.hullInner.color, 1.32); C.rim = col(MT.hullRim.accent, 0.48); C.bench = col(MT.bench.color);
+    C.shirt = col(MT.shirt.color, 1.1); C.pants = col(MT.pants.color); C.skin = col(MT.skin.color, 0.52); C.hat = col(MT.hat.color, 0.5); C.beard = col(MT.beard.color, 0.6);
+    C.rod = col(MT.rod.color, 0.92); C.rodNode = col(MT.rod.shade, 0.72); C.wrap = col(PAL.rodWrap || '#261c15', 0.8); C.pole = col(MT.lanternPole.color);
+    C.bobber = lin(PAL.bobber); C.shadow = lin(PAL.fishShadow); C.gold = lin(PAL.gold); C.foam = lin(PAL.foam);
+    C.tension = PAL.tension.map(lin);
+    prog = TW.glx.program(VS, FS, 'wish-boat');
+    bprog = TW.glx.program(BVS, BFS, 'wish-bilge');
+    rprog = TW.glx.program(RVS, RFS, 'wish-rig');
+
+    const b = builder();
+    const prof = SHP['thuyen-thung'].profile.map((q) => [Math.max(0.001, q[0] * SC), q[1] * SC * YS + LIFT]);
+    lathe(b, prof, 0, 0, 0, C.boat, 48, 0.5); // thân thúng tre đan quét dầu rái (không còn vành phao xanh dưới đáy)
+
+    // Đai tre chữ thập gia cố dưới đáy và vỉ nan lót sàn lòng thúng
+    for (let k = 0; k < 2; k++) {
+      const ca = k ? 0 : 1, sa = k ? 1 : 0;
+      for (let i = 0; i < prof.length - 2; i++) {
+        const r0 = prof[i][0], y0 = prof[i][1] - 0.012, r1 = prof[i + 1][0], y1 = prof[i + 1][1] - 0.012;
+        tube(b, [ca * r0, y0, sa * r0], [ca * r1, y1, sa * r1], 0.018, 0.018, C.rim, 5, 0.4);
+        tube(b, [-ca * r0, y0, -sa * r0], [-ca * r1, y1, -sa * r1], 0.018, 0.018, C.rim, 5, 0.4);
+      }
+    }
+    for (let s = -2; s <= 2; s++) {
+      const zf = s * 0.16, hw = Math.sqrt(Math.max(0.02, 0.44 * 0.44 - zf * zf));
+      tube(b, [-hw, FLOOR + 0.022, zf + 0.18], [hw, FLOOR + 0.022, zf + 0.18], 0.014, 0.014, C.bench, 5, 0.7);
+    }
+
+    const rim = []; for (let i = 0; i <= 8; i++) { const a = (i / 8) * Math.PI * 2; rim.push([R + 0.045 * Math.cos(a), RIM + 0.04 * Math.sin(a)]); }
+    lathe(b, rim, 0, 0, 0, C.rim, 48, 0.4); // cạp tre buộc lạt mây
+
+    // Ghế ván ngang + giỏ tre đựng cá bên sườn trái
+    const sy = SEAT, zl = (y) => MZ + LEAN * y;
+    tube(b, [-0.9, sy - 0.05, MZ - 0.02], [0.9, sy - 0.05, MZ - 0.02], 0.045, 0.045, C.bench, 6, 0.7);
+    lathe(b, [[0.001, 0], [0.15, 0.01], [0.18, 0.12], [0.14, 0.24], [0.16, 0.27]], -0.58, FLOOR + 0.04, 0.18, C.bench, 12, 0.5);
+
+    // Thân ông lão, chân trần, đầu, râu bạc, nón lá (hai tay dựng động theo cần câu ở poseMesh)
+    let i0 = b.p.length / 3;
+    lathe(b, [[0.2, -0.05], [0.185, 0.04], [0.168, 0.14], [0.172, 0.28], [0.188, 0.4], [0.172, 0.46], [0.1, 0.505], [0.055, 0.53], [0.001, 0.535]], 0, sy, MZ, C.shirt, 14, 0.2);
+    squash(b, i0, 0, sy, MZ, 1.12, 0.66, LEAN);
+    for (const sgn of [-1, 1]) {
+      const hip = [0.1 * sgn, sy + 0.05, MZ + 0.05], knee = [0.19 * sgn, sy + 0.16, MZ + 0.45], ankle = [0.16 * sgn, FLOOR + 0.08, MZ + 0.60], shin = mix3(knee, ankle, 0.35);
+      tube(b, hip, knee, 0.085, 0.07, C.pants, 7, 0.2); tube(b, knee, shin, 0.068, 0.062, C.pants, 7, 0.2);
+      lathe(b, ball(0.07, 4), knee[0], knee[1], knee[2], C.pants, 7, 0.2);
+      tube(b, shin, ankle, 0.04, 0.032, C.skin, 6, 0.3);
+      i0 = b.p.length / 3;
+      lathe(b, ball(0.05, 4), ankle[0], FLOOR + 0.045, ankle[2] + 0.06, C.skin, 6, 0.3);
+      squash(b, i0, ankle[0], 0, ankle[2] + 0.06, 0.85, 1.8, 0);
+    }
+    tube(b, [0, sy + 0.5, zl(0.5)], [0, sy + 0.6, zl(0.6) + 0.01], 0.05, 0.044, C.skin, 6, 0.3);
+    lathe(b, ball(0.105, 6), 0, sy + 0.67, HATZ, C.skin, 10, 0.3);
+    lathe(b, [[0.001, -0.16], [0.035, -0.1], [0.06, -0.02], [0.001, 0.02]], 0, sy + 0.61, HATZ + 0.085, C.beard, 6, 0);
+    lathe(b, [[0.315, 0], [0.305, 0.012], [0.16, 0.1], [0.001, 0.185]], 0, sy + 0.725, HATZ, C.hat, 22, 0.6);
+
+    // Cọc tre uốn thấp buộc sát cạp sau mạn trái + đèn bão treo gọn (tuyệt đối không che tầm mắt người câu/phao)
+    const L = env.lanternLocal, iron = mul(C.pole, 0.42);
+    const rLen = Math.hypot(L[0], L[2]) || 1, rx = (L[0] / rLen) * (R - 0.01), rz = (L[2] / rLen) * (R - 0.01);
+    const pA = [rx, RIM - 0.08, rz], pB = [rx * 0.99, RIM + 0.22, rz * 0.99], pC = [L[0] * 1.01, L[1] + 0.22, L[2] * 1.01], pD = [L[0], L[1] + 0.15, L[2]];
+    tube(b, pA, pB, 0.026, 0.022, C.pole, 6, 0.7);
+    tube(b, pB, pC, 0.022, 0.018, C.pole, 6, 0.7);
+    tube(b, pC, pD, 0.016, 0.012, iron, 6, 0);
+    lathe(b, [[0.001, -0.08], [0.052, -0.07], [0.066, 0], [0.052, 0.07], [0.001, 0.08]], L[0], L[1], L[2], C.gold, 8, 1);
+    lathe(b, [[0.058, 0.065], [0.046, 0.095], [0.018, 0.125], [0.001, 0.15]], L[0], L[1], L[2], iron, 8, 0);
+    lathe(b, [[0.001, -0.11], [0.046, -0.10], [0.054, -0.07]], L[0], L[1], L[2], iron, 8, 0);
+    hullMesh = b.mesh();
+
+    // Lưới động cho hai tay ông lão + cần câu trúc 3D + cá 3D quẫy lúc nhấc khỏi mặt nước
+    poseB = builder();
+    const maxPV = 900, maxPI = 3600;
+    poseMesh = TW.glx.mesh({
+      attribs: [
+        { loc: 0, size: 3, data: new Float32Array(maxPV * 3), usage: gl.DYNAMIC_DRAW },
+        { loc: 1, size: 3, data: new Float32Array(maxPV * 3), usage: gl.DYNAMIC_DRAW },
+        { loc: 3, size: 4, data: new Float32Array(maxPV * 4), usage: gl.DYNAMIC_DRAW },
+      ],
+      indices: new Uint16Array(maxPI),
+    });
+    gl.bindVertexArray(poseMesh.vao);
+    poseIdxBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, poseIdxBuf);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, maxPI * 2, gl.DYNAMIC_DRAW);
+    gl.bindVertexArray(null);
+
+    // Mặt nước sóng sánh trong lòng thúng (lưới tròn đồng tâm 4 vòng × 32 cạnh)
+    const bd = [], bi = [], rings = 4, segs = 32;
+    bd.push(0, 0);
+    for (let r = 1; r <= rings; r++) {
+      const rr = r / rings;
+      for (let s = 0; s <= segs; s++) { const a = (s / segs) * Math.PI * 2; bd.push(Math.cos(a) * rr, Math.sin(a) * rr); }
+    }
+    for (let s = 0; s < segs; s++) bi.push(0, 1 + s, 1 + s + 1);
+    for (let r = 1; r < rings; r++) {
+      const o0 = 1 + (r - 1) * (segs + 1), o1 = 1 + r * (segs + 1);
+      for (let s = 0; s < segs; s++) bi.push(o0 + s, o1 + s, o0 + s + 1, o0 + s + 1, o1 + s, o1 + s + 1);
+    }
+    bilgeMesh = TW.glx.mesh({ attribs: [{ loc: 0, size: 2, data: new Float32Array(bd) }], indices: new Uint16Array(bi) });
+
+    const cb = builder(), cy = RIM - 0.032, cr = R - 0.02, ctr = cb.v(0, cy, 0, 0, 1, 0, [0, 0, 0]);
+    for (let s = 0; s <= 40; s++) { const a = (s / 40) * Math.PI * 2; cb.v(cr * Math.cos(a), cy, cr * Math.sin(a), 0, 1, 0, [0, 0, 0]); if (s) cb.idx.push(ctr, s, s + 1); }
+    capMesh = cb.mesh();
+
+    const bb = builder();
+    lathe(bb, [[0.001, -0.22], [0.010, -0.20], [0.010, -0.05], [0.052, -0.01], [0.072, 0.04]], 0, 0, 0, C.foam, 10);
+    lathe(bb, [[0.072, 0.04], [0.064, 0.10], [0.026, 0.15], [0.010, 0.16], [0.010, 0.27], [0.001, 0.28]], 0, 0, 0, C.bobber, 10);
+    bobMesh = bb.mesh();
+
+    // Ghe đánh cá nhỏ miền Trung (dài ~15m, mui tre, buồm nâu cánh dơi & đèn mũi) lướt ngang chân trời xa
+    gheMesh = buildHorizonGhe();
+
+    fishPts = SHP['ca-nuc'].outline; fishTris = triangulate(fishPts); outlines['ca-nuc'] = { pts: fishPts, tris: fishTris };
+    glowB = batch(); decal = batch();
+    reset(0, 0, 0);
+  }
+
+  function buildHorizonGhe() {
+    const gb = builder();
+    const hullC = mul(C.boat, 0.72), trimC = mul(C.rim, 1.35), cabC = mul(C.hat, 1.15);
+    const sailC = [C.boat[0] * 1.18 + 0.02, C.boat[1] * 0.78 + 0.01, C.boat[2] * 0.52];
+    // Mặt cắt dọc thân ghe từ lái (-7.2) tới mũi vút cao (+7.8): [z, rộng mạn, cao mạn, đáy sống thuyền]
+    const stn = [
+      [-7.2, 0.12, 1.55, 0.35],
+      [-5.6, 1.05, 1.18, -0.45],
+      [-2.8, 1.52, 0.98, -0.62],
+      [0.4,  1.62, 0.96, -0.65],
+      [3.6,  1.28, 1.08, -0.52],
+      [6.2,  0.54, 1.38, -0.15],
+      [7.8,  0.05, 1.88, 0.65],
+    ];
+    const qQuad = (a, b, c, d, nx, ny, nz, col, kind) => {
+      const i0 = gb.v(a[0], a[1], a[2], nx, ny, nz, col, kind);
+      const i1 = gb.v(b[0], b[1], b[2], nx, ny, nz, col, kind);
+      const i2 = gb.v(c[0], c[1], c[2], nx, ny, nz, col, kind);
+      const i3 = gb.v(d[0], d[1], d[2], nx, ny, nz, col, kind);
+      gb.idx.push(i0, i1, i2, i0, i2, i3);
+    };
+    for (let i = 0; i < stn.length - 1; i++) {
+      const s0 = stn[i], s1 = stn[i + 1];
+      for (const sgn of [-1, 1]) {
+        const k0 = [0, s0[3], s0[0]], k1 = [0, s1[3], s1[0]];
+        const m0 = [sgn * s0[1] * 0.82, (s0[2] + s0[3]) * 0.36, s0[0]], m1 = [sgn * s1[1] * 0.82, (s1[2] + s1[3]) * 0.36, s1[0]];
+        const g0 = [sgn * s0[1], s0[2], s0[0]], g1 = [sgn * s1[1], s1[2], s1[0]];
+        qQuad(k0, k1, m1, m0, sgn * 0.75, -0.65, 0, hullC, 0.7);
+        qQuad(m0, m1, g1, g0, sgn * 0.94, 0.25, 0, i >= 4 ? trimC : hullC, 0.7);
+      }
+      // Sàn boong khép kín thân ghe
+      qQuad([-s0[1], s0[2] - 0.08, s0[0]], [s0[1], s0[2] - 0.08, s0[0]], [s1[1], s1[2] - 0.08, s1[0]], [-s1[1], s1[2] - 0.08, s1[0]], 0, 1, 0, trimC, 0.7);
+      tube(gb, [-s0[1], s0[2], s0[0]], [-s1[1], s1[2], s1[0]], 0.07, 0.07, trimC, 5, 0.4);
+      tube(gb, [s0[1], s0[2], s0[0]], [s1[1], s1[2], s1[0]], 0.07, 0.07, trimC, 5, 0.4);
+    }
+    // Mui ghe vòm tre đan giữa thân sau (-3.4 .. -0.3)
+    const cz0 = -3.4, cz1 = -0.3, cw = 1.12, cy0 = 0.94, ch = 1.25;
+    for (let s = 0; s < 8; s++) {
+      const a0 = (s / 8) * Math.PI, a1 = ((s + 1) / 8) * Math.PI;
+      const x0 = Math.cos(a0) * cw, y0 = cy0 + Math.sin(a0) * ch;
+      const x1 = Math.cos(a1) * cw, y1 = cy0 + Math.sin(a1) * ch;
+      qQuad([x0, y0, cz0], [x0, y0, cz1], [x1, y1, cz1], [x1, y1, cz0], Math.cos((a0 + a1) * 0.5), Math.sin((a0 + a1) * 0.5), 0, cabC, 0.5);
+    }
+    // Cột buồm tre + cánh buồm nâu căng gió nhẹ + bóng người chèo lái & đèn bão treo mũi mui
+    tube(gb, [0, 0.85, 1.35], [0, 7.65, 1.15], 0.09, 0.055, C.pole, 6, 0.7);
+    tube(gb, [0, 6.95, -1.55], [0, 7.45, 3.35], 0.055, 0.045, C.pole, 5, 0.7);
+    tube(gb, [0, 2.05, -1.85], [0, 2.35, 3.05], 0.055, 0.045, C.pole, 5, 0.7);
+    const sPts = [
+      [[-0.05, 2.08, -1.75], [0.22, 2.22, 0.65], [0.05, 2.34, 2.95]],
+      [[-0.08, 4.55, -1.68], [0.46, 4.78, 0.82], [0.08, 4.92, 3.18]],
+      [[-0.04, 6.92, -1.48], [0.20, 7.22, 0.92], [0.04, 7.42, 3.28]],
+    ];
+    for (let r = 0; r < 2; r++) for (let c = 0; c < 2; c++) {
+      qQuad(sPts[r][c], sPts[r][c + 1], sPts[r + 1][c + 1], sPts[r + 1][c], 1, 0.08, 0, sailC, 0.2);
+    }
+    // Bóng ngư phủ đội nón đứng lái phía sau mui & đèn dầu ấm trước mui ghe
+    lathe(gb, [[0.24, 0], [0.21, 0.95], [0.01, 1.15]], 0, 0.92, -4.35, C.shirt, 8, 0.2);
+    lathe(gb, [[0.38, 0], [0.18, 0.14], [0.01, 0.25]], 0, 2.05, -4.35, cabC, 10, 0.6);
+    lathe(gb, ball(0.20, 5), 0, 2.35, 0.15, C.gold, 8, 1);
+    return gb.mesh();
+  }
+
+  // Ghe nhỏ thỉnh thoảng chạy ngang chân trời (cách 255–315 m để nằm sát đường chân trời biển-trời)
+  const ghe = {
+    on: false, x: 0, y: 0, z: 0, heading: 0, pitch: 0, roll: 0,
+    speed: 5.2, dir: 1, s: 0, span: 175, dist: 280, ox: 0, oz: 0, yaw0: 0, edgeK: 0,
+    first: true, next: TW.q.has('ghe') ? 0.4 : 14 + Math.random() * 14,
+  };
+  function updateHorizonGhe(dt) {
+    if (!ghe.on) {
+      ghe.next -= dt;
+      if (ghe.next > 0) return;
+      if (S.storm > 0.86 && !TW.q.has('ghe')) { ghe.next = 14; return; }
+      const c = S.cam;
+      ghe.yaw0 = Math.atan2(c.target[0] - c.pos[0], c.target[2] - c.pos[2]);
+      ghe.dir = Math.random() < 0.5 ? 1 : -1;
+      ghe.dist = TW.q.has('ghe') && ghe.first ? 255 : 260 + Math.random() * 55;
+      const ar = Math.max(0.46, TW.env.sceneW / Math.max(1, TW.env.sceneH));
+      const halfVis = ghe.dist * Math.tan(((c.fov || 60) * Math.PI) / 360) * ar;
+      ghe.span = halfVis + 28;
+      ghe.speed = 3.4 + Math.random() * 1.1;
+      ghe.s = TW.q.has('ghe') && ghe.first ? -ghe.dir * (halfVis * 0.35) : -ghe.dir * ghe.span;
+      ghe.ox = S.boat.x; ghe.oz = S.boat.z;
+      ghe.on = true; ghe.first = false;
+    }
+    ghe.s += ghe.dir * ghe.speed * dt;
+    // Bám nhẹ theo độ trôi của người chơi để ghe luôn giữ khoảng chân trời tự nhiên
+    ghe.ox += (S.boat.x - ghe.ox) * Math.min(1, dt * 0.35);
+    ghe.oz += (S.boat.z - ghe.oz) * Math.min(1, dt * 0.35);
+    if (Math.abs(ghe.s) > ghe.span) {
+      ghe.on = false;
+      ghe.next = TW.q.has('ghe') ? 6 : 52 + Math.random() * 46;
+      return;
+    }
+    const fx = Math.sin(ghe.yaw0), fz = Math.cos(ghe.yaw0), rx = fz, rz = -fx;
+    ghe.x = ghe.ox + fx * ghe.dist + rx * ghe.s;
+    ghe.z = ghe.oz + fz * ghe.dist + rz * ghe.s;
+    ghe.heading = Math.atan2(rx * ghe.dir, rz * ghe.dir);
+    ghe.edgeK = TW.smoothstep(0, 24, ghe.span - Math.abs(ghe.s));
+    const h0 = env.seaHeight(ghe.x, ghe.z, w1);
+    const h1 = env.seaHeight(ghe.x + Math.sin(ghe.heading) * 5.5, ghe.z + Math.cos(ghe.heading) * 5.5, w0);
+    ghe.y = h0 - (1 - ghe.edgeK) * 1.4;
+    ghe.pitch = -Math.atan2(h1 - h0, 5.5) * 0.72;
+    ghe.roll = Math.sin(S.time * 1.15 + ghe.s * 0.04) * (0.045 + 0.09 * S.storm);
+  }
+
+  // ---------------------------------------------------------------- vật lý nổi theo mặt sóng thật & nước tràn lòng thúng
+  const st = { px: 0, pz: 0, vx: 0, vz: 0, heading: 0, y: 0, vy: 0, pitch: 0, vp: 0, roll: 0, vr: 0, wob: 0, pad: 0, stampA: 0, bilge: 0, sloshX: 0, sloshZ: 0, vsx: 0, vsz: 0, spillCool: 0 };
+  const w0 = { x: 0, y: 0, z: 0, nx: 0, ny: 1, nz: 0 }, w1 = { x: 0, y: 0, z: 0, nx: 0, ny: 1, nz: 0 };
+  function reset(x, z, heading) {
+    st.px = x; st.pz = z; st.vx = st.vz = 0; st.heading = heading; st.vy = st.vp = st.vr = 0; st.pitch = st.roll = 0;
+    st.bilge = 0; st.sloshX = st.sloshZ = st.vsx = st.vsz = 0;
+    env.wave(x, z, w0); st.y = env.seaHeight(x + w0.x, z + w0.z, w1);
+  }
+  const rigOf = () => (TW.game && TW.game.rig) || null;
+
+  function update(dt) {
+    if (S.phase === 'paused') return;
+    const inp = (TW.game && TW.game.input) || { mx: 0, mz: 0, anchored: false };
+    const rg = rigOf(), b = S.boat, wspd = S.wind.speed * (1 + S.wind.gust);
+    const pm = Math.min(1, Math.hypot(inp.mx, inp.mz));
+    st.pad = TW.damp(st.pad, pm, 5.5, dt);
+
+    env.wave(st.px, st.pz, w0);
+    const hold = inp.anchored ? 0.42 : 1;
+    const acc = ACC * (TW.game && TW.game.prog && TW.game.prog() && TW.game.prog().boat === 'thuyen-go' ? 1.35 : 1);
+    const ax = inp.mx * acc + S.wind.dirX * wspd * WINDK * hold + w0.nx * 9.8 * 0.055;
+    const az = inp.mz * acc + S.wind.dirZ * wspd * WINDK * hold + w0.nz * 9.8 * 0.055;
+    st.vx += ax * dt; st.vz += az * dt;
+    const k = Math.exp(-(inp.anchored ? 2.7 : DRAG) * dt);
+    st.vx *= k; st.vz *= k;
+    st.px += st.vx * dt; st.pz += st.vz * dt;
+    const spd = Math.hypot(st.vx, st.vz);
+    const cx = st.px + w0.x, cz = st.pz + w0.z;
+
+    // Khi chèo: thúng xoay theo hướng chèo; khi thả câu: thúng xoay nhẹ hướng mũi về phía phao để ông lão cầm cần thẳng tự nhiên
+    if (rg && rg.active) {
+      const aim = Math.atan2(rg.rx - cx, rg.rz - cz);
+      st.heading += TW.wrapAngle(aim - st.heading) * Math.min(1, dt * 2.4);
+    } else if (pm > 0.05 && spd > 0.14) {
+      st.heading += TW.wrapAngle(Math.atan2(st.vx, st.vz) - st.heading) * Math.min(1, dt * 2.5);
+    }
+    st.heading = TW.wrapAngle(st.heading);
+    st.wob += dt * (3.1 + 1.8 * st.pad);
+
+    // Đo cao độ mặt biển THẬT (seaHeight đã khử độ trôi ngang Gerstner) tại tâm và 4 điểm vành thúng
+    const sh = Math.sin(st.heading), ch = Math.cos(st.heading), d = R * 0.92;
+    const hC = env.seaHeight(cx, cz, w1);
+    const fx = sh * d, fz = ch * d, rx = ch * d, rz = -sh * d;
+    const hF = env.seaHeight(cx + fx, cz + fz, w1), hB = env.seaHeight(cx - fx, cz - fz, w1);
+    const hR = env.seaHeight(cx + rx, cz + rz, w1), hL = env.seaHeight(cx - rx, cz - rz, w1);
+    const tens = rg && rg.fighting ? rg.tension : 0;
+
+    // Thúng tre nhẹ nổi cao trên đầu sóng; chỉ hơi khẳm xuống khi có nước đọng trong lòng
+    const ty = 0.38 * hC + 0.155 * (hF + hB + hR + hL) + 0.015 * st.pad - st.bilge * 0.34;
+    const tp = -Math.atan2(hF - hB, 2 * d) * 0.92 + 0.055 * tens + 0.020 * st.pad * Math.sin(st.wob);
+    const tr = Math.atan2(hR - hL, 2 * d) * 0.92 + 0.040 * st.pad * Math.cos(st.wob);
+
+    // Tích phân chia bước nhỏ với giảm chấn nhạy: thúng nổi bập bềnh theo từng con sóng ngay cả khi biển êm
+    const heave0 = st.vy, steps = dt > 0.022 ? 2 : 1, sdt = dt / steps;
+    for (let s = 0; s < steps; s++) {
+      st.vy += ((ty - st.y) * 90 - st.vy * 16.2) * sdt; st.y += st.vy * sdt;
+      st.vp += ((tp - st.pitch) * 68 - st.vp * 14.2) * sdt; st.pitch += st.vp * sdt;
+      st.vr += ((tr - st.roll) * 68 - st.vr * 14.2) * sdt; st.roll += st.vr * sdt;
+    }
+
+    // Chỉ khi biển động mạnh (bão / giông giật / sóng cao vượt hẳn vành cạp nổi cao) nước mới tràn qua mép vào lòng thúng
+    const spPitch = Math.sin(st.pitch) * R, spRoll = Math.sin(st.roll) * R;
+    const chop = TW.smoothstep(0.58, 0.95, S.storm) * 0.38 * Math.max(0, Math.sin(S.time * 3.7 + cx * 0.35 + cz * 0.27));
+    const freeboard = RIM - 0.02;
+    const oF = hF + chop - (st.y + freeboard - spPitch), oB = hB + chop - (st.y + freeboard + spPitch);
+    const oR = hR + chop - (st.y + freeboard + spRoll),  oL = hL + chop - (st.y + freeboard - spRoll);
+    const over = Math.max(0, oF, oB, oR, oL);
+    st.spillCool -= dt;
+    if (over > 0) {
+      st.bilge = Math.min(0.20, st.bilge + over * dt * 1.55);
+      if (over > 0.02 && st.spillCool <= 0 && TW.fx && TW.fx.emit) {
+        st.spillCool = 0.30;
+        const sx = oF >= oB && oF >= oR && oF >= oL ? fx : oB >= oR && oB >= oL ? -fx : oR >= oL ? rx : -rx;
+        const sz = oF >= oB && oF >= oR && oF >= oL ? fz : oB >= oR && oB >= oL ? -fz : oR >= oL ? rz : -rz;
+        TW.fx.emit('splash', cx + sx * 0.92, st.y + RIM + 0.04, cz + sz * 0.92, { n: Math.min(26, Math.round(8 + over * 55)), up: 1.4 + over * 2.5, spread: 1.5, vx: st.vx - sx * 1.1, vz: st.vz - sz * 1.1 });
+        if (over > 0.08) TW.emit('bigWave', { x: cx + sx, z: cz + sz, strength: TW.saturate(over * 3.5) });
+      }
+    }
+    // Lòng thúng tự rút / được ông lão tát cạn dần
+    st.bilge = TW.clamp(st.bilge - (0.016 + 0.014 * (1 - S.storm)) * dt, 0, 0.20);
+    // Nước trong lòng thúng sóng sánh theo gia tốc nghiêng của thuyền
+    const tSloshX = TW.clamp(-st.roll * 0.45 - st.vr * 0.08, -0.14, 0.14);
+    const tSloshZ = TW.clamp(st.pitch * 0.45 + st.vp * 0.08, -0.14, 0.14);
+    st.vsx += ((tSloshX - st.sloshX) * 32 - st.vsx * 5.5) * dt; st.sloshX += st.vsx * dt;
+    st.vsz += ((tSloshZ - st.sloshZ) * 32 - st.vsz * 5.5) * dt; st.sloshZ += st.vsz * dt;
+
+    b.x = cx; b.y = st.y; b.z = cz; b.heading = st.heading; b.pitch = st.pitch; b.roll = st.roll;
+    b.vx = st.vx; b.vz = st.vz; b.speed = spd; b.hull = 1; b.sail = 0; b.luff = 0; b.rudder = 0; b.aground = 0;
+
+    if (TW.ocean && TW.ocean.addWake) {
+      const churn = TW.saturate(-0.02 + Math.abs(st.vy - heave0) * 8 + Math.abs(st.vr) * 1.2 + spd * 0.24 + st.pad * 0.24);
+      for (let i = 0; i < 2; i++) {
+        st.stampA += 2.39996;
+        TW.ocean.addWake(cx + Math.cos(st.stampA) * (R * 0.84), cz + Math.sin(st.stampA) * (R * 0.84), churn, 0.88);
+      }
+    }
+    updateHorizonGhe(dt);
+    updateRig(dt);
+  }
+
+  // ---------------------------------------------------------------- cần câu 45° hai tay cầm, uốn cong, dây & cá quẫy 3D
+  const bob = { x: 0, y: 0, z: 0, wx: 0, wy: 0, wz: 0, tilt: 0, tiltA: 0, sink: 0, on: false };
+  const tip = [0, 0, 0];
+  let linePts = [], lineCol = [1, 1, 1], lineW = 0.018, hoist = 0, restK = 1, rodYaw = 0.12, fightSplashT = 0, dripT = 0;
+  const hang = { on: false, x: 0, y: 0, z: 0, len: 0.55, golden: false, rarity: 'common', t: 0, id: 'ca-nuc' };
+
+  function tensionColor(t) {
+    const T = CV.logic.reel.TUNE;
+    if (t > T.SAFE_HI) return (S.time * 6.2) % 1 < 0.5 ? C.tension[2] : C.tension[1];
+    if (t > (T.SAFE_LO + T.SAFE_HI) / 2) return C.tension[1];
+    return C.tension[0];
+  }
+
+  // Dựng cá 3D uốn thân bóng ướt ngay dưới đầu dây khi kéo cá vọt khỏi mặt biển
+  function addWorldFish(b, wpos, len, id, rarity, t) {
+    const look = CV.data.fishLookFor ? CV.data.fishLookFor(id) : null;
+    const H = len / (look ? look.body.aspect : 3.8), W = H * (look ? look.body.thickness : 0.55) * 0.5;
+    const dorsal = look ? mul(look.linear.dorsal, 0.85) : C.shadow;
+    const lateral = look ? mul(look.linear.lateral, 0.85) : C.foam;
+    const belly = look ? mul(look.linear.belly, 0.85) : C.foam;
+    const finC = look ? mul(look.linear.finTip, 0.8) : C.foam;
+    const lp = M.transformPoint(invModel, wpos);
+    const segs = 9, sides = 8, rows = [];
+    for (let i = 0; i <= segs; i++) {
+      const u = i / segs;
+      const envR = u < 0.35 ? Math.pow(u / 0.35, 0.65) : Math.max(0.14, 1 - Math.pow((u - 0.35) / 0.65, 1.35));
+      const wag = Math.sin(t * 17 - u * 5.2) * (0.02 + 0.14 * u * u) * len;
+      const cy = lp[1] - u * len * 0.86, cx = lp[0] + wag, cz = lp[2] + wag * 0.35;
+      const ry = H * 0.5 * envR, rz = W * envR;
+      const row = [];
+      for (let s = 0; s <= sides; s++) {
+        const a = (s / sides) * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
+        const col = ca > 0.25 ? dorsal : ca < -0.25 ? belly : lateral;
+        const kind = rarity === 'golden' ? 1 : 0.85;
+        row.push(b.v(cx + rz * sa, cy, cz + ry * ca, sa, 0.1, ca, col, kind));
+      }
+      rows.push(row);
+    }
+    for (let i = 0; i < segs; i++) for (let s = 0; s < sides; s++) {
+      const a = rows[i][s], c = rows[i][s + 1], d = rows[i + 1][s], e = rows[i + 1][s + 1];
+      b.idx.push(a, d, c, c, d, e);
+    }
+    // Vây đuôi chẻ quạt nước
+    const ty = lp[1] - len * 0.84, wagT = Math.sin(t * 17 - 5.2) * 0.16 * len, wagTip = Math.sin(t * 17 - 6.3) * 0.25 * len;
+    const tBase = b.v(lp[0] + wagT, ty, lp[2] + wagT * 0.35, 1, 0, 0, finC, 0.85);
+    const tL = b.v(lp[0] + wagTip, ty - len * 0.22, lp[2] - H * 0.55, 1, 0, 0, finC, 0.85);
+    const tM = b.v(lp[0] + wagTip * 0.85, ty - len * 0.12, lp[2], 1, 0, 0, finC, 0.85);
+    const tR = b.v(lp[0] + wagTip, ty - len * 0.22, lp[2] + H * 0.55, 1, 0, 0, finC, 0.85);
+    b.idx.push(tBase, tL, tM, tBase, tM, tR);
+  }
+
+  function updateRig(dt) {
+    const rg = rigOf();
+    TW.boatMatrix(model);
+    M.invert(invModel, model);
+    const on = !!(rg && rg.active);
+    const tens = on && rg.fighting ? rg.tension : 0;
+    const holding = !!(TW.game && TW.game.state && TW.game.state.holding);
+
+    let targetYaw = -0.34;
+    if (on) {
+      env.seaHeight(rg.rx, rg.rz, w1);
+      const tx = rg.rx, tz = rg.rz, ty = w1.y;
+      targetYaw = TW.clamp(TW.wrapAngle(Math.atan2(tx - S.boat.x, tz - S.boat.z) - S.boat.heading), -0.62, 0.62);
+      bob.sink = TW.damp(bob.sink, rg.grace ? 0.44 : rg.fighting ? 0.05 + 0.18 * rg.pull : 0, rg.grace ? 22 : 11, dt);
+      bob.tilt = TW.damp(bob.tilt, rg.tell === 'bob' ? 0.88 : rg.fighting ? 0.14 + 0.24 * rg.pull : 0.05, 14, dt);
+      bob.tiltA = S.boat.heading + targetYaw + (rg.fighting ? Math.sin(S.time * 3.8) * 0.65 : 0);
+      bob.wx = tx; bob.wy = ty - bob.sink; bob.wz = tz;
+
+      // Hiệu ứng cá quẫy đạp tung bọt trắng xóa khi giật mạnh lúc đấu câu
+      if (rg.fighting && (rg.pull > 0.68 || rg.tell === 'bob')) {
+        fightSplashT -= dt;
+        if (fightSplashT <= 0 && TW.fx && TW.fx.emit) {
+          fightSplashT = 0.16 + Math.random() * 0.14;
+          const sx = rg.shadow ? rg.shadow.rx : tx, sz = rg.shadow ? rg.shadow.rz : tz;
+          TW.fx.emit('spray', sx, ty + 0.06, sz, { n: 6, up: 1.5 + rg.pull * 1.8, spread: 1.3 });
+          if (rg.pull > 0.82) TW.fx.emit('splash', sx, ty + 0.04, sz, { n: 8, up: 2.2 + rg.pull * 1.6, spread: 1.6 });
+          if (TW.ocean && TW.ocean.addWake) TW.ocean.addWake(sx, sz, 0.65 * rg.pull, 1.1);
+        }
+      }
+    }
+    rodYaw = TW.damp(rodYaw, targetYaw, 8, dt);
+
+    const ld = on && rg.landed ? rg.landed : null;
+    hoist = TW.damp(hoist, ld ? 1 : 0, 6, dt);
+    restK = TW.damp(restK, on ? 0 : 1, 6, dt);
+
+    // Góc gốc cần ~45° (0,79 rad), vung cần khi quăng, ghì ngửa nhẹ khi giữ dây, nhấc cao 64° khi kéo được cá
+    const castSwing = on && rg.flight < 1 ? Math.sin(rg.flight * Math.PI) * -0.26 : 0;
+    const elev = TW.lerp(0.79 + (holding && rg && rg.fighting ? 0.12 : 0) + castSwing, 0.74 + 0.03 * Math.sin(S.time * 1.6), restK) * (1 - hoist) + 1.12 * hoist;
+    const sy = Math.sin(rodYaw), cy = Math.cos(rodYaw), ce = Math.cos(elev), se = Math.sin(elev);
+    const axX = sy * ce, axY = se, axZ = cy * ce;
+
+    // Hai tay nắm cán cần đúng thực tế: đưa chếch ra phía trước thân người để lộ rõ thế cầm 2 tay dưới vành nón lá
+    const sy0 = SEAT;
+    const butt = [0.06 + sy * 0.08, sy0 + 0.24, MZ + 0.30];
+    const hdL = [butt[0] + axX * 0.11, butt[1] + axY * 0.11, butt[2] + axZ * 0.11];
+    const hdR = [butt[0] + axX * 0.37, butt[1] + axY * 0.37, butt[2] + axZ * 0.37];
+
+    // Độ uốn cong parabol của ngọn cần trúc khi cá kéo (gốc cần cứng, ngọn cong vút hướng xuống mặt nước)
+    const pullLoad = on ? (rg.fighting ? 0.22 + 0.72 * tens + 0.24 * rg.pull : rg.grace ? 0.52 : ld ? 0.32 : 0.04) : 0.02;
+    const throb = rg && rg.fighting ? Math.sin(S.time * (11 + 8 * rg.pull)) * 0.06 * rg.pull : 0;
+    const bend = TW.clamp(pullLoad + throb, 0, 1.18);
+    let sideBend = 0;
+    if (on && rg.fighting && rg.shadow) {
+      const sLoc = M.transformPoint(invModel, [rg.shadow.rx, bob.wy, rg.shadow.rz]);
+      sideBend = TW.clamp((sLoc[0] * cy - sLoc[2] * sy) * 0.14 * bend, -0.28, 0.28);
+    }
+    const rodLen = 2.22;
+    const p0 = hdR;
+    const p1 = [p0[0] + axX * (rodLen * 0.38), p0[1] + axY * (rodLen * 0.38), p0[2] + axZ * (rodLen * 0.38)];
+    const p2 = [p0[0] + axX * (rodLen * 0.74) + cy * sideBend * 0.5, p0[1] + axY * (rodLen * 0.74) - bend * 0.44, p0[2] + axZ * (rodLen * 0.74) - sy * sideBend * 0.5];
+    const p3 = [p0[0] + axX * (rodLen * (1 - 0.11 * bend)) + cy * sideBend, p0[1] + axY * (rodLen * (1 - 0.08 * bend)) - bend * 1.12, p0[2] + axZ * (rodLen * (1 - 0.11 * bend)) - sy * sideBend];
+
+    // Dựng lưới động 3D: hai cánh tay + cần trúc tròn có đốt + khoen đầu cần
+    poseB.clear();
+    const shL = [-0.19, sy0 + 0.43, MZ + LEAN * 0.43], shR = [0.19, sy0 + 0.43, MZ + LEAN * 0.43];
+    addArm(poseB, shL, hdL, -1);
+    addArm(poseB, shR, hdR, 1);
+
+    tube(poseB, butt, hdL, 0.020, 0.019, C.rodNode, 7, 0.7);
+    tube(poseB, hdL, hdR, 0.019, 0.017, C.wrap, 7, 0.4);
+    let prev = p0, prevR = 0.0165;
+    const NSEG = 14;
+    for (let i = 1; i <= NSEG; i++) {
+      const t = i / NSEG, u = 1 - t;
+      const cur = [
+        u * u * u * p0[0] + 3 * u * u * t * p1[0] + 3 * u * t * t * p2[0] + t * t * t * p3[0],
+        u * u * u * p0[1] + 3 * u * u * t * p1[1] + 3 * u * t * t * p2[1] + t * t * t * p3[1],
+        u * u * u * p0[2] + 3 * u * u * t * p1[2] + 3 * u * t * t * p2[2] + t * t * t * p3[2],
+      ];
+      const r = 0.0165 * Math.pow(1 - t * 0.82, 1.15);
+      const isNode = i % 3 === 0 && i < NSEG;
+      tube(poseB, prev, cur, prevR, r, C.rod, 6, 0.7);
+      if (isNode) {
+        const nd = mix3(prev, cur, 0.85);
+        tube(poseB, nd, cur, r * 1.24, r * 1.18, C.rodNode, 6, 0.4);
+      }
+      prev = cur; prevR = r;
+    }
+
+    const wTip = M.transformPoint(model, p3);
+    tip[0] = wTip[0]; tip[1] = wTip[1]; tip[2] = wTip[2];
+
+    linePts = []; bob.on = on; hang.on = false;
+    if (on) {
+      const f = rg.flight;
+      if (f < 1) {
+        const e = f * f * (3 - 2 * f);
+        bob.x = tip[0] + (bob.wx - tip[0]) * e; bob.z = tip[2] + (bob.wz - tip[2]) * e;
+        bob.y = tip[1] + (bob.wy - tip[1]) * e + Math.sin(f * Math.PI) * 1.55 - 0.25 * (1 - e);
+      } else { bob.x = bob.wx; bob.y = bob.wy; bob.z = bob.wz; }
+
+      if (ld) {
+        const e = TW.saturate(ld.t / 0.68), k = e * e * (3 - 2 * e), sw = Math.sin(ld.t * 3.6) * 0.16 * Math.exp(-ld.t * 0.45);
+        const hxW = Math.sin(S.boat.heading + rodYaw), hzW = Math.cos(S.boat.heading + rodYaw);
+        const gx = tip[0] - hzW * sw, gy = tip[1] - 0.92, gz = tip[2] + hxW * sw;
+        bob.x += (gx - bob.x) * k; bob.y += (gy - bob.y) * k + Math.sin(e * Math.PI) * 0.55; bob.z += (gz - bob.z) * k;
+        bob.tilt = 0;
+        // Cỡ cá treo ngoài đời tỷ lệ hợp lý theo cm thật của loài
+        const cmLen = ld.lengthCm || 30;
+        hang.len = TW.clamp(0.22 + (cmLen / 110) * 0.88, 0.22, 1.15);
+        hang.on = true; hang.x = bob.x; hang.y = bob.y - 0.18; hang.z = bob.z;
+        hang.golden = ld.golden; hang.rarity = ld.rarity || 'common'; hang.t = ld.t; hang.id = ld.id;
+        addWorldFish(poseB, [hang.x, hang.y, hang.z], hang.len, hang.id, hang.rarity, hang.t);
+        // Giọt nước nhỏ rỏ xuống mặt biển từ thân cá đang quẫy trên dây
+        dripT -= dt;
+        if (dripT <= 0 && ld.t < 1.2 && TW.fx && TW.fx.emit) {
+          dripT = 0.07;
+          TW.fx.emit('spray', hang.x, hang.y - hang.len * 0.5, hang.z, { n: 2, up: 0.3, spread: 0.45, size: 0.75 });
+        }
+      }
+
+      // Dây câu nối liền từ đúng đầu ngọn cần (tip) xuống đầu phao (top) và dây thẻo xuống mặt nước
+      const top = [bob.x, bob.y + 0.24, bob.z];
+      const sag = ld ? 0.01 : (1 - tens) * (f < 1 ? 0.12 : 0.42);
+      const shake = rg.tell === 'line' ? Math.sin(S.time * 58) * 0.055 : 0;
+      const hxW = Math.sin(S.boat.heading + rodYaw), hzW = Math.cos(S.boat.heading + rodYaw);
+      const mx = (tip[0] + top[0]) * 0.5 - hzW * shake, my = (tip[1] + top[1]) * 0.5 - sag + shake * 0.4, mz = (tip[2] + top[2]) * 0.5 + hxW * shake;
+      for (let i = 0; i <= 14; i++) {
+        const t = i / 14, a = (1 - t) * (1 - t), bq = 2 * t * (1 - t), c = t * t;
+        linePts.push([a * tip[0] + bq * mx + c * top[0], a * tip[1] + bq * my + c * top[1], a * tip[2] + bq * mz + c * top[2]]);
+      }
+      if (ld) linePts.push([hang.x, hang.y + 0.02, hang.z]);
+      lineCol = rg.fighting ? tensionColor(tens) : C.foam;
+      lineW = 0.016 + 0.016 * tens;
+    }
+
+    // Cập nhật bộ đệm GPU cho poseMesh
+    if (poseB.idx.length) {
+      poseMesh.update(0, new Float32Array(poseB.p));
+      poseMesh.update(1, new Float32Array(poseB.n));
+      poseMesh.update(2, new Float32Array(poseB.c));
+      gl.bindVertexArray(poseMesh.vao);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, poseIdxBuf);
+      gl.bufferSubData(gl.ELEMENT_ARRAY_BUFFER, 0, new Uint16Array(poseB.idx));
+      gl.bindVertexArray(null);
+      poseMesh.setCount(poseB.idx.length);
+    } else poseMesh.setCount(0);
+  }
+
+  // ---------------------------------------------------------------- vẽ
+  function draw() {
+    TW.boatMatrix(model);
+    gl.disable(gl.CULL_FACE);
+    prog.use().setMat4('uModel', model);
+    prog.set3fv('uInner', C.inner);
+    prog.set1f('uBilge', st.bilge);
+    hullMesh.draw();
+    if (poseMesh.count > 0) poseMesh.draw();
+
+    // Mặt nước sóng sánh trong lòng thúng (vẽ trước nắp độ sâu capMesh để vẫn nằm gọn trong thúng)
+    if (st.bilge > 0.004 && bprog.ok) {
+      const yB = FLOOR + 0.024 + st.bilge;
+      const rB = innerRadiusAt(yB);
+      gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
+      bprog.use().setMat4('uModel', model);
+      bprog.set4f('uBilgeP', yB, rB, st.sloshX, st.sloshZ);
+      bprog.set1f('uBilgeA', TW.saturate(st.bilge / 0.045));
+      if (TW.sky && TW.sky.drift) gl.uniform4fv(bprog.loc('uSkyDrift'), TW.sky.drift);
+      bilgeMesh.draw();
+      gl.depthMask(true); gl.disable(gl.BLEND);
+    }
+
+    if (bob.on) {
+      M.translation(bobModel, bob.x, bob.y, bob.z);
+      M.multiply(bobModel, bobModel, M.rotationY(tmpM, bob.tiltA));
+      M.multiply(bobModel, bobModel, M.rotationX(tmpM, bob.tilt));
+      M.multiply(bobModel, bobModel, M.scaling(tmpM, 1.55, 1.55, 1.55));
+      prog.use().setMat4('uModel', bobModel);
+      bobMesh.draw();
+    }
+    if (linePts.length) { ribbon(glowB, linePts, lineW, lineW * 0.85, lineCol, 1); glowB.flush(0.45); }
+
+    // Nắp độ sâu vô hình ở miệng thúng: chặn biển thường không xuyên vào lòng thúng
+    gl.colorMask(false, false, false, false);
+    prog.use().setMat4('uModel', model);
+    capMesh.draw();
+    gl.colorMask(true, true, true, true);
+
+    // Ghe đánh cá nhỏ lướt ngang đường chân trời (vẽ trước mặt biển để mớn nước khớp sóng tự nhiên)
+    if (ghe.on && gheMesh && ghe.edgeK > 0.02) {
+      const sc = 0.55 + 0.45 * ghe.edgeK;
+      M.fromTRS(gheModel, ghe.x, ghe.y, ghe.z, ghe.heading, ghe.pitch, ghe.roll);
+      if (sc < 0.999) M.multiply(gheModel, gheModel, M.scaling(tmpM, sc, sc, sc));
+      prog.use().setMat4('uModel', gheModel);
+      prog.set1f('uBilge', 0);
+      gheMesh.draw();
+    }
+    gl.enable(gl.CULL_FACE);
+  }
+
+  // Sau khi vẽ biển: quầng sáng Cá Vàng, bóng cá lượn và vòng sóng quanh phao (tối ưu 1 lần lấy mẫu sóng/điểm)
+  const wp = { x: 0, y: 0, z: 0, nx: 0, ny: 1, nz: 0 };
+  function ringAt(rx, rz, rad0, wid, col, alpha0, brk) {
+    const N = 24; let ox = 0, oy = 0, oz = 0, ix = 0, iy = 0, iz = 0;
+    for (let i = 0; i <= N; i++) {
+      const a = (i / N) * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
+      const gk = brk ? Math.max(0, 0.45 + 0.75 * Math.sin(a * 2 + brk) * Math.sin(a * 3 - brk * 1.7)) : 1, alpha = alpha0 * Math.min(1, gk);
+      const rad = brk ? rad0 * (1 + 0.09 * Math.sin(a * 3 + brk * 2.3) + 0.05 * Math.sin(a * 5 - brk)) : rad0;
+      env.wave(rx + ca * rad, rz + sa * rad, wp);
+      const x0 = rx + ca * rad + wp.x, y0 = wp.y + 0.05, z0 = rz + sa * rad + wp.z;
+      const x1 = x0 + ca * wid, y1 = y0, z1 = z0 + sa * wid;
+      if (i) { decal.v(ix, iy, iz, col, alpha); decal.v(ox, oy, oz, col, alpha); decal.v(x0, y0, z0, col, alpha); decal.v(ox, oy, oz, col, alpha); decal.v(x1, y1, z1, col, alpha); decal.v(x0, y0, z0, col, alpha); }
+      ix = x0; iy = y0; iz = z0; ox = x1; oy = y1; oz = z1;
+    }
+  }
+
+  function drawDecals() {
+    const rg = rigOf(), hl = TW.game && TW.game.halo, rigOn = !!(rg && rg.active && rg.flight >= 1);
+    const gheWake = ghe.on && ghe.edgeK > 0.05;
+    if (!rigOn && !(hl && hl.k > 0.01) && !gheWake) return;
+    gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.disable(gl.CULL_FACE);
+    gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-2, -4);
+    if (gheWake) {
+      const sh = Math.sin(ghe.heading), ch = Math.cos(ghe.heading), wkPts = [];
+      for (let i = 0; i <= 6; i++) {
+        const u = i / 6, back = 5.5 + u * 22.0;
+        const wx = ghe.x - sh * back, wz = ghe.z - ch * back;
+        env.wave(wx, wz, wp);
+        wkPts.push([wx + wp.x, wp.y + 0.10, wz + wp.z]);
+      }
+      ribbon(decal, wkPts, 1.9, 5.2, C.foam, 0.24 * ghe.edgeK);
+      decal.flush(0.08);
+    }
+    if (hl && hl.k > 0.01) {
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+      const k = hl.k, t = S.time, N = 24, R0 = 2.3, pulse = 0.8 + 0.2 * Math.sin(t * 2.1), hot = [1, 0.86, 0.5];
+      const hsh = (n) => { const v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
+      env.wave(hl.x, hl.z, wp); const cx = hl.x + wp.x, cy = wp.y + 0.06, cz = hl.z + wp.z;
+      let dx = hl.x - TW.boat.rest.px, dz = hl.z - TW.boat.rest.pz; const dl = Math.hypot(dx, dz) || 1; dx /= dl; dz /= dl; const rx = dz, rz = -dx;
+      for (let ly = 0; ly < 2; ly++) {
+        let ox = 0, oy = 0, oz = 0; const rr = ly ? R0 * 0.55 : R0, al = (ly ? 0.2 : 0.13) * k * pulse;
+        for (let i = 0; i <= N; i++) {
+          const a = (i / N) * Math.PI * 2, r = rr * (0.8 + 0.2 * Math.sin(a * 3 + t * 0.7 + ly * 2) + 0.1 * Math.sin(a * 5 - t * 1.1));
+          const x = hl.x + Math.cos(a) * r, z = hl.z + Math.sin(a) * r;
+          env.wave(x, z, wp); const x1 = x + wp.x, y1 = wp.y + 0.06, z1 = z + wp.z;
+          if (i) { decal.v(cx, cy, cz, C.gold, al); decal.v(ox, oy, oz, C.gold, 0); decal.v(x1, y1, z1, C.gold, 0); }
+          ox = x1; oy = y1; oz = z1;
+        }
+      }
+      for (let i = 0; i < 48; i++) {
+        const h1 = hsh(i), h2 = hsh(i + 71.3), h3 = hsh(i + 151.9), life = (t * (0.35 + 0.5 * h3) + h1 * 7) % 1, gen = Math.floor(t * (0.35 + 0.5 * h3) + h1 * 7);
+        const a = (h2 + hsh(gen + i * 3.1)) * 6.283, r = R0 * 1.05 * Math.pow(hsh(gen * 1.7 + i), 0.75);
+        const px = hl.x + Math.cos(a) * r, pz = hl.z + Math.sin(a) * r, tw = Math.pow(Math.sin(life * Math.PI), 3) * (1 - 0.6 * r / (R0 * 1.05));
+        if (tw < 0.03) continue;
+        env.wave(px, pz, wp); const x = px + wp.x, y = wp.y + 0.07, z = pz + wp.z, L = (0.1 + 0.2 * h3) * (0.6 + 0.4 * tw), W = 0.035 + 0.03 * h1, col = h3 > 0.6 ? hot : C.gold, al = 0.95 * k * tw;
+        decal.v(x - rx * L, y, z - rz * L, col, 0); decal.v(x + dx * W, y, z + dz * W, col, al); decal.v(x - dx * W, y, z - dz * W, col, al);
+        decal.v(x + rx * L, y, z + rz * L, col, 0); decal.v(x - dx * W, y, z - dz * W, col, al); decal.v(x + dx * W, y, z + dz * W, col, al);
+      }
+      for (let i = 0; i < 6; i++) {
+        const per = 1.5 + 0.9 * hsh(i + 9.1), u = (t / per + hsh(i + 3.3)) % 1, gen = Math.floor(t / per + hsh(i + 3.3));
+        if (u > 0.62) continue;
+        const q = u / 0.62, a = hsh(gen * 2.3 + i) * 6.283, r = R0 * 0.7 * hsh(gen * 5.1 + i * 1.3), px = hl.x + Math.cos(a) * r, pz = hl.z + Math.sin(a) * r;
+        env.wave(px, pz, wp);
+        const hgt = (0.55 + 0.6 * hsh(gen + i * 7.7)) * 4 * q * (1 - q), drift = (hsh(gen * 3.7 + i) - 0.5) * 0.7 * q;
+        const x = px + wp.x + rx * drift, y = wp.y + 0.08 + hgt, z = pz + wp.z + rz * drift;
+        const flip = Math.abs(Math.cos(q * 9 + i)), sw = 0.03 + 0.085 * flip, sh = 0.11, al = k * (0.35 + 0.65 * flip) * Math.min(1, q * 8) * Math.min(1, (1 - q) * 5);
+        decal.v(x, y + sh, z, hot, al); decal.v(x - rx * sw, y, z - rz * sw, hot, al * 0.7); decal.v(x + rx * sw, y, z + rz * sw, hot, al * 0.7);
+        decal.v(x, y - sh, z, C.gold, al * 0.5); decal.v(x + rx * sw, y, z + rz * sw, hot, al * 0.7); decal.v(x - rx * sw, y, z - rz * sw, hot, al * 0.7);
+      }
+      for (let j = 0; j < 2; j++) { const ph = (t * 0.22 + j / 2) % 1; ringAt(hl.x, hl.z, 0.4 + 2.0 * ph, 0.03 + 0.04 * ph, C.gold, 0.22 * k * Math.sin(ph * Math.PI), 1.7 + j * 2.9); }
+      decal.flush(2.4);
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    }
+
+    // Bóng cá uốn lượn dưới mặt nước theo đúng hình dáng loài
+    const sd = rigOn ? rg.shadow : null;
+    if (sd && sd.a > 0.01) {
+      const ol = outlineOf(rg.fishId || 'ca-nuc');
+      const len = sd.len || 0.75, ca = Math.cos(sd.ang), sa = Math.sin(sd.ang), wag = Math.sin(S.time * (9 + 6 * (rg.pull || 0))) * 0.13;
+      env.wave(sd.rx, sd.rz, wp);
+      const wy = wp.y + 0.03, wx = wp.x, wz = wp.z;
+      for (let i = 0; i < ol.tris.length; i++) {
+        const q = ol.pts[ol.tris[i]];
+        const lx = q[0] * len, lz = (q[1] + wag * (0.5 - q[0]) * (0.5 - q[0])) * len;
+        const rx = sd.rx + lx * sa + lz * ca, rz = sd.rz + lx * ca - lz * sa;
+        decal.v(rx + wx, wy, rz + wz, C.shadow, sd.a);
+      }
+      decal.flush(0.0);
+    }
+
+    // Vòng gợn sóng quanh phao + vòng bọt trắng loang rộng khi cá vừa phá mặt nước lên không
+    if (rigOn && !rg.landed) {
+      const t = rg.fighting ? rg.tension : 0, col = rg.fighting ? tensionColor(t) : C.foam;
+      const rate = rg.fighting ? 0.65 + 1.0 * t : 0.24, far = rg.fighting ? 1.2 + 1.0 * t : 1.0;
+      for (let i = 0; i < 3; i++) {
+        const ph = (S.time * rate + i / 3) % 1, fade = Math.sin(ph * Math.PI);
+        ringAt(rg.rx, rg.rz, 0.14 + far * ph, 0.022 + 0.05 * ph, col, (rg.fighting ? 0.44 : 0.18) * fade * (1 - ph * 0.45), 1.3 + i * 2.1 + Math.floor(S.time * rate + i / 3) * 1.9);
+      }
+      decal.flush(rg.fighting ? 0.35 : 0.12);
+    } else if (rigOn && rg.landed && rg.landed.t < 1.3) {
+      const bt = rg.landed.t / 1.3;
+      const bCol = rg.landed.golden ? C.gold : C.foam;
+      for (let i = 0; i < 3; i++) {
+        const ph = TW.saturate(bt * 1.15 - i * 0.18);
+        if (ph <= 0 || ph >= 1) continue;
+        ringAt(rg.rx, rg.rz, 0.20 + 2.4 * ph, 0.05 * (1 - ph * 0.5) + 0.02, bCol, 0.65 * (1 - ph) * Math.sin(ph * Math.PI), 1.8 + i * 2.3);
+      }
+      decal.flush(rg.landed.golden ? 1.4 : 0.35);
+    }
+    gl.disable(gl.POLYGON_OFFSET_FILL); gl.disable(gl.BLEND); gl.depthMask(true); gl.enable(gl.CULL_FACE);
+  }
+
+  TW.boat = {
+    init, update, draw, reset,
+    rest: st, bobber: bob, tip, radius: R, rim: RIM, horizonGhe: ghe,
+    bilge() { return st.bilge; },
+    moveTo(x, z, heading) { reset(x, z, heading === undefined ? st.heading : heading); },
+  };
+  TW.rig = { draw: drawDecals };
+})();

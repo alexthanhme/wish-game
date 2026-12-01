@@ -1,0 +1,320 @@
+// CHỦ FILE: Gemini-Neon. Lõi chỉ đọc.
+//
+// Mỗi hình là danh sách điểm 2D [x, y], chiều dài chuẩn hóa = 1, mũi hướng +x, tâm (0, 0):
+//   outline       đường viền nhìn từ trên xuống, đi kín một vòng theo chiều kim đồng hồ (+y trước, -y sau).
+//   innerOutline  (thuyền) lòng thuyền thu vào cho mặt nạ stencil/depth để nước biển không tràn vào lòng thuyền.
+//   profile       nửa mặt cắt ngang [tỷ lệ bán kính 0..0.5, độ cao] để lõi xoay/dựng khối 3D.
+//   buoyancy      (thuyền) 4 điểm nổi [x, y] theo hệ tọa độ thân thuyền để sóng đẩy thật.
+//   fill          tên vai màu trong palette.js (cá vàng độc quyền 'gold').
+(function () {
+  // Tạo mảng đối xứng gương qua trục x từ nửa trên (+y) sang nửa dưới (-y) để đảm bảo khép kín, không lệch.
+  function symmetricOutline(noseX, upperPts, tailCenterX) {
+    var out = [[noseX, 0]];
+    for (var i = 0; i < upperPts.length; i++) out.push([upperPts[i][0], upperPts[i][1]]);
+    if (tailCenterX !== null && tailCenterX !== undefined) out.push([tailCenterX, 0]);
+    for (var j = upperPts.length - 1; j >= 0; j--) out.push([upperPts[j][0], -upperPts[j][1]]);
+    return out;
+  }
+
+  function scalePoly(pts, sx, sy) {
+    var out = [];
+    for (var i = 0; i < pts.length; i++) {
+      out.push([+(pts[i][0] * sx).toFixed(4), +(pts[i][1] * sy).toFixed(4)]);
+    }
+    return out;
+  }
+
+  var thungOutline = [
+    [0.5, 0], [0.483, 0.129], [0.433, 0.25], [0.354, 0.354],
+    [0.25, 0.433], [0.129, 0.483], [0, 0.5], [-0.129, 0.483],
+    [-0.25, 0.433], [-0.354, 0.354], [-0.433, 0.25], [-0.483, 0.129],
+    [-0.5, 0], [-0.483, -0.129], [-0.433, -0.25], [-0.354, -0.354],
+    [-0.25, -0.433], [-0.129, -0.483], [0, -0.5], [0.129, -0.483],
+    [0.25, -0.433], [0.354, -0.354], [0.433, -0.25], [0.483, -0.129]
+  ];
+
+  // Ghe gỗ mũi nhọn miền Trung (cấp nâng cấp): mũi vút nhọn rẽ sóng, bụng thon đầm, lái hơi thu.
+  var gheOutline = symmetricOutline(0.5, [
+    [0.42, 0.048],
+    [0.31, 0.108],
+    [0.18, 0.158],
+    [0.03, 0.186],
+    [-0.12, 0.184],
+    [-0.27, 0.162],
+    [-0.40, 0.124],
+    [-0.48, 0.076]
+  ], -0.5);
+
+  var gheShape = {
+    kind: 'boat',
+    fill: 'boatWood',
+    rimFill: 'boatRim',
+    outline: gheOutline,
+    innerOutline: scalePoly(gheOutline, 0.88, 0.80),
+    buoyancy: [[0.34, 0], [-0.34, 0], [0.02, 0.15], [0.02, -0.15]],
+    lanternPos: [0.45, 0, 0.15],
+    profile: [
+      [0, -0.155],
+      [0.12, -0.135],
+      [0.28, -0.095],
+      [0.40, -0.025],
+      [0.47, 0.055],
+      [0.50, 0.115]
+    ]
+  };
+
+  CV.data.shapes = {
+    // --- THUYỀN ---
+    // 1. Thuyền thúng (cấp khởi đầu / khi tham quá bị trả về)
+    'thuyen-thung': {
+      kind: 'boat',
+      fill: 'boat',
+      rimFill: 'boatRim',
+      outline: thungOutline,
+      innerOutline: scalePoly(thungOutline, 0.89, 0.89),
+      buoyancy: [[0.34, 0], [-0.34, 0], [0, 0.34], [0, -0.34]],
+      lanternPos: [0.43, 0, 0.14],
+      profile: [
+        [0, -0.14],
+        [0.16, -0.135],
+        [0.3, -0.11],
+        [0.4, -0.055],
+        [0.46, 0.015],
+        [0.49, 0.075],
+        [0.5, 0.105]
+      ]
+    },
+
+    // 2. Ghe gỗ mũi nhọn (cấp nâng cấp — khớp 'thuyen-go' trong wishes.js và tên 'ghe-mui-nhon')
+    'thuyen-go': gheShape,
+    'ghe-mui-nhon': gheShape,
+
+    // --- ĐỘI HÌNH CÁ (khớp toàn bộ id trong src/data/fish.js + cá chim mở rộng) ---
+
+    // 1. Cá cơm (common, 6–25g): mình mảnh như lá tre, vây nhỏ, lao nhanh theo đàn
+    'ca-com': {
+      kind: 'fish',
+      fill: 'fishShadow',
+      outline: symmetricOutline(0.5, [
+        [0.41, 0.036],
+        [0.26, 0.062],
+        [0.10, 0.068],
+        [0.02, 0.115],
+        [-0.02, 0.062],
+        [-0.18, 0.048],
+        [-0.35, 0.022],
+        [-0.50, 0.095]
+      ], -0.43),
+      profile: [[0, 0.055], [0.25, 0.042], [0.5, 0]]
+    },
+
+    // 2. Cá nục (common, 0.2–0.6kg): thân thoi tròn săn chắc, đuôi chẻ chữ V gọn
+    'ca-nuc': {
+      kind: 'fish',
+      fill: 'fishShadow',
+      outline: symmetricOutline(0.5, [
+        [0.42, 0.055],
+        [0.28, 0.10],
+        [0.16, 0.11],
+        [0.05, 0.185],
+        [0.01, 0.105],
+        [-0.12, 0.088],
+        [-0.26, 0.052],
+        [-0.36, 0.024],
+        [-0.50, 0.135]
+      ], -0.42),
+      profile: [[0, 0.085], [0.25, 0.068], [0.5, 0]]
+    },
+
+    // 3. Cá bạc má (uncommon, 0.15–0.55kg): mình bầu dẹt hình thoi rộng hơn cá nục, mang nở, đuôi xòe sắc
+    'ca-bac-ma': {
+      kind: 'fish',
+      fill: 'fishShadow',
+      outline: symmetricOutline(0.5, [
+        [0.41, 0.072],
+        [0.28, 0.138],
+        [0.14, 0.156],
+        [0.03, 0.225],
+        [-0.02, 0.142],
+        [-0.16, 0.112],
+        [-0.29, 0.058],
+        [-0.37, 0.026],
+        [-0.50, 0.168]
+      ], -0.40),
+      profile: [[0, 0.095], [0.25, 0.072], [0.5, 0]]
+    },
+
+    // 4. Cá thu (rare, 2–9kg): thân thuôn dài săn mồi, vây ngực lưỡi liềm, đuôi trăng khuyết rộng
+    'ca-thu': {
+      kind: 'fish',
+      fill: 'fishShadow',
+      outline: symmetricOutline(0.5, [
+        [0.42, 0.048],
+        [0.29, 0.092],
+        [0.15, 0.106],
+        [0.04, 0.215],
+        [-0.02, 0.102],
+        [-0.16, 0.086],
+        [-0.29, 0.048],
+        [-0.37, 0.020],
+        [-0.50, 0.215]
+      ], -0.40),
+      profile: [[0, 0.082], [0.25, 0.065], [0.5, 0]]
+    },
+
+    // 5. Cá bớp (rare, 3–14kg): đầu bè khỏe, vai dày, cặp vây ngực lớn như cánh cá mập, đuôi bản rộng
+    'ca-bop': {
+      kind: 'fish',
+      fill: 'fishShadow',
+      outline: symmetricOutline(0.5, [
+        [0.45, 0.092],
+        [0.34, 0.158],
+        [0.20, 0.176],
+        [0.06, 0.285],
+        [-0.03, 0.155],
+        [-0.17, 0.125],
+        [-0.31, 0.068],
+        [-0.38, 0.052],
+        [-0.50, 0.195]
+      ], -0.44),
+      profile: [[0, 0.125], [0.28, 0.098], [0.5, 0]]
+    },
+
+    // 6. Cá chim trắng (uncommon, 0.25–2kg): thân dẹt quả trám rộng đặc trưng, không lẫn với cá thoi
+    'ca-chim': {
+      kind: 'fish',
+      fill: 'fishShadow',
+      outline: symmetricOutline(0.5, [
+        [0.42, 0.095],
+        [0.26, 0.215],
+        [0.08, 0.275],
+        [-0.08, 0.245],
+        [-0.24, 0.135],
+        [-0.35, 0.038],
+        [-0.50, 0.185]
+      ], -0.40),
+      profile: [[0, 0.065], [0.3, 0.045], [0.5, 0]]
+    },
+
+    // 7. Cá mòi (common, 0.04–0.22kg): bụng hơi bầu mảnh, lưng thon, đuôi chẻ sâu
+    'ca-moi': {
+      kind: 'fish',
+      fill: 'fishShadow',
+      outline: symmetricOutline(0.5, [
+        [0.41, 0.048],
+        [0.27, 0.096],
+        [0.10, 0.118],
+        [0.02, 0.165],
+        [-0.04, 0.102],
+        [-0.20, 0.068],
+        [-0.35, 0.026],
+        [-0.50, 0.132]
+      ], -0.41),
+      profile: [[0, 0.068], [0.25, 0.050], [0.5, 0]]
+    },
+
+    // 8. Cá đối (common, 0.15–1.6kg): đầu dẹt rộng, mình lẳn khỏe, đuôi bản vuông vức hơi khuyết
+    'ca-doi': {
+      kind: 'fish',
+      fill: 'fishShadow',
+      outline: symmetricOutline(0.5, [
+        [0.44, 0.078],
+        [0.30, 0.112],
+        [0.14, 0.120],
+        [0.04, 0.178],
+        [-0.04, 0.110],
+        [-0.18, 0.095],
+        [-0.33, 0.052],
+        [-0.50, 0.145]
+      ], -0.45),
+      profile: [[0, 0.098], [0.28, 0.078], [0.5, 0]]
+    },
+
+    // 9. Cá trích (common, 0.08–0.5kg): thân thuôn dẹt ánh bạc, vây lưng gọn giữa mình
+    'ca-trich': {
+      kind: 'fish',
+      fill: 'fishShadow',
+      outline: symmetricOutline(0.5, [
+        [0.42, 0.046],
+        [0.28, 0.092],
+        [0.12, 0.108],
+        [0.03, 0.168],
+        [-0.03, 0.098],
+        [-0.18, 0.074],
+        [-0.35, 0.025],
+        [-0.50, 0.142]
+      ], -0.41),
+      profile: [[0, 0.070], [0.25, 0.052], [0.5, 0]]
+    },
+
+    // 10. Cá phèn (uncommon, 0.08–0.65kg): trán dốc, hai vây lưng tách rõ, đuôi chẻ thanh thoát
+    'ca-phen': {
+      kind: 'fish',
+      fill: 'fishShadow',
+      outline: symmetricOutline(0.5, [
+        [0.43, 0.068],
+        [0.29, 0.118],
+        [0.15, 0.124],
+        [0.05, 0.192],
+        [-0.02, 0.108],
+        [-0.17, 0.086],
+        [-0.34, 0.034],
+        [-0.50, 0.148]
+      ], -0.42),
+      profile: [[0, 0.084], [0.26, 0.064], [0.5, 0]]
+    },
+
+    // 11. Cá mú (rare, 1–8kg): đầu lớn hàm rộng, mình dày vạm vỡ, đuôi quạt tròn khỏe khoắn
+    'ca-mu': {
+      kind: 'fish',
+      fill: 'fishShadow',
+      outline: symmetricOutline(0.5, [
+        [0.44, 0.098],
+        [0.31, 0.168],
+        [0.16, 0.188],
+        [0.04, 0.265],
+        [-0.05, 0.172],
+        [-0.20, 0.142],
+        [-0.34, 0.078],
+        [-0.48, 0.168]
+      ], -0.50),
+      profile: [[0, 0.128], [0.28, 0.102], [0.5, 0]]
+    },
+
+    // 12. Cá hồng (rare, 0.7–5kg): lưng cao cong vồng kiêu hãnh, cuống đuôi gọn khỏe
+    'ca-hong': {
+      kind: 'fish',
+      fill: 'fishShadow',
+      outline: symmetricOutline(0.5, [
+        [0.42, 0.082],
+        [0.28, 0.162],
+        [0.12, 0.196],
+        [0.02, 0.258],
+        [-0.06, 0.168],
+        [-0.20, 0.132],
+        [-0.34, 0.062],
+        [-0.49, 0.172]
+      ], -0.44),
+      profile: [[0, 0.105], [0.26, 0.080], [0.5, 0]]
+    },
+
+    // 13. Cá vàng (golden, 0.8–2.4kg): đầu tròn vương giả, vây lụa mềm, đuôi voan 3 thùy uyển chuyển — độc quyền màu 'gold'
+    'ca-vang': {
+      kind: 'fish',
+      fill: 'gold',
+      outline: symmetricOutline(0.5, [
+        [0.45, 0.082],
+        [0.34, 0.152],
+        [0.19, 0.188],
+        [0.06, 0.295],
+        [-0.03, 0.162],
+        [-0.15, 0.118],
+        [-0.24, 0.068],
+        [-0.46, 0.275],
+        [-0.37, 0.105],
+        [-0.50, 0.048]
+      ], -0.45),
+      profile: [[0, 0.115], [0.26, 0.088], [0.5, 0]]
+    }
+  };
+})();
