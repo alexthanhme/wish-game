@@ -178,7 +178,7 @@ html,body{margin:0;height:100%;background:#0a1424;overflow:hidden;overscroll-beh
 #tw-top-actions button:hover{background:#34535a}
 #tw-ui [hidden]{display:none!important}
 .w-shop,.w-book,.w-housebtn{top:calc(var(--head) + 84px);bottom:auto;right:auto;width:72px;height:48px;min-height:44px;background:var(--glass);border:var(--rule);border-radius:12px;gap:3px}
-.w-housebtn{left:max(12px,env(safe-area-inset-left));top:45%}.w-shop,.w-book{left:auto;right:max(12px,env(safe-area-inset-right))}.w-book{top:calc(var(--head) + 138px)}
+.w-housebtn,.w-shop,.w-book{left:auto;right:max(12px,env(safe-area-inset-right))}.w-housebtn{top:calc(var(--head) + 84px)}.w-shop{top:calc(var(--head) + 138px)}.w-book{top:calc(var(--head) + 192px)}
 .w-sub{top:calc(var(--head) + 61px);font:600 12px system-ui}
 .w-mood{top:calc(var(--head) + 141px)}.w-hint{top:calc(var(--head) + 166px)}.w-news{top:calc(var(--head) + 192px)}
 .w-home summary{cursor:pointer;min-height:44px;line-height:44px}.w-home .locked{opacity:.7}.w-home>article>button.primary{width:100%;margin-bottom:10px}.w-count::after{content:'';display:block;width:46px;height:3px;border-radius:2px;background:linear-gradient(to right,#94d2ae var(--strength),#48605a var(--strength))}.w-home nav:empty{display:none}.w-home nav button{min-height:44px}
