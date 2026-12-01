@@ -99,7 +99,7 @@
       const portrait=node(parent,'img');
       portrait.src='assets/nha.webp';
       portrait.alt=t('Nhã ngồi trên ghế tre bên cửa sổ nhìn ra biển');
-      portrait.width=320; portrait.height=180;
+      portrait.width=1000; portrait.height=563;
       return;
     }
     const canvas=node(parent,'canvas'); canvas.width=640;canvas.height=225;
