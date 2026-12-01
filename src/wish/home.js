@@ -135,14 +135,43 @@
     if (h.love<40 || h.reaction<0) return 'hon';
     return h.love>=65 || h.reaction>0 ? 'vui' : 'thuong';
   }
+  const outfitDays=[3,5,8,11,14,18];
+  const expressions={
+    vui:['Nhã đang vui','Nhã is happy'], thuong:['Nhã đang thư thả','Nhã is at ease'],
+    hon:['Nhã đang hờn','Nhã is sulking'], gian:['Nhã đang giận','Nhã is angry'],
+    di:['Nhã đã rời nhà','Nhã has left home']
+  };
+  function outfitDay(day) {
+    let latest=0;
+    for (const milestone of outfitDays) { if (day<milestone) break; latest=milestone; }
+    return latest;
+  }
+  function outfit(day) {
+    const unlocked=outfitDay(day);
+    return unlocked ? 'assets/nha-outfit-'+String(unlocked).padStart(2,'0')+'.webp' : NHA;
+  }
+  function expression(m,day) {
+    return m==='thuong' ? outfit(day) : 'assets/nha-'+m+'.webp';
+  }
+  function setArt(img,src,fallback=NHA) {
+    img.decoding='async';
+    img.onerror=()=>{img.onerror=null; if(src!==fallback)img.src=fallback;};
+    img.src=src;
+  }
   function room(parent,h) {
-    const img=endingData(h.ending)?.img;
+    const ending=endingData(h.ending), departed=h.ending && !ending?.win;
     const portrait=node(parent,'img');
-    const fallback=h.ending && !endingData(h.ending)?.win ? 'assets/empty-home.webp' : NHA;
-    portrait.onerror=()=>{portrait.onerror=null; portrait.src=fallback;};
-    portrait.src=img || fallback;
-    portrait.alt=h.ending ? message(endingData(h.ending)?.title || h.ending) : t('Nhã ngồi trên ghế tre bên cửa sổ nhìn ra biển');
+    const scene=departed ? 'assets/empty-home.webp' : outfit(h.day);
+    setArt(portrait,ending?.img || scene,departed ? 'assets/empty-home.webp' : NHA);
+    portrait.alt=h.ending ? message(ending?.title || h.ending) : t('Nhã ngồi trên ghế tre bên cửa sổ nhìn ra biển');
     portrait.width=1000; portrait.height=563;
+    const m=mood(), caption=node(parent,'div');
+    caption.className='w-home-mood';
+    const face=node(caption,'img'); face.alt=''; setArt(face,expression(m,h.day));
+    node(caption,'span',local(...expressions[m]));
+    if (!h.ending && h.scene==='morning' && outfitDays.includes(h.day)) {
+      node(caption,'strong',local('Nhã có áo mới!','Nhã has a new outfit!'));
+    }
   }
   function render() { draw(); if (foot && !sheet.hidden) {footReset.hidden=!!family().ending; content.appendChild(foot);} }
   let packRequest, packReady=false;
@@ -278,5 +307,5 @@
     }
   }
   function affect(n){const h=family();if(!n||h.ending)return;feelings(n);h.reaction=n;if(!h.love){finish('Chiếc ghế trống');commit();}else game().persist();}
-  TW.home={nha:NHA,init,update,enter,requestVisit,reminder,mood,affect,portion:()=>portions[family().house],cap:()=>caps[family().house]};
+  TW.home={nha:NHA,expression,setArt,init,update,enter,requestVisit,reminder,mood,affect,portion:()=>portions[family().house],cap:()=>caps[family().house]};
 })();

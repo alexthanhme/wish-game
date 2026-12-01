@@ -90,7 +90,8 @@
     badge.hidden = !atSea || !!g.panel || g.state === 'wish';
     if (!badge.hidden) {
       const m = TW.home.mood(), cap = TW.home.cap();
-      if (m !== faceKey) { faceKey = m; face.onerror = () => { face.onerror = null; face.src = TW.home.nha; }; face.src = 'assets/nha-' + m + '.webp'; }
+      const src=TW.home.expression(m,h.day);
+      if (faceKey!==src) { faceKey=src; TW.home.setArt(face,src); }
       fill.style.width = Math.round(100 * h.love / 100) + '%';
       badge.classList.toggle('w-low', h.love < 30);
       badge.title = t('Tâm tình của Nhã ') + h.love + '/' + cap;

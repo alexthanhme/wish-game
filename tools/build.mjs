@@ -186,6 +186,7 @@ html,body{margin:0;height:100%;background:#0a1424;overflow:hidden;overscroll-beh
 .w-housebtn{--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 11l9-8 9 8 M5 10v11h5v-7h4v7h5V10'/%3E%3C/svg%3E")}
 .w-shop{--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 20l8-8 M9 5l2-2 10 10-2 2z M3 18l3 3'/%3E%3C/svg%3E")}
 .w-book{--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14'/%3E%3C/svg%3E")}
+.w-home-mood{display:flex;align-items:center;gap:9px;font-size:13px;margin:8px 0}.w-home .w-home-mood img{width:44px;height:44px;border-radius:50%;object-fit:cover;object-position:60% 25%}.w-home-mood strong{margin-left:auto;color:#ffd778}
 </style>
 </head>
 <body>
@@ -210,8 +211,7 @@ function slim(src) {
 const raw = files.map(f => readFileSync(join(root, f), 'utf8'));
 const js = files.map((f, i) => `// ---- ${f}\n` + slim(raw[i])).join('\n');
 if (js.includes('</script')) throw new Error('Mã nguồn chứa "</script", sẽ làm hỏng file gộp.');
-const portrait = readFileSync(join(root, 'assets/nha.webp')).toString('base64');
-const bundled = js.replace("'assets/nha.webp'", "'data:image/webp;base64," + portrait + "'");
+const bundled = js;
 // Keep the standalone build usable offline, including browsers without DecompressionStream.
 const inflater = readFileSync(join(root,'tools/vendor/fflate-0.8.2.js'),'utf8');
 const license = readFileSync(join(root,'tools/vendor/fflate-LICENSE.txt'),'utf8');
@@ -227,7 +227,7 @@ writeFileSync(join(root, 'dist/index.html'), out);
 
 copyFileSync(join(root,'src/data/home-events.json'),join(root,'dist/home-events.json')); // Pending choices from older saves.
 for (const asset of readdirSync(join(root,'assets'))) {
-  if (asset !== 'nha.webp' && (asset.endsWith('.webp') || asset === 'home-events.json')) {
+  if (asset.endsWith('.webp') || asset === 'home-events.json') {
     mkdirSync(join(root,'dist/assets'),{recursive:true});
     copyFileSync(join(root,'assets',asset),join(root,'dist/assets',asset));
   }
