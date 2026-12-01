@@ -1,7 +1,10 @@
 // Gộp mọi file trong tools/files.json thành dist/index.html (một file, chơi được ngay)
 // và sinh dev.html (nạp từng file, để sửa và soi lỗi). Chạy: node tools/build.mjs
-// Khi gộp: bỏ dấu BOM đầu file, bỏ dòng chú thích và thụt đầu dòng của mã JS (không đụng vào trong chuỗi shader).
+// Cài công cụ dựng bằng npm ci --prefix tools.
 import { readFileSync, writeFileSync, mkdirSync, copyFileSync, existsSync, readdirSync } from 'node:fs';
+import { parse } from 'acorn';
+import { simple } from 'acorn-walk';
+import { minify } from 'terser';
 import { gzipSync } from 'node:zlib';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -150,10 +153,7 @@ html,body{margin:0;height:100%;background:#0a1424;overflow:hidden;overscroll-beh
 .w-shop,.w-book,.w-housebtn{position:absolute;box-sizing:border-box;top:auto;bottom:auto;width:62px;min-height:52px;margin:0;padding:6px 4px;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center;border:1px solid rgba(224,205,168,.42);border-radius:14px;background:rgba(12,28,38,.7);color:#f5ebd6;font:600 11px/1.15 "Be Vietnam Pro",system-ui;white-space:normal;pointer-events:auto;cursor:pointer;text-shadow:none;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);transition:background .15s,border-color .15s,transform .1s}
 .w-shop:hover,.w-book:hover,.w-housebtn:hover{background:rgba(22,46,62,.9);border-color:#e8d3a7}
 .w-shop:active,.w-book:active,.w-housebtn:active{transform:scale(.94)}
-/* 01/12 22:45 anh Thanh: dời 3 nút khỏi giữa đáy (dễ bấm nhầm khi chèo/thả câu) ra hai mép màn hình */
-.w-housebtn{left:calc(var(--hud-edge) + env(safe-area-inset-left,0px));top:42%}
-.w-shop{right:calc(var(--hud-edge) + env(safe-area-inset-right,0px));top:calc(116px + env(safe-area-inset-top,0px))}
-.w-book{right:calc(var(--hud-edge) + env(safe-area-inset-right,0px));top:calc(176px + env(safe-area-inset-top,0px));display:none}
+.w-book{display:none}
 .w-book.w-show{display:inline-flex}
 .w-shop.w-affordable{border-color:#f5c851}
 .w-housebtn.w-ready::after,.w-shop.w-affordable::after{content:'';position:absolute;top:-3px;right:-3px;width:9px;height:9px;border-radius:50%;background:#ffd24c;box-shadow:0 0 7px #ffd24c;flex:none}
@@ -187,6 +187,15 @@ html,body{margin:0;height:100%;background:#0a1424;overflow:hidden;overscroll-beh
 .w-shop{--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 20l8-8 M9 5l2-2 10 10-2 2z M3 18l3 3'/%3E%3C/svg%3E")}
 .w-book{--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14'/%3E%3C/svg%3E")}
 .w-home-mood{display:flex;align-items:center;gap:9px;font-size:13px;margin:8px 0}.w-home .w-home-mood img{width:44px;height:44px;border-radius:50%;object-fit:cover;object-position:60% 25%}.w-home-mood strong{margin-left:auto;color:#ffd778}
+@media(max-width:600px){
+  .w-hint,.w-mood,.w-news{left:max(12px,env(safe-area-inset-left));right:calc(84px + max(12px,env(safe-area-inset-right)));width:auto;text-wrap:pretty}
+  .w-news{top:calc(var(--head) + 250px);transform:translateY(-12px)}.w-news.w-show{transform:none}
+  .w-hint:not(:empty),.w-mood:not(:empty),.w-sub:not(:empty){box-sizing:border-box;width:fit-content;margin-inline:auto;padding:4px 10px;border-radius:10px;background:rgba(9,27,35,.82);color:#fff4db;text-shadow:none}
+  .w-hint,.w-mood{max-width:calc(100% - 114px);line-height:1.25}
+  .w-sub{max-width:calc(100% - 24px)}
+  .w-mood{top:calc(var(--head) + 135px)}
+}
+.w-home button:focus-visible,#tw-ui button:focus-visible{outline:2px solid #ffe29a;outline-offset:2px}
 </style>
 </head>
 <body>
@@ -202,16 +211,30 @@ const tail = `</body>\n</html>\n`;
 const dev = head + files.map(f => `<script src="${f}"></script>`).join('\n') + '\n' + tail;
 writeFileSync(join(root, 'dev.html'), dev);
 
-// Thu gọn an toàn: chỉ bỏ dòng trống, dòng chỉ có chú thích // và khoảng trắng đầu dòng.
-// Bên trong chuỗi shader (giữa hai dấu \`), dòng chú thích cũng bỏ được vì GLSL dùng cùng kiểu chú thích;
-// riêng dòng bắt đầu bằng # (lệnh tiền xử lý) phải đứng đầu dòng riêng nên vẫn giữ nguyên xuống dòng.
-function slim(src) {
-  return src.replace(/^﻿/, '').split(/\r?\n/).map(l => l.trim()).filter(l => l && !l.startsWith('//')).join('\n');
+const raw = files.map(file => readFileSync(join(root, file), 'utf8'));
+// Compact static GLSL literals only. Preserve line boundaries for #include and #define.
+function compactShaders(source) {
+  const edits = [];
+  simple(parse(source, { ecmaVersion: 'latest' }), {
+    TemplateLiteral(node) {
+      if (node.expressions.length) return;
+      const shader = node.quasis[0].value.cooked;
+      if (!shader || !/^\s*(?:#include <|(?:uniform|precision|in|out)\s+|void main\s*\()/m.test(shader)) return;
+      const clean = shader.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/\/\/[^\n]*/g, '')
+        .split('\n').map(line => line.trim().replace(/[ \t]+/g, ' ').replace(/ *([,;]) */g, '$1')).filter(Boolean).join('\n');
+      edits.push([node.start, node.end, JSON.stringify('\n' + clean + '\n')]);
+    }
+  });
+  for (const [from, to, replacement] of edits.reverse()) {
+    source = source.slice(0, from) + replacement + source.slice(to);
+  }
+  return source;
 }
-const raw = files.map(f => readFileSync(join(root, f), 'utf8'));
-const js = files.map((f, i) => `// ---- ${f}\n` + slim(raw[i])).join('\n');
-if (js.includes('</script')) throw new Error('Mã nguồn chứa "</script", sẽ làm hỏng file gộp.');
-const bundled = js;
+const { code: bundled } = await minify(raw.map(compactShaders).join('\n;\n'), {
+  ecma: 2020,
+  compress: { passes: 2 },
+  format: { comments: /^!/ }
+});
 // Keep the standalone build usable offline, including browsers without DecompressionStream.
 const inflater = readFileSync(join(root,'tools/vendor/fflate-0.8.2.js'),'utf8');
 const license = readFileSync(join(root,'tools/vendor/fflate-LICENSE.txt'),'utf8');

@@ -61,6 +61,11 @@
     TW.env.init();
     INIT.forEach((n) => safe(n + '.init', TW[n] && TW[n].init && TW[n].init.bind(TW[n])));
 
+    const updates = UPDATE.filter(name => TW[name]?.update)
+      .map(name => [name + '.update', TW[name].update.bind(TW[name])]);
+    const renders = RENDER.map(name => [name + '.draw', TW[name]?.draw?.bind(TW[name])]);
+    const beginScene = TW.post.begin.bind(TW.post);
+    const endScene = TW.post.end.bind(TW.post);
     let cw = 0, ch = 0, lastScale = 0;
     function resize() {
       const cssW = Math.max(1, root.clientWidth), cssH = Math.max(1, root.clientHeight);
@@ -69,7 +74,8 @@
       const w = Math.max(2, Math.round(cssW * dpr)), h = Math.max(2, Math.round(cssH * dpr));
       if (w !== cw || h !== ch || lastScale !== TW.quality.scale) {
         cw = w; ch = h; lastScale = TW.quality.scale;
-        canvas.width = w; canvas.height = h;
+        if (canvas.width !== w) canvas.width = w;
+        if (canvas.height !== h) canvas.height = h;
         safe('post.resize', () => TW.post.resize(w, h, TW.quality.scale));
         TW.stats.scale = TW.quality.scale;
         TW.emit('resize', { w, h, scale: TW.quality.scale });
@@ -100,7 +106,7 @@
       S.dt = dt; S.frame++;
       if (S.phase !== 'paused') S.time += dt;
 
-      for (let i = 0; i < UPDATE.length; i++) { const m = TW[UPDATE[i]]; if (m && m.update) safe(UPDATE[i] + '.update', m.update.bind(m), dt); }
+      for (const [tag, update] of updates) safe(tag, update, dt);
       safe('game.camera', TW.game.camera, dt);
       debugOverrides();
       // Khung đầu (còn sau màn chờ): mồi nhẹ nhánh hiệu ứng để trình duyệt liên kết pipeline ngay dưới màn logo
@@ -113,14 +119,13 @@
       if (!atHome) {
         safe('env.update', TW.env.update);
 
-        safe('post.begin', TW.post.begin.bind(TW.post));
-        for (let i = 0; i < RENDER.length; i++) {
-          const m = TW[RENDER[i]];
-          if (m && m.draw) safe(RENDER[i] + '.draw', m.draw.bind(m));
+        safe('post.begin', beginScene);
+        for (const [tag, draw] of renders) {
+          safe(tag, draw);
           gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.disable(gl.BLEND); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK); gl.colorMask(true, true, true, true); gl.blendEquation(gl.FUNC_ADD); gl.activeTexture(gl.TEXTURE0);
           if (TW.post.scene) TW.post.scene.bind();
         }
-        safe('post.end', TW.post.end.bind(TW.post));
+        safe('post.end', endScene);
         safe('show.draw', TW.show && TW.show.draw);   // màn khoe cá vẽ đè sau cùng
       }
       if (warm) { S.flash = warm.flash; S.dawn = warm.dawn; S.rain = warm.rain; }
@@ -133,7 +138,7 @@
         const ms = (acc / accN) * 1000; acc = 0; accN = 0;
         TW.stats.frameMs = Math.round(ms * 10) / 10; TW.stats.fps = Math.round(1000 / ms);
         if (probe) probe.textContent = TW.stats.fps + ' fps  ' + TW.stats.frameMs + ' ms   ×' + TW.quality.scale.toFixed(2) + '   mức ' + TW.quality.level + '   ' + canvas.width + '×' + canvas.height + '\n' + TW.stats.renderer.slice(0, 90) + (TW.stats.errors ? '   lỗi ' + TW.stats.errors : '') + (TW.shaderErrors ? '\nshader lỗi: ' + TW.shaderErrorNames.slice(0, 6).join(', ') : '');
-        if (TW.quality.auto && S.frame > 24 && document.visibilityState !== 'hidden') {
+        if (!atHome && TW.quality.auto && S.frame > 24 && document.visibilityState !== 'hidden') {
           // Đích chung 60 fps trên cả điện thoại tầm trung 2021 và máy tính: nếu tụt dưới ~53 fps thì tự hạ q rồi hạ scale.
           const bad = 18.8, good = 14.8;
           if (ms > bad) { slow++; fast = 0; } else if (ms < good) { fast++; slow = 0; } else { slow = 0; fast = 0; }

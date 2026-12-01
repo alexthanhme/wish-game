@@ -187,12 +187,15 @@
     const legacyUrl=location.pathname.endsWith('dev.html')?'src/data/home-events.json':'home-events.json';
     const read=url=>fetch(url).then(r=>{if(!r.ok)throw Error(r.status);return r.json();}).catch(()=>[]);
     packRequest=Promise.all([read(url),legacy ? read(legacyUrl) : []]).then(packs=>{
-      const rows=packs.flatMap(pack=>Array.isArray(pack)?pack:[]);
+      const [current, old] = packs;
+      const rows = Array.isArray(current) ? [...current] : [];
+      const pending = Array.isArray(old) && old.find(e => e.id === family().pendingEvent);
+      if (pending) rows.push(pending);
       const ids=new Set(TW.data.events.map(e=>e.id));
       for (const e of rows) {
         if (!e || typeof e.id!=='string' || ids.has(e.id) || !e.text || !(e.weight>0) ||
             !Array.isArray(e.choices) || !e.choices.every(c=>c && c.label)) continue;
-        ids.add(e.id); TW.data.events.push(e);
+        ids.add(e.id); TW.data.events.push(e === pending ? {...e, weight:0} : e);
       }
     }).catch(()=>{}).finally(()=>{packReady=true; render();});
   }

@@ -5,7 +5,7 @@
   const t = CV.i18n.t;
   const slots = [[6, 9], [9, 12], [12, 16], [16, 19]];
   const game = () => TW.game, family = () => game().prog().family;
-  let badge, face, bar, fill, bubble, who, text, choices, shown = null, hideT = 0, toastT = 0, faceKey = '';
+  let badge, face, bar, fill, bubble, who, text, choices, shown = null, hideT = 0, faceKey = '';
   const say = (v) => typeof v === 'string' ? t(v) : (v && (v[CV.i18n.lang()] || v.vi)) || '';
 
   function mk(parent, cls, tag = 'div') { const e = document.createElement(tag); if (cls) e.className = cls; parent.appendChild(e); return e; }
@@ -92,7 +92,8 @@
       const m = TW.home.mood(), cap = TW.home.cap();
       const src=TW.home.expression(m,h.day);
       if (faceKey!==src) { faceKey=src; TW.home.setArt(face,src); }
-      fill.style.width = Math.round(100 * h.love / 100) + '%';
+      const percent = Math.round(100 * h.love / cap) + '%';
+      if (fill.style.width !== percent) fill.style.width = percent;
       badge.classList.toggle('w-low', h.love < 30);
       badge.title = t('Tâm tình của Nhã ') + h.love + '/' + cap;
       if (h.love !== badge._love) { if (badge._love != null && h.love < badge._love) { badge.classList.remove('w-shake'); void badge.offsetWidth; badge.classList.add('w-shake'); } badge._love = h.love; }
