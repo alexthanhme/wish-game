@@ -123,7 +123,7 @@ for (const fish of CV.data.fish) {
   check(better.hi - better.lo > f.hi - f.lo, 'Nâng cần');
   reel.judge(better, false);
   check(!better.done && better.feedback === 'Sớm quá', 'Dây cứu một lần');
-  reel.advance(better, 7);
+  for (let k = 0; k < 4 && !better.done; k++) reel.advance(better, 7);
   check(better.done === 'escaped' && better.feedback === 'Muộn quá', 'Hết giờ');
 }
 // A player predicts the centre 100 ms ahead from the last visible movement.
@@ -156,8 +156,9 @@ for (const rarity of ['common','uncommon','rare','golden']) {
   for (const gear of [0,5]) {
     const score = simulateFight(rarity, gear);
     console.log(rarity, gear, score);
-    const target = rarity === 'rare' ? (gear ? [550,650] : [300,350]) :
-      rarity === 'common' && !gear ? [650,750] : null;
+    // 01/12 tối: dễ hơn ~10%; cá vàng nương tay để tuần đầu ai cũng có dịp câu được
+    const target = rarity === 'rare' ? (gear ? [620,700] : [340,390]) :
+      rarity === 'common' && !gear ? [740,800] : rarity === 'golden' ? (gear ? [680,850] : [420,520]) : null;
     if (target) check(score >= target[0] && score <= target[1], 'Độ khó ' + rarity + ' bậc ' + gear);
   }
 }
@@ -202,5 +203,6 @@ vm.runInContext(readFileSync(join(root, 'src/logic/clock.js'), 'utf8'), ctx);
 check(Math.abs(CV.logic.clock.now().hour - 17.8) < 1e-8, 'Giờ khởi điểm tùy chọn');
 elapsed += 24000;
 check(CV.logic.clock.now().day === 2 && CV.logic.sky.at(12, 1).mood === 'squall' && CV.logic.sky.at(23, 9).next === 'squall', 'Tham số day hoặc mood sai');
+await import('./test-home.mjs');
 console.log(fail ? `\n${fail} lỗi` : '\nTất cả đạt');
 process.exit(fail ? 1 : 0);

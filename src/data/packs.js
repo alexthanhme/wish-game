@@ -15,6 +15,6 @@
   CV.data.packs = packs;
   CV.data.registerPack = registerPack;
   registerPack({ id: 'vinh-nha', name: 'Vịnh nhà', fish: CV.data.fish, wishes: CV.data.wishes,
-    weather: CV.data.weather, events: [{ id: 'quang-vang', minMinutes: 30, maxMinutes: 40, durationSeconds: 28 }] });
+    weather: CV.data.weather, events: [{ id: 'quang-vang', minMinutes: 30, maxMinutes: 40, durationSeconds: 40 }] });
 })();
 

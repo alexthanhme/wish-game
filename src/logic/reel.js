@@ -85,16 +85,18 @@
 
   function timing(fish, rod, line, novice, rough, random = Math.random) {
     const tier = { common: 0, uncommon: 1, rare: 2, golden: 3 }[fish.rarity];
-    const width = (novice ? .42 : [.141, .145, .132, .118][tier]) * (1 + .10 * rod);
+    // 01/12 tối: dễ hơn 10% cho mọi loài (vùng xanh rộng hơn, kim chậm hơn); cá vàng nương tay thêm
+    // (vùng rộng, 3 nhịp thay vì 4, luôn có ít nhất một lần cứu) để tuần đầu ai cũng có dịp câu được.
+    const width = (novice ? .42 : [.141, .145, .132, .15][tier] * 1.06) * (1 + .10 * rod);
     const s = { tier, width, novice, random, weather: rough && !novice ? 1.15 : 1,
       position: 0, direction: 1, speed: .5, changeIn: 0, pause: 0, elapsed: 0,
-      needed: novice ? 1 : [2, 3, 3, 4][tier], hits: 0, perfect: true,
-      retries: Math.floor(line / 2), done: null, feedback: '' };
+      needed: novice ? 1 : [2, 3, 3, 3][tier], hits: 0, perfect: true,
+      retries: Math.floor(line / 2) + (tier === 3 ? 1 : 0), done: null, feedback: '' };
     setZone(s, .56);
     return s;
   }
   function setZone(s, center) {
-    const width = s.width * (1 - .06 * s.tier * s.hits);
+    const width = s.width * (1 - .06 * Math.min(s.tier, 2) * s.hits);
     s.lo = center - width / 2;
     s.hi = center + width / 2;
     s.goldLo = center - width / 8;
@@ -126,7 +128,7 @@
     if (!s.novice && s.elapsed >= 7) { judge(s, true); return; }
     if (!s.novice && (s.changeIn -= dt) <= 0) {
       s.changeIn = .2 + .7 * s.random();
-      s.speed = [.96, 1.12, 1.18, 1.25][s.tier] + (.5 + .15 * s.tier) * s.random();
+      s.speed = [.96, 1.12, 1.18, 1.18][s.tier] + (.5 + .15 * Math.min(s.tier, 2)) * s.random();
       if (s.random() < .08 + .09 * s.tier) s.direction *= -1;
       s.pause = s.random() < .08 + .04 * s.tier ? .035 + .06 * s.random() : 0;
     }

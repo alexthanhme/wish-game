@@ -1,12 +1,15 @@
 // Gộp mọi file trong tools/files.json thành dist/index.html (một file, chơi được ngay)
 // và sinh dev.html (nạp từng file, để sửa và soi lỗi). Chạy: node tools/build.mjs
 // Khi gộp: bỏ dấu BOM đầu file, bỏ dòng chú thích và thụt đầu dòng của mã JS (không đụng vào trong chuỗi shader).
-import { readFileSync, writeFileSync, mkdirSync, copyFileSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, copyFileSync, existsSync, readdirSync } from 'node:fs';
+import { gzipSync } from 'node:zlib';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const files = JSON.parse(readFileSync(join(root, 'tools/files.json'), 'utf8'));
+const optionalStory = new Set(['src/data/events.js','src/data/endings.js']);
+const files = JSON.parse(readFileSync(join(root, 'tools/files.json'), 'utf8'))
+  .filter(file => !optionalStory.has(file) || existsSync(join(root,file)));
 
 
 const logo = readFileSync(join(root, "docs/logo/wish-logo-c.svg"), "utf8").trim();
@@ -51,6 +54,15 @@ html,body{margin:0;height:100%;background:#0a1424;overflow:hidden;overscroll-beh
 .w-sub{position:absolute;left:0;right:0;top:calc(120px + env(safe-area-inset-top,0px));text-align:center;font-size:14px;opacity:.9;padding:0 16px}
 .w-clock{position:absolute;z-index:1;left:calc(var(--hud-edge) + env(safe-area-inset-left,0px));top:calc(10px + env(safe-area-inset-top,0px));box-sizing:border-box;min-height:44px;min-width:136px;padding:5px 12px 21px;border-radius:14px;background:rgba(8,18,28,.62);border:1px solid rgba(224,205,168,.38);font:600 13px/1.25 system-ui;font-variant-numeric:tabular-nums;white-space:nowrap;text-shadow:none;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 .w-clock.w-dusk{border-color:#ff9f5a;color:#ffd29d;box-shadow:0 0 12px rgba(255,140,66,.35)}
+.w-nha{position:absolute;z-index:2;left:calc(var(--hud-edge) + env(safe-area-inset-left,0px));top:calc(62px + env(safe-area-inset-top,0px));width:48px;pointer-events:none}
+.w-nha img{width:44px;height:44px;border-radius:50%;object-fit:cover;object-position:50% 22%;border:2px solid #f1cb88;display:block;background:#132a28;box-shadow:0 2px 8px rgba(0,0,0,.4)}
+.w-nha-bar{margin:3px 2px 0;height:5px;border-radius:3px;background:rgba(0,0,0,.45);overflow:hidden}.w-nha-fill{height:100%;background:#ff8fb1;transition:width .6s}
+.w-nha.w-low img{border-color:#ff5a4f;box-shadow:0 0 12px rgba(255,80,70,.7)}.w-nha.w-low .w-nha-fill{background:#ff5a4f}
+.w-nha.w-shake{animation:wNhaShake .5s}@keyframes wNhaShake{20%,60%{transform:translateX(-4px)}40%,80%{transform:translateX(4px)}}
+.w-news{position:absolute;z-index:6;left:50%;top:calc(150px + env(safe-area-inset-top,0px));width:min(88vw,420px);box-sizing:border-box;transform:translate(-50%,-24px);opacity:0;pointer-events:none;transition:transform .35s,opacity .35s;padding:9px 13px;border-radius:14px;background:rgba(255,246,228,.94);color:#2b2118;font:500 14px/1.4 "Be Vietnam Pro",system-ui;text-shadow:none;box-shadow:0 8px 22px rgba(0,0,0,.35)}
+.w-news.w-show{transform:translate(-50%,0);opacity:1;pointer-events:auto}.w-news-who{color:#b0442b;margin-right:5px}
+.w-news-ask{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}.w-news-ask:empty{display:none}.w-news-ask button{flex:1 1 40%;min-height:44px;border-radius:11px;border:1px solid #ae9366;background:#2b4438;color:#fff2d5;font:600 13px/1.2 "Be Vietnam Pro",system-ui;cursor:pointer;padding:6px 8px}
+.w-showing .w-news,.w-showing .w-nha{visibility:hidden}
 .w-count{position:absolute;z-index:2;left:calc(var(--hud-edge) + 12px + env(safe-area-inset-left,0px));top:calc(29px + env(safe-area-inset-top,0px));text-align:left;font:600 11.5px/1.2 system-ui;color:#ffe29a;opacity:.96;white-space:nowrap;text-shadow:none}
 .w-bar{position:absolute;right:14px;top:32%;height:36%;width:10px;border-radius:6px;background:rgba(3,6,12,.55);outline:1px solid rgba(240,230,210,.35);opacity:0;transition:opacity .25s;overflow:hidden}
 .w-bar.w-show{opacity:1}
@@ -104,6 +116,9 @@ html,body{margin:0;height:100%;background:#0a1424;overflow:hidden;overscroll-beh
 .w-rsub{font-size:13px;opacity:.78;margin-top:2px}
 .w-rprice{font-size:14px;font-weight:600;color:#ffd778;white-space:nowrap;margin-left:10px}
 .w-pnote{font-size:13px;opacity:.75;margin-top:8px;margin-bottom:14px}
+.w-pfoot,.w-home-foot{display:flex;gap:14px;justify-content:center;margin-top:26px;opacity:.55}
+.w-mini,#tw-root .w-home .w-home-foot button{all:unset;cursor:pointer;pointer-events:auto;font:600 11px/1 "Be Vietnam Pro",sans-serif;color:#d8cdb8;padding:10px 4px;text-decoration:underline;text-underline-offset:3px}
+.w-mini.w-reset,#tw-root .w-home .w-home-foot button+button{color:#e9b4a6}
 .w-wish{position:absolute;inset:0;z-index:25;pointer-events:auto;display:none;align-items:center;justify-content:center;background:rgba(10,6,2,.72);text-shadow:none;padding:20px}
 .w-wish.w-show{display:flex}
 .w-wbox{max-width:420px;text-align:center;border:1px solid rgba(255,215,120,.5);border-radius:18px;padding:22px 20px;background:rgba(24,14,4,.88)}
@@ -125,9 +140,9 @@ html,body{margin:0;height:100%;background:#0a1424;overflow:hidden;overscroll-beh
 #tw-root,#tw-ui *,#tw-root button{font-family:"Be Vietnam Pro",sans-serif}
 .w-home{position:absolute;inset:0;z-index:20;background:rgba(8,22,22,.86);color:#fff3dd;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;pointer-events:auto;text-shadow:none;padding:max(14px,env(safe-area-inset-top)) 14px max(20px,env(safe-area-inset-bottom));box-sizing:border-box;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 .w-home article{max-width:500px;margin:0 auto;background:#132a28;border:1px solid rgba(224,205,168,.32);border-radius:18px;padding:16px 18px 20px;box-shadow:0 16px 42px rgba(0,0,0,.45)}.w-home canvas,.w-home img{width:100%;height:auto;border-radius:12px;display:block}.w-home h2{font-size:22px;margin:8px 0 8px}.w-home p{font-size:14px;line-height:1.5;margin:10px 0}.w-home nav{display:flex;gap:8px;flex-wrap:wrap}.w-home button{padding:8px 14px;min-height:44px;border:1px solid #ae9366;border-radius:12px;color:#fff2d5;background:#2b4438;cursor:pointer;font-weight:600}.w-home button:hover:not(:disabled){background:#385748}.w-home button:disabled{opacity:.48;cursor:default}.w-home .primary{background:#f1cb88;color:#282417;font-weight:700}.w-home .primary:hover:not(:disabled){background:#f7da9e}
-.w-lang{position:absolute;right:calc(var(--hud-edge) + env(safe-area-inset-right,0px));top:calc(10px + env(safe-area-inset-top,0px));height:44px;min-width:62px;min-height:44px;padding:0 12px;pointer-events:auto;color:#f0e6d2;background:rgba(8,18,28,.62);border:1px solid rgba(224,205,168,.44);border-radius:22px;font:700 13px/1 "Be Vietnam Pro",sans-serif;cursor:pointer;text-shadow:none;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.w-lang{position:absolute;right:calc(var(--hud-edge) + env(safe-area-inset-right,0px));top:calc(10px + env(safe-area-inset-top,0px));height:24px;min-width:0;min-height:0;padding:0 8px;pointer-events:auto;color:#f0e6d2;opacity:.8;background:rgba(8,18,28,.45);border:1px solid rgba(224,205,168,.3);border-radius:12px;font:700 10px/1 "Be Vietnam Pro",sans-serif;cursor:pointer;text-shadow:none;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.w-lang::after{content:"";position:absolute;inset:-10px}
 .w-lang:hover{background:rgba(20,38,54,.82);border-color:#e0cda8}
-.w-home .w-home-lang{float:right;margin-top:2px;min-width:58px}
 .w-home img,.w-home canvas{clear:both}
 .w-dial{position:absolute;transform:translate(-50%,-50%);width:82px;height:82px;border:2.5px solid rgba(255,255,255,.92);border-radius:50%;background:conic-gradient(rgba(10,24,36,.88) 0 var(--lo),#35e88a var(--lo) var(--gold-lo),#ffcd34 var(--gold-lo) var(--gold-hi),#35e88a var(--gold-hi) var(--hi),rgba(10,24,36,.88) var(--hi) 1turn);box-shadow:0 4px 18px rgba(4,12,20,.85),0 0 14px rgba(53,232,138,.28);pointer-events:none}
 .w-dial::after{content:'';position:absolute;inset:15px;border-radius:50%;background:rgba(8,20,30,.92);border:1px solid rgba(240,230,210,.25)}
@@ -173,9 +188,24 @@ const js = files.map((f, i) => `// ---- ${f}\n` + slim(raw[i])).join('\n');
 if (js.includes('</script')) throw new Error('Mã nguồn chứa "</script", sẽ làm hỏng file gộp.');
 const portrait = readFileSync(join(root, 'assets/nha.webp')).toString('base64');
 const bundled = js.replace("'assets/nha.webp'", "'data:image/webp;base64," + portrait + "'");
-const out = head + '<script>\n' + bundled + '\n</script>\n' + tail;
+// Keep the standalone build usable offline, including browsers without DecompressionStream.
+const inflater = readFileSync(join(root,'tools/vendor/fflate-0.8.2.js'),'utf8');
+const license = readFileSync(join(root,'tools/vendor/fflate-LICENSE.txt'),'utf8');
+const packed = gzipSync(bundled,{level:9}).toString('base64');
+const boot = `const bytes=Uint8Array.from(atob('${packed}'),c=>c.charCodeAt(0));
+const script=document.createElement('script');
+script.textContent=new TextDecoder().decode(WishGzip.gunzipSync(bytes));
+document.body.appendChild(script);`;
+const out = head + '<script>/*' + license + '*/\n' + inflater + '\n' + boot + '\n</script>\n' + tail;
+if (Buffer.byteLength(out)>=400*1024) throw new Error('Wish vượt ngân sách 400 KB.');
 mkdirSync(join(root, 'dist'), { recursive: true });
 writeFileSync(join(root, 'dist/index.html'), out);
+for (const asset of readdirSync(join(root,'assets'))) {
+  if (asset !== 'nha.webp' && asset.endsWith('.webp')) {
+    mkdirSync(join(root,'dist/assets'),{recursive:true});
+    copyFileSync(join(root,'assets',asset),join(root,'dist/assets',asset));
+  }
+}
 if (existsSync(join(root, 'docs/og-wish.jpg'))) {
   copyFileSync(join(root, 'docs/og-wish.jpg'), join(root, 'dist/og-wish.jpg'));
 }

@@ -163,6 +163,7 @@
     el.release = button(row, 'w-btn', t('Thả cá, không ước'), () => TW.game.answerWish(false));
 
     TW.home.init(ui, row);
+    TW.seaNews.init(ui);
     const lang = el.lang = document.createElement('button');
     lang.type = 'button';
     lang.className = 'w-lang';
@@ -244,6 +245,13 @@
         mk(r, 'w-rprice', cost ? t('Nâng: ') + cost + t(' xu') : t('Tối đa'));
       });
       if (P.boat === 'thuyen-go') mk(p, 'w-pnote', t('Ông lão đang có thuyền gỗ: chèo nhanh hơn.'));
+      // chơi lại từ đầu: bấm 2 lần để khỏi lỡ tay; giữ sổ cá, kỷ lục và kết cục đã gặp
+      let sure = false;
+      const foot = mk(p, 'w-pfoot');
+      const reset = button(foot, 'w-mini w-reset', '↺ ' + t('Chơi lại từ đầu'), () => {
+        if (!sure) { sure = true; reset.textContent = t('Bấm lần nữa: xóa tiền, ngày và nhà, làm lại từ ngày 1'); return; }
+        g.restart(); location.reload();
+      });
       return;
     }
     const got = pack.fish.filter((f) => j[f.id]).length;
@@ -269,6 +277,7 @@
   function update(dt) {
     const G = TW.game.state, T = CV.logic.reel.TUNE, halo = TW.game.halo;
     TW.home.update();
+    TW.seaNews.update(dt);
     const sail = G.state === 'sail';
     const lesson = controlHint(G, sail);
     const mins = Math.floor(S.hour * 60);
@@ -287,7 +296,7 @@
     const fighting = G.state === 'fight' && G.fight;
     const co = fighting && G.coach && !(G.fight.graceMs > 0) ? 0.25 + 0.75 * G.coachK : 1;
     if (co !== lastCoach) { lastCoach = co; el.hint.style.opacity = co; }
-    const sub = sail && !G.tutStep && !G.panel && S.hour >= 17 ? t('Sắp tối · Về nhà') : '';
+    const sub = sail && !G.panel ? [S.hour >= 17 && t('Sắp tối · Về nhà'), TW.home.reminder()].filter(Boolean).join(' · ') : '';
     if (el.sub.textContent !== sub) el.sub.textContent = sub;
     const P = TW.game.prog(), atHome = !!(P && P.family && P.family.atHome), modal = atHome || !!G.panel || G.state === 'wish';
     el.photo.hidden = modal || G.state === 'show';
@@ -339,7 +348,7 @@
     el.cTap.style.opacity = G.state === 'show' && G.t > 0.9 ? 0.85 : 0;
     if (G.wish !== lastWish) {
       lastWish = G.wish; el.wish.classList.toggle('w-show', !!G.wish);
-      if (G.wish) { el.normalWish.hidden = TW.game.prog().wishes >= 4; el.wName.textContent = t(G.wish.name); el.wReward.textContent = t(G.wish.reward); el.wCost.textContent = t('Cái giá: ') + t(G.wish.cost); }
+      if (G.wish) { el.normalWish.hidden = TW.game.familyWishOnly(); el.wName.textContent = t(G.wish.name); el.wReward.textContent = t(G.wish.reward); el.wCost.textContent = t('Cái giá: ') + t(G.wish.cost); }
     }
 
     if (moodT > 0) { moodT -= dt; if (moodT <= 0) el.mood.classList.remove('w-show'); }

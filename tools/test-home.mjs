@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
 class Element {
@@ -20,7 +20,7 @@ const saved = new Map();
 const storage = {getItem:key=>saved.get(key) ?? null,setItem:(key,value)=>saved.set(key,value)};
 const ctx = vm.createContext({ localStorage:storage,navigator:{language:'vi-VN'}, document: {createElement: () => new Element()}, URLSearchParams, performance });
 ctx.window = ctx;
-for (const file of ['core/ns','data/i18n','data/fish','logic/save','wish/game','wish/home']) {
+for (const file of ['core/ns','data/i18n','data/fish','logic/save','wish/game','logic/events','wish/home']) {
   if (file === 'wish/game') {
     vm.runInContext(readFileSync(new URL('../src/logic/reel.js',import.meta.url),'utf8'),ctx);
     ctx.TW = {state:{},q:new URLSearchParams(),emit(){},boat:{rest:{}}};
@@ -31,27 +31,39 @@ for (const file of ['core/ns','data/i18n','data/fish','logic/save','wish/game','
   vm.runInContext(readFileSync(new URL('../src/'+file+'.js',import.meta.url),'utf8'),ctx);
 }
 const {game,home} = ctx.TW;
+for (const name of ['events','endings']) {
+  const path=new URL('../src/data/'+name+'.js',import.meta.url);
+  if (existsSync(path)) vm.runInContext(readFileSync(path,'utf8'),ctx);
+}
+const storyEvents=ctx.TW.data.events;
+ctx.TW.data.events=[];
 game.init();
 const ui=new Element(), wish=new Element();
 home.init(ui,wish);
+let currentUI=ui;
 const press = prefix => {
-  const button=ui.all().find(el=>el.textContent?.startsWith(prefix));
+  const button=currentUI.all().find(el=>typeof el.onclick==="function" && el.textContent?.startsWith(prefix));
   assert.ok(button && !button.disabled,prefix);
   button.onclick();
 };
 const p=game.prog();
-p.family.basket.push('ca-nuc:gold','ca-nuc');
+p.family.request={fish:'ca-nuc'};
+p.family.basket.push('ca-nuc:gold','ca-nuc','ca-com');
 home.enter();
 press('Bán ');assert.equal(p.coins,9);
-press('Nấu cá');assert.equal(p.family.love,75);assert.equal(p.family.basket.length,0);
-press('Sang ngày');assert.equal(p.family.day,2);
-for(let i=0;i<3;i++){press('Nhịn');if(i<2)press('Sang ngày');}
+press('Nấu cá');assert.equal(p.family.love,80);assert.equal(p.family.basket.length,0);
+press('Sang ngày');assert.equal(p.family.day,2);assert.equal(p.family.love,76);
+for(let i=0;i<4 && !p.family.ending;i++){press('Nhịn');if(!p.family.ending)press('Sang ngày');}
 assert.equal(p.family.ending,'Chiếc ghế trống');
-press('Chơi lại');assert.equal(game.prog().bestDays,3);
+const best=p.bestDays;
+press('Chơi lại');assert.equal(game.prog().bestDays,best);
 assert.equal(game.prog().family.love,70);assert.equal(game.prog().endings.length,1);
 game.state.state='wish';vm.runInContext('Math.random=()=>0',ctx);
+game.prog().goldenCaught=1;
+wish.children[0].onclick();assert.equal(game.prog().family.ending,null);
+game.prog().goldenCaught=2;
 wish.children[0].onclick();assert.equal(game.prog().family.ending,'Duyên mới bên bến nước');
-press('Chơi lại');game.state.state='wish';vm.runInContext('Math.random=()=>0.99',ctx);
+press('Chơi lại');game.prog().goldenCaught=2;game.state.state='wish';vm.runInContext('Math.random=()=>0.99',ctx);
 wish.children[0].onclick();assert.equal(game.prog().family.love,10);
 press('Ra biển');game.state.state='wish';wish.children[0].onclick();
 assert.equal(game.prog().family.ending,'Lời ước lọt tai Nhã');
@@ -70,12 +82,12 @@ const shareButton=ui.all().find(el=>el.textContent==='Share Record');
 let shared;
 ctx.navigator.share=async ({text})=>{shared=text;};
 await shareButton.onclick();
-assert.equal(shared,'I helped Old Tư survive 3 days with Nhã in Wish! How many days can you last? https://wish.games.nine.vn');
+assert.equal(shared,'I helped Old Tư survive '+best+' days with Nhã in Wish! How many days can you last? https://wish.games.nine.vn');
 delete ctx.navigator.share;
 ctx.navigator.clipboard={writeText:async text=>{shared=text;}};
 press('VI / EN');
 await ui.all().find(el=>el.textContent==='Khoe kỷ lục').onclick();
-assert.equal(shared,'Tôi giúp ông Tư trụ được 3 ngày bên Nhã trong Wish! Bạn trụ được mấy ngày? https://wish.games.nine.vn');
+assert.equal(shared,'Tôi giúp ông Tư trụ được '+best+' ngày bên Nhã trong Wish! Bạn trụ được mấy ngày? https://wish.games.nine.vn');
 assert.ok(ui.all().some(el=>el.textContent==='Đã chép kỷ lục'));
 unsubscribe();
 for (const [language,search,savedLang,expected] of [
@@ -98,7 +110,7 @@ ctx.TW.boat.rest = {px:0,pz:0};
 ctx.TW.state.hour = 6;
 ctx.TW.state.day = 1;
 ctx.TW.state.weatherMood = 'calm';
-for (const file of ['data/palette','data/weather','data/wishes','data/packs','logic/reel','wish/ui']) {
+for (const file of ['data/palette','data/weather','data/wishes','data/packs','logic/reel','data/seaNews','wish/seanews','wish/ui']) {
   vm.runInContext(readFileSync(new URL('../src/'+file+'.js',import.meta.url),'utf8'),ctx);
 }
 game.restart();
@@ -171,3 +183,44 @@ assert.equal(h.atHome,false);
 game.actionDown(); game.update(.016);
 assert.equal(h.atHome,true);
 console.log('Đạt: mở Nâng cấp, thả câu, bấm đúng nhịp, ghi cá vào giỏ và dừng giờ khi ngắm cá.');
+
+currentUI=hud; i18n.set('vi');
+ctx.TW.data.events=storyEvents;
+vm.runInContext('let seed=19; Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)',ctx);
+for(const attentive of [true,false]){
+  game.restart(); home.update(); home.enter();
+  const p=game.prog(), h=p.family, seen=new Map();
+  for(let day=1;day<=15 && !h.ending;day++){
+    assert.equal(h.day,day);
+    if(attentive){
+      // Six ordinary landings per day, drawn from the same species table as sea fishing.
+      for(let i=0;i<6;i++){
+        const catchInfo=ctx.CV.logic.roll({fishTable:game.fishTable(),dryStreak:0,rand:()=>vm.runInContext('Math.random()',ctx)});
+        h.basket.push(catchInfo.fish.id);
+      }
+      press('Ra biển');home.enter();
+      const portions=[2,3,4,5][h.house];
+      const targetUpgrade=([5,12,20][h.house]??Infinity)<=day;
+      while(h.basket.length>portions+(targetUpgrade?1:0)){
+        const spare=h.basket.find(id=>id!==h.request.fish) || h.basket[0];
+        press('Bán '+ctx.CV.data.fish.find(f=>f.id===spare).name+' ·');
+      }
+      const upgrade=currentUI.all().find(el=>el.textContent?.startsWith('Nâng nhà') && !el.disabled);
+      if(upgrade && [5,12,20][h.house]<=day && h.basket.length>portions)upgrade.onclick();
+      if(h.love<50 && p.coins>=8)press('Tặng quà');
+      press('Nấu cá');
+    } else press('Nhịn');
+    const event=ctx.CV.logic.events.pending(h);
+    if(event){
+      assert.ok(day-(seen.get(event.id)??-Infinity)>=3);
+      seen.set(event.id,day);
+      const choice=event.choices.filter(c=>p.coins+(c.coin||0)>=0 && !c.ending).sort((a,b)=>(b.love||0)-(a.love||0))[0];
+      assert.ok(choice,event.id);
+      press(choice.label.vi || choice.label);
+    }
+    if(!h.ending)press('Sang ngày');
+  }
+  if(attentive){assert.equal(h.day,16);assert.equal(h.ending,null);assert.ok(seen.size);}
+  else {assert.ok(h.ending);assert.ok(h.day===3 || h.day===4);}
+  console.log(attentive?'Chăm đều':'Bỏ bê','· ngày',h.day,'· lòng',h.love,'· xu',p.coins,'· nhà',h.house,'·',h.ending || 'còn sống');
+}

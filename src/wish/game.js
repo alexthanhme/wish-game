@@ -77,7 +77,7 @@
   function closeShow() {
     const info = G.show; G.show = null; TW.show.close();
     if (info && info.view) { reelIn(); G.panel = true; TW.emit('panel', true); return; }
-    const next = info && info.fish.rarity === 'golden' && prog ? (pack().wishes[prog.wishes]?.effect.reset || prog.wishes >= 4 ? {name:'Ngã rẽ của ông Tư',reward:'Ước đổi vợ hoặc tiếp tục lập kỷ lục.',cost:'Đổi vợ hụt mất 60 điểm Lòng vợ.'} : pack().wishes[prog.wishes]) : null;
+    const next = info && info.fish.rarity === 'golden' && prog ? (familyWishOnly() ? {name:'Ngã rẽ của ông Tư',reward:'Ước đổi vợ hoặc tiếp tục lập kỷ lục.',cost:'Đổi vợ hụt mất 60 điểm Tâm tình của Nhã.'} : pack().wishes[prog.wishes]) : null;
     if (next) { reelIn(); G.wish = next; go('wish'); return; }
     reelIn();
   }
@@ -89,9 +89,11 @@
     openShow({ fish, weightKg: e.bestKg,  count: e.count, view: true });
   }
   // ---- điều ước của cá vàng
+  function canWishFamily() { return prog.goldenCaught >= 2; }
+  function familyWishOnly() { const w = pack().wishes[prog.wishes]; return !w || !!w.effect.reset; }
   function answerWish(yes) {
     if (G.state !== 'wish') return;
-    if (yes && prog && prog.wishes < 4) {
+    if (yes && prog && !familyWishOnly()) {
       try { prog = CV.logic.save.applyWish(prog); G.dry = prog.dryStreak || 0; persist(); play('wishGrant'); buzz([60, 40, 200]); TW.emit('wish', { wishes: prog.wishes, wish: G.wish }); } catch (e) { /* hết điều ước */ }
     }
     G.wish = null; go('sail');
@@ -118,11 +120,14 @@
       halo.next = ev.minMinutes + Math.random() * (ev.maxMinutes - ev.minMinutes);
       const mood = (TW.weather && TW.weather.mood) || { haloChance: 0.02 };
       // người mới: sau con cá thứ tư, quầng vàng đầu tiên chắc chắn hiện, để ai cũng được gặp cá vàng một lần
-      const sure = TW.q.get('halo') === '1';
+      // chưa có cá vàng nào: mỗi ngày, sau 3 lần giật cá, quầng vàng đầu tiên trong ngày chắc chắn hiện
+      const fam = prog && prog.family, luck = fam && !prog.goldenCaught && fam.haloDay !== fam.day && (fam.bites || 0) >= 3;
+      const sure = TW.q.get('halo') === '1' || luck;
       if (!sure && !CV.logic.rollHalo(mood, Math.random)) return;
       // hiện ngay trước ống kính, đủ gần để cả quầng nằm trọn trong khung màn hình dọc
       const a = (cam.init ? cam.yaw : b.heading) + (Math.random() - 0.5) * 0.3, d = 9 + Math.random() * 3;
       halo.on = true; halo.x = b.px + Math.sin(a) * d; halo.z = b.pz + Math.cos(a) * d; halo.t = 0; halo.left = ev.durationSeconds; halo.emitT = 0;
+      if (fam) fam.haloDay = fam.day;
       play('goldenHalo'); buzz([40, 60, 40]);
     } else {
       halo.t += dt;
@@ -213,6 +218,7 @@
         const mood = TW.weather && TW.weather.mood;
         G.cast = CV.logic.roll({ spot: 'vinh', bait: 'co-ban', dryStreak: G.dry, rand: Math.random, fishTable: fishTable(), weather: mood || undefined, inHalo: !!G.inHalo });
         G.dry = G.cast.dryStreak;
+        { const fam = prog.family; if (fam.bitesDay !== fam.day) { fam.bitesDay = fam.day; fam.bites = 0; } fam.bites++; }
         G.fight = reel.timing(G.cast.fish, prog.rod, prog.line, G.tutStep === 3, ['squall','storm'].includes(mood?.id));
         if (TW.fx && TW.fx.emit) TW.safe('fx.splash', () => {
           const bx = TW.boat.bobber.wx, by = TW.boat.bobber.wy + 0.05, bz = TW.boat.bobber.wz;
@@ -271,7 +277,7 @@
             }
             if (TW.ocean && TW.ocean.addWake) TW.ocean.addWake(bx, bz, 1.0, 1.5 + szK * 1.2);
           });
-          G.caught++; play('fishThrash', G.cast.weightKg); setTimeout(() => play('landed'), 160); buzz(50); record(G.cast); if (prog && !golden) prog.family.basket.push(fish.id + (f.perfect ? ":gold" : "")); persist();
+          G.caught++; play('fishThrash', G.cast.weightKg); setTimeout(() => play('landed'), 160); buzz(50); record(G.cast); if (golden) prog.goldenCaught++; if (prog && !golden) prog.family.basket.push(fish.id + (f.perfect ? ":gold" : "")); persist();
           G.msg = ''; if (G.inHalo) haloEnd();
         } else if (f.done === 'snapped') { G.lost++; play('snap'); buzz(200); G.msg = 'Đứt dây'; }
         else { G.lost++; G.msg = f.feedback || 'Cá sổng'; }
@@ -367,7 +373,7 @@
     }
   }
 
-  TW.game = { init, update, camera, hud, input, rig, stick, state: G, tap, halo, view, buy, price, answerWish, total: landedTotal,
+  TW.game = { init, update, camera, hud, input, rig, stick, state: G, tap, halo, view, buy, price, answerWish, canWishFamily, familyWishOnly, fishTable, total: landedTotal,
     prog() { return prog; }, pack, persist,
     dock() { reelIn(); haloEnd(); G.holding = false; stick.sx = stick.sy = input.mx = input.mz = 0; input.anchored = true; G.panel = false; TW.emit('panel', false); G.wish = null; go('home'); },
     depart() { go('sail'); },

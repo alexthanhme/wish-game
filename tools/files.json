@@ -14,6 +14,10 @@
   "src/logic/reel.js",
   "src/audio/bite.js",
   "src/tw/00-core.js",
+  "src/logic/events.js",
+  "src/data/events.js",
+  "src/data/endings.js",
+  "src/data/seaNews.js",
   "src/tw/10-env.js",
   "src/tw/20-sky.js",
   "src/tw/21-ocean.js",
@@ -28,6 +32,7 @@
   "src/wish/weather.js",
   "src/wish/game.js",
   "src/wish/home.js",
+  "src/wish/seanews.js",
   "src/wish/ui.js",
   "src/wish/main.js"
 ]
