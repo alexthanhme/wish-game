@@ -85,8 +85,18 @@ wish.children[0].onclick();assert.equal(game.prog().family.ending,'Duyên mới 
 press('Chơi lại');game.prog().goldenCaught=2;game.state.state='wish';vm.runInContext('Math.random=()=>0.99',ctx);
 wish.children[0].onclick();assert.equal(game.prog().family.love,10);
 press('Ra biển');game.state.state='wish';wish.children[0].onclick();
-assert.equal(game.prog().family.ending,'Lời ước lọt tai Nhã');
-console.log('Đạt: giỏ cá, bán, ăn tối, sang ngày, chơi lại, kỷ lục và ba kết cục.');
+assert.equal(game.prog().family.ending,'mat-bong');
+press('Chơi lại');game.prog().goldenCaught=2;game.prog().family.love=50;game.state.state='wish';
+wish.children[0].onclick();assert.equal(game.prog().family.ending,'Lời ước lọt tai Nhã');
+const keepBest=game.prog().bestDays;
+const refresh=()=>{const f=game.prog().family;f.pendingEvent=null;f.atHome=false;home.update();f.atHome=true;home.update();};
+const lastDay=(house,love,starved)=>{press('Chơi lại');const f=game.prog().family;f.day=21;refresh();press('Nhịn');
+  Object.assign(f,{house,love});f.flags.starved=starved;refresh();press('Sang ngày');return f.ending;};
+assert.equal(lastDay(3,100,true),'nha-o-lai');
+assert.equal(lastDay(0,80,false),'bua-com');
+assert.equal(lastDay(0,80,true),null);
+game.prog().bestDays=keepBest;
+console.log('Đạt: giỏ cá, bán, ăn tối, sang ngày, chơi lại, kỷ lục và sáu kết cục.');
 
 const i18n = ctx.CV.i18n;
 assert.equal(i18n.lang(),'vi');

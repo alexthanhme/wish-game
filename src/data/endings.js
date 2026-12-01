@@ -16,7 +16,7 @@ TW.data.endings = {
       "vi": "Nhã về nhà má",
       "en": "Nhã Goes Back to Her Mother"
     },
-    "text": "“Tui về má ít bữa.” Chiếc võng trước hiên từ đó chỉ còn đong đưa vì gió.",
+    "text": {"vi":"“Tui về má ít bữa.” Chiếc võng trước hiên từ đó chỉ còn đong đưa vì gió.","en":"“I’m going to Mother’s for a few days.” Since then, only the wind rocks the hammock on the porch."},
     "img": "",
     "win": false
   },
@@ -25,7 +25,7 @@ TW.data.endings = {
       "vi": "Nhã theo cậu Bảy",
       "en": "Nhã Leaves with Bảy"
     },
-    "text": "Kiệu cậu Bảy khuất sau rặng dừa. Cây lược bạc còn mắc một sợi tóc.",
+    "text": {"vi":"Kiệu cậu Bảy khuất sau rặng dừa. Cây lược bạc còn mắc một sợi tóc.","en":"Bảy’s palanquin disappears behind the palms. One strand of hair is still caught in the silver comb."},
     "img": "",
     "win": false
   },
@@ -34,7 +34,7 @@ TW.data.endings = {
       "vi": "Nhã lên ghe buôn",
       "en": "Nhã Sails Away with the Trader"
     },
-    "text": "Ghe đi lúc nước ròng. Ông Tư cầm đôi guốc Nhã quên trên bến.",
+    "text": {"vi":"Ghe đi lúc nước ròng. Ông Tư cầm đôi guốc Nhã quên trên bến.","en":"The boat leaves at low tide. Tư stands on the pier holding the clogs Nhã left behind."},
     "img": "",
     "win": false
   },
@@ -43,7 +43,7 @@ TW.data.endings = {
       "vi": "Nhã trả nhẫn cưới",
       "en": "Nhã Returns Her Wedding Ring"
     },
-    "text": "Nhã nghe trọn lời ước. Chị đặt nhẫn xuống bàn rồi đi thẳng ra bến.",
+    "text": {"vi":"Nhã nghe trọn lời ước. Chị đặt nhẫn xuống bàn rồi đi thẳng ra bến.","en":"Nhã heard every word of the wish. She sets her ring on the table and walks straight to the pier."},
     "img": "",
     "win": false
   },
@@ -52,7 +52,7 @@ TW.data.endings = {
       "vi": "Ông Tư sống một mình trong dinh",
       "en": "Tư Lives Alone in the Mansion"
     },
-    "text": "Mười cửa sổ còn sáng, nhưng chẳng ai ra mở cổng cho ông.",
+    "text": {"vi":"Mười cửa sổ còn sáng, nhưng chẳng ai ra mở cổng cho ông.","en":"Ten windows still glow, but no one comes to open the gate for him."},
     "img": "",
     "win": false
   },
@@ -61,7 +61,7 @@ TW.data.endings = {
       "vi": "Nhã biến mất sau lời ước",
       "en": "The Wish Makes Nhã Disappear"
     },
-    "text": "Cá vàng vẫy đuôi. Trên ghế chỉ còn chiếc váy lụa lay nhẹ.",
+    "text": {"vi":"Cá vàng vẫy đuôi. Trên ghế chỉ còn chiếc váy lụa lay nhẹ.","en":"The goldfish flicks its tail. Only a silk dress is left on the chair, swaying gently."},
     "img": "",
     "win": false
   },
@@ -70,7 +70,7 @@ TW.data.endings = {
       "vi": "Ông Tư gặp vợ mới",
       "en": "Tư Meets His New Wife"
     },
-    "text": "Một cô gái váy đỏ bước xuống bến: “Ông là chồng em hả?”",
+    "text": {"vi":"Một cô gái váy đỏ bước xuống bến: “Ông là chồng em hả?”","en":"A girl in a red dress steps onto the pier: “Are you my husband?”"},
     "img": "",
     "win": true
   },
@@ -79,7 +79,7 @@ TW.data.endings = {
       "vi": "Hai vợ chồng ăn cơm cùng nhau",
       "en": "The Couple Shares Supper"
     },
-    "text": "Đèn đã thắp, cơm vừa chín. “Ông về rồi. Ngồi ăn với em.”",
+    "text": {"vi":"Đèn đã thắp, cơm vừa chín. “Ông về rồi. Ngồi ăn với em.”","en":"The lamp is lit and the rice is ready. “You’re home. Sit and eat with me.”"},
     "img": "",
     "win": true
   },
@@ -88,7 +88,7 @@ TW.data.endings = {
       "vi": "Nhã ở lại",
       "en": "Nhã Stays"
     },
-    "text": "“Đổi gì nữa?” Cá vàng lặn mất. Nhã vòng tay ôm ông từ phía sau.",
+    "text": {"vi":"“Đổi gì nữa?” Cá vàng lặn mất. Nhã vòng tay ôm ông từ phía sau.","en":"“Trade for what?” The goldfish dives away. Nhã wraps her arms around him from behind."},
     "img": "",
     "win": true
   }

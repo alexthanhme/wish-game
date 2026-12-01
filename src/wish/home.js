@@ -73,6 +73,7 @@
     ensureRequest();
     const r=h.request;
     if (mode==='rice') p.coins-=cost;
+    if (mode==='hungry') h.flags.starved=true;
     const asked=r.fish && h.basket.findIndex(id=>id.split(':')[0]===r.fish);
     const met=r.fish ? asked>=0 : p.coins>=r.coins;
     if (met && r.fish) h.basket.splice(asked,1);
@@ -110,14 +111,18 @@
     const h=family(); if (!h.meal || h.ending || CV.logic.events.pending(h)) return;
     h.seaHours=0; h.day++; h.hour=5.5; h.meal=false; h.scene='morning'; h.reply=null; h.reaction=0;
     h.pendingEvent=null; h.request=null; feelings(-decay[h.house]);
-    if (!h.love) finish('Chiếc ghế trống'); else ensureRequest();
+    if (!h.love) finish('Chiếc ghế trống');
+    else if (h.day>21 && h.house===3 && h.love>=80) finish('nha-o-lai');
+    else if (h.day>21 && !h.flags.starved && h.love>=60) finish('bua-com');
+    else ensureRequest();
     commit();
   }
   function familyWish() {
     if (game().state.state!=='wish' || !game().canWishFamily()) return;
-    const h=family(), won=Math.random()*100<chances[h.house];
+    const h=family(), won=Math.random()*100<chances[h.house], angry=h.love<30;
     game().answerWish(false);
     if (won) finish('Duyên mới bên bến nước');
+    else if (angry) { h.love=0; finish('mat-bong'); }
     else {
       feelings(-60); h.scene='miss'; h.atHome=true; game().dock();
       if (!h.love) finish('Lời ước lọt tai Nhã');
@@ -214,8 +219,8 @@
       ['Đừng để bếp nguội.','Keep the stove warm.'],['Một chuyến về ngoại.','A visit to mother.'],
       ['Để ý cậu Bảy.','Watch Bảy.'],['Có khách từ ghe buôn.','A trader calls.'],
       ['Có người nghe lời ước.','Someone hears the wish.'],['Nhà cao có chắc vui?','Is a mansion enough?'],
-      ['Cân nhắc lời ước.','Choose the wish carefully.'],['Hỏi Cá Vàng lần nữa.','Ask the Goldfish again.'],
-      ['Về kịp bữa cơm.','Come home for supper.'],['Nhã còn đợi ở nhà.','Nhã is waiting at home.']
+      ['Ước khi Nhã đang giận.','Wish while Nhã is angry.'],['Hỏi Cá Vàng lần nữa.','Ask the Goldfish again.'],
+      ['Qua ngày 21, chưa lần nào để Nhã nhịn bữa.','Pass day 21 without ever skipping supper.'],['Qua ngày 21 trong Dinh thự, Tâm tình từ 80.','Pass day 21 in the Mansion with 80+ feelings.']
     ];
     catalogue.forEach(([id,e],i)=>{
       const found=p.endings.includes(id);
