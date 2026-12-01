@@ -1148,7 +1148,7 @@
         // tránh hoàn toàn cú đơ ~560 ms của WASAPI Windows khi người chơi nhấp chuột lần đầu.
         scheduleAudioPrewarm(48000);
         setTimeout(() => {
-          if (failed || eng || hidden()) return;
+          if (failed || eng || hidden() || TW.isTouch) return;
           try {
             const AC = window.AudioContext || window.webkitAudioContext;
             if (!AC) return;
@@ -1181,6 +1181,7 @@
           try { ctx = new AC({ latencyHint: 'interactive' }); } catch (e) { ctx = new AC(); }
           try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* tùy trình duyệt */ }
         }
+        wake(); // Xin phát ngay trong lần chạm, trước khi dựng đồ thị âm thanh.
         if (!eng) {
           eng = Engine(ctx, {});
           A._started = true;

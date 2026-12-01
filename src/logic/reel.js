@@ -96,7 +96,7 @@
     return s;
   }
   function setZone(s, center) {
-    const width = s.width * (1 - .06 * Math.min(s.tier, 2) * s.hits);
+    const width = s.width * (s.blessed ? 1.35 : 1) * (1 - .06 * Math.min(s.tier, 2) * s.hits);
     s.lo = center - width / 2;
     s.hi = center + width / 2;
     s.goldLo = center - width / 8;
@@ -142,5 +142,10 @@
       s.direction *= -1;
     }
   }
-  CV.logic.reel = { timing, judge, advance, TUNE: TUNE, create: create, step: step };
+  function bless(s,on) {
+    if (!!s.blessed === on) return;
+    s.blessed = on;
+    setZone(s,(s.lo+s.hi)/2);
+  }
+  CV.logic.reel = { bless, timing, judge, advance, TUNE: TUNE, create: create, step: step };
 })();

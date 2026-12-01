@@ -50,7 +50,7 @@
     h.atHome=false; game().depart(); commit();
   }
   function basketFish(id) { return CV.data.fish.find(f => f.id === id.split(':')[0]); }
-  function value(id) { return Math.max(1, Math.round((basketFish(id)?.sellPrice || 1) * (id.endsWith(':gold') ? 1.5 : 1))); }
+  function value(id) { return TW.seaEvents.price(family()) * Math.max(1, Math.round((basketFish(id)?.sellPrice || 1) * (id.endsWith(':gold') ? 1.5 : 1))); }
   const local = (vi,en) => CV.i18n.lang()==='en' ? en : vi;
   function message(value) { return typeof value==='string' ? t(value) : value?.[CV.i18n.lang()] || value?.vi || ''; }
   function ensureRequest() {

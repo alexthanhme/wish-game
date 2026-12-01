@@ -9,6 +9,7 @@ class Element {
   style = {setProperty(){}};
   dataset = {};
   classList = {toggle(){},add(){},remove(){}};
+  animate() {}
   addEventListener() {}
   appendChild(el) { this.children.push(el); }
   replaceChildren() { this.children = []; }
@@ -18,9 +19,9 @@ class Element {
 }
 const saved = new Map();
 const storage = {getItem:key=>saved.get(key) ?? null,setItem:(key,value)=>saved.set(key,value)};
-const ctx = vm.createContext({ localStorage:storage,navigator:{language:'vi-VN'}, document: {createElement: () => new Element()}, URLSearchParams, performance });
+const ctx = vm.createContext({ localStorage:storage,navigator:{language:'vi-VN'}, document: {querySelector:()=>new Element(),createElement: () => new Element()}, URLSearchParams, performance });
 ctx.window = ctx;
-for (const file of ['core/ns','data/i18n','data/fish','logic/save','wish/game','logic/events','wish/home']) {
+for (const file of ['core/ns','data/i18n','data/fish','logic/save','wish/game','wish/sea-events','logic/events','wish/home']) {
   if (file === 'wish/game') {
     vm.runInContext(readFileSync(new URL('../src/logic/reel.js',import.meta.url),'utf8'),ctx);
     ctx.TW = {state:{},q:new URLSearchParams(),emit(){},boat:{rest:{}}};

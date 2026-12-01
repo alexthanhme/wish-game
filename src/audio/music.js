@@ -18,9 +18,9 @@
     calm: 1.0,
     wind: 0.72,
     fog: 0.56,
-    rain: 0.0,
-    storm: 0.0,
-    squall: 0.0
+    rain: 0.60,
+    storm: 0.45,
+    squall: 0.50
   };
 
   // Thư viện hợp âm ấm (quãng trung trầm MIDI 38..74 = 73 Hz..587 Hz, không lên quãng chói)
@@ -181,7 +181,7 @@
       fighting: false,
       paused: false,
       muted: false,
-      volume: 0.34,          // Luôn thấp hơn tiếng sóng biển (~ -7 dB) đúng chất "relaxing ocean music"
+      volume: 0.90,          // Giữ giai điệu nghe rõ trên loa nhỏ.
       weatherMix: 1.0,       // 1 = trời đẹp phát nhạc đầy đủ, 0 = mưa/bão tắt nhạc hoàn toàn
       firstFrame: true
     };
@@ -282,7 +282,7 @@
       if (revNode) {
         var revSend = ctx.createGain();
         revSend.gain.value = 0.46;
-        musWarmLP.connect(revSend);
+        musicBus.connect(revSend);
         revSend.connect(revNode);
       }
 

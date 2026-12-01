@@ -30,6 +30,7 @@
   "src/wish/boat.js",
   "src/wish/fish3d.js",
   "src/wish/weather.js",
+  "src/wish/sea-events.js",
   "src/wish/game.js",
   "src/wish/home.js",
   "src/wish/seanews.js",

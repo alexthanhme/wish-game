@@ -50,6 +50,8 @@
     // quầng vàng ở gần: ông lão tự nhắm vào quầng
     if (halo.on) { const dx = halo.x - b.px, dz = halo.z - b.pz, d = Math.hypot(dx, dz); if (d < 10.5) { h = Math.atan2(dx, dz); dist = Math.max(2.6, Math.min(8, d)); } }
     rig.rx = b.px + Math.sin(h) * dist; rig.rz = b.pz + Math.cos(h) * dist;
+    const school = prog.family.encounters?.shoal;
+    G.atSchool = school && Math.hypot(rig.rx-school.x,rig.rz-school.z)<4;
     G.inHalo = halo.on && Math.hypot(rig.rx - halo.x, rig.rz - halo.z) < 3;
     rig.active = true; rig.fighting = false; rig.landed = null; rig.grace = false; rig.flight = 0; rig.tension = 0; rig.tell = null; rig.pull = 0; rig.shadow.a = 0;
     G.msg = ''; G.sub = '';
@@ -180,6 +182,9 @@
     const h = prog.family;
     const before = h.hour;
     const reading = G.panel || G.state === 'show' || G.state === 'wish';
+    TW.seaEvents.tick(h,G,dt,cam.init ? cam.yaw : TW.boat.rest.heading,()=>{
+      reelIn(); G.holding=false; G.lost++;
+    },persist);
     if (!reading) h.hour = Math.min(19, before + dt * CV.logic.clock.now().speed / 3600);
     spendSeaTime(h.hour-before);
     if(h.atHome)return;
@@ -212,6 +217,7 @@
       rig.flight = Math.min(1, G.t / 0.7);
       if (rig.flight >= 1) {
         G.waitT = G.tutStep === 3 ? 1.4 : (1.6 + Math.random() * 3.0) * (prog.family.seaHours>5 ? 1.5 : 1);
+        if (G.atSchool) G.waitT *= .45;
         const nibbles = G.tutStep ? 0 : Math.floor(Math.random() * 3);
         G.nibbles = Array.from({length: nibbles}, (_, i) => G.waitT * (i + .45 + .2 * Math.random()) / (nibbles + .35));
         sd.orbit = Math.random() * 6.283; go('wait');
@@ -245,6 +251,7 @@
     } else if (G.state === 'fight') {
       const f = G.fight;
       rig.grace = G.t < .32;
+      reel.bless(f,h.encounters?.blessing>0);
       reel.advance(f, dt);
       rig.pull = .35 + .4 * Math.sin(f.position * Math.PI);
       rig.tension = rig.pull;
@@ -275,7 +282,7 @@
         if (f.done === 'landed') {
           const old = prog && (prog.journal[prog.packId] || {})[fish.id], golden = fish.rarity === 'golden';
           const coins = golden ? 0 : Math.max(1, Math.round((fish.sellPrice || 1) * (f.perfect ? 1.5 : 1)));
-          G.pending = { fish, perfect: f.perfect, weightKg: G.cast.weightKg, lengthCm: cmVal, isNew: !old, record: !!old && G.cast.weightKg > old.bestKg, coins };
+          G.pending = { fish, perfect: f.perfect, weightKg: G.cast.weightKg, lengthCm: cmVal, isNew: !old, record: !!old && G.cast.weightKg > old.bestKg, coins: coins * TW.seaEvents.price(h) };
           // Hiệu ứng cá phá mặt nước vọt lên: cột nước, bọt trắng loang rộng, giọt văng & đốm sáng cho cá hiếm/cá vàng
           TW.safe('fx.breach', () => {
             const bx = TW.boat.bobber.wx, by = TW.boat.bobber.wy + 0.06, bz = TW.boat.bobber.wz;
@@ -387,7 +394,7 @@
 
   TW.game = { init, update, camera, hud, input, rig, stick, state: G, tap, halo, view, buy, price, answerWish, canWishFamily, familyWishOnly, fishTable, total: landedTotal,
     prog() { return prog; }, pack, persist,
-    dock() { reelIn(); haloEnd(); G.holding = false; stick.sx = stick.sy = input.mx = input.mz = 0; input.anchored = true; G.panel = false; TW.emit('panel', false); G.wish = null; go('home'); },
+    dock() { TW.seaEvents.hide(); reelIn(); haloEnd(); G.holding = false; stick.sx = stick.sy = input.mx = input.mz = 0; input.anchored = true; G.panel = false; TW.emit('panel', false); G.wish = null; go('home'); },
     depart() { go('sail'); },
     restart() {
       const old = prog; prog = Object.assign(CV.logic.save.fresh(), { lang: old.lang, journal: old.journal, tutorialSeen: old.tutorialSeen, bestDays: old.bestDays, endings: old.endings });
