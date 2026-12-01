@@ -5,7 +5,7 @@
   function fresh(packId = 'vinh-nha') {
     return { version: VERSION, lang: CV.i18n.lang(), packId, wishes: 0, coins: 0, rod: 0, line: 0,
       boat: 'thuyen-thung', dryStreak: 0, tutorialSeen: false, journal: {}, bestDays: 0, endings: [],
-      goldenCaught: 0, family: { request:null, seen:{}, flags:{}, pendingEvent:null, reply:null, reaction:0, day: 1, hour: 5.5, love: 70, house: 0, basket: [], atHome: false, meal: false, due: 0, ending: null, scene: "morning" } };
+      goldenCaught: 0, family: { seaHours:0, request:null, seen:{}, flags:{}, pendingEvent:null, reply:null, reaction:0, day: 1, hour: 5.5, love: 70, house: 0, basket: [], atHome: false, meal: false, due: 0, ending: null, scene: "morning" } };
   }
   function normalize(value) {
     if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Bản lưu hỏng.');

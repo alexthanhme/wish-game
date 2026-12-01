@@ -34,3 +34,9 @@ build dưới 400 KB, báo trong phòng GAMES kèm ảnh chụp màn dọc.
 
 ## Bước cuối: Opus review tổng thể (anh Thanh giao 22:24)
 Khi Neon và Sol báo xong, Opus chơi lại từ ngày 1, xem nhịp game có cuốn hút không và có đủ cho người chơi vui vài ngày không. Sau đó Opus báo cáo và đề xuất cho anh Thanh.
+
+## Điều phối lại (anh Thanh 23:03)
+- Opus viết kịch bản phụ: XONG 126 biến cố VI/EN, 11 nhóm → `assets/home-events.json` (63 KB, sinh từ `tools/gen-home-events.mjs`; sửa lời ở file đó rồi chạy lại).
+- Sol: dàn nút (GIỮ 3 nút ở hai mép), màn thua "Nhã bỏ đi", bộ tải home-events.json khi vào màn nhà + luật không lặp; sau đó mệt mỏi, nút Ra biển, Sổ kết cục.
+- Neon: nhạc nền (trước), ảnh nhà không có Nhã, tủ đồ Nhã + 4 nét mặt, nguy hiểm/may mắn ngoài biển. Không viết kịch bản.
+- Không ai tự đẩy GitHub; Opus gộp và đẩy lên wish.games.nine.vn.

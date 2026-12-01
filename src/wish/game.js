@@ -31,10 +31,19 @@
   function buzz(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) { /* máy không rung */ } }
   function go(state) { G.state = state; G.t = 0; }
 
+  function spendSeaTime(hours) {
+    const h=prog.family, before=h.seaHours;
+    h.seaHours=Math.min(8,before+hours);
+    const penalty=Math.max(0,Math.floor(h.seaHours)-5)-Math.max(0,Math.floor(before)-5);
+    if(penalty) TW.home.affect(-3*penalty);
+  }
   function castLine() {
     const h0 = prog.family.hour;
+    if(prog.family.seaHours>=8){ TW.home.enter(); return; }
     if (h0 >= 19) { TW.home.enter(true); return; }
     prog.family.hour = Math.min(19, h0 + .25);
+    spendSeaTime(prog.family.hour-h0);
+    if(prog.family.atHome)return;
     if (!halo.on) halo.next -= halo.debugDelay ? 0 : (prog.family.hour - h0) * 60;
     persist();
     const b = TW.boat.rest; let h = b.heading, dist = CAST_DIST;
@@ -172,6 +181,9 @@
     const before = h.hour;
     const reading = G.panel || G.state === 'show' || G.state === 'wish';
     if (!reading) h.hour = Math.min(19, before + dt * CV.logic.clock.now().speed / 3600);
+    spendSeaTime(h.hour-before);
+    if(h.atHome)return;
+    if(!reading && h.seaHours>=8 && h.hour<19 && G.state==='sail'){TW.home.enter();return;}
     if (Math.floor(before * 6) !== Math.floor(h.hour * 6)) persist();
     if (!reading && h.hour >= 19 && G.state === 'sail') {
       TW.home.enter(true); return;
@@ -199,7 +211,7 @@
     if (G.state === 'cast') {
       rig.flight = Math.min(1, G.t / 0.7);
       if (rig.flight >= 1) {
-        G.waitT = G.tutStep === 3 ? 1.4 : 1.6 + Math.random() * 3.0;
+        G.waitT = G.tutStep === 3 ? 1.4 : (1.6 + Math.random() * 3.0) * (prog.family.seaHours>5 ? 1.5 : 1);
         const nibbles = G.tutStep ? 0 : Math.floor(Math.random() * 3);
         G.nibbles = Array.from({length: nibbles}, (_, i) => G.waitT * (i + .45 + .2 * Math.random()) / (nibbles + .35));
         sd.orbit = Math.random() * 6.283; go('wait');

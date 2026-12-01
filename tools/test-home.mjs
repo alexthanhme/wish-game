@@ -35,7 +35,25 @@ for (const name of ['events','endings']) {
   const path=new URL('../src/data/'+name+'.js',import.meta.url);
   if (existsSync(path)) vm.runInContext(readFileSync(path,'utf8'),ctx);
 }
-const storyEvents=ctx.TW.data.events;
+const livePack=JSON.parse(readFileSync(new URL('../assets/home-events.json',import.meta.url),'utf8'));
+assert.equal(new Set(livePack.map(e=>e.id)).size,livePack.length);
+assert.ok(livePack.every(e=>e.text.vi && e.text.en && e.choices.length===2));
+const sideStories=JSON.parse(readFileSync(new URL('../src/data/home-events.json',import.meta.url),'utf8'));
+const storyEvents=[...ctx.TW.data.events,...sideStories];
+const cycle={day:10,house:1,love:50,flags:{},seen:{}};
+ctx.TW.data.events=sideStories;
+for(let i=0;i<sideStories.length;i++){ctx.CV.logic.events.draw(cycle,0);cycle.day++;}
+assert.equal(Object.keys(cycle.seen).length,sideStories.length);
+// A newly eligible story takes priority. A small eligible pool may repeat immediately.
+const two=[{id:'a',cond:{},choices:[{}],weight:1},{id:'b',cond:{dayMin:3},choices:[{}],weight:1}];
+ctx.TW.data.events=two;
+const sample=ctx.CV.logic.save.fresh();
+for(const [day,id] of [[1,'a'],[2,'a'],[3,'b'],[4,'a']]){
+  sample.family.day=day;ctx.CV.logic.events.draw(sample.family,0,()=>0);
+  assert.equal(sample.family.pendingEvent,id);
+  ctx.CV.logic.save.save(sample,storage);sample.family=ctx.CV.logic.save.load(storage).family;
+}
+saved.clear();
 ctx.TW.data.events=[];
 game.init();
 const ui=new Element(), wish=new Element();
@@ -77,7 +95,7 @@ press('VI / EN');
 assert.equal(changes,1);
 assert.equal(game.prog().lang,'en');
 assert.equal(ctx.CV.logic.save.load(storage).lang,'en');
-assert.ok(ui.all().some(el=>el.textContent?.startsWith('The Wish Nhã Overheard')));
+assert.ok(ui.all().some(el=>el.textContent?.startsWith('Nhã Returns Her Wedding Ring')));
 const shareButton=ui.all().find(el=>el.textContent==='Share Record');
 let shared;
 ctx.navigator.share=async ({text})=>{shared=text;};
@@ -104,7 +122,7 @@ for (const [language,search,savedLang,expected] of [
 console.log('Đạt: chọn và lưu ngôn ngữ, đổi tại Nhà, chia sẻ và sao chép kỷ lục VI/EN.');
 
 const hud = new Element();
-ctx.document.getElementById = () => hud;
+ctx.document.getElementById = id => id==='tw-ui' ? hud : hud.all().find(el=>el.id===id);
 ctx.TW.on = () => {};
 ctx.TW.boat.rest = {px:0,pz:0};
 ctx.TW.state.hour = 6;
@@ -182,6 +200,14 @@ assert.equal(h.hour,showHour);
 assert.equal(h.atHome,false);
 game.actionDown(); game.update(.016);
 assert.equal(h.atHome,true);
+game.restart();game.depart();
+Object.assign(game.prog().family,{hour:12,seaHours:7.99,love:60});
+game.update(2);
+assert.equal(game.prog().family.atHome,true);
+assert.equal(game.prog().family.love,57);
+assert.equal(game.prog().family.seaHours,8);
+assert.ok(hud.all().some(el=>el.textContent==='Ra biển' && el.disabled));
+assert.ok(hud.all().some(el=>el.textContent?.startsWith('Sổ kết cục')));
 console.log('Đạt: mở Nâng cấp, thả câu, bấm đúng nhịp, ghi cá vào giỏ và dừng giờ khi ngắm cá.');
 
 currentUI=hud; i18n.set('vi');

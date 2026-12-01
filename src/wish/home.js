@@ -33,6 +33,7 @@
     if (!p.endings.includes(ending)) p.endings.push(ending);
     game().dock();
   }
+  function requestVisit() { if (window.confirm(local('Thu dây và về nhà ngay?', 'Reel in and head home now?'))) enter(); }
   function enter(late=false) {
     const h=family();
     if (h.atHome || (!late && !['sail','cast','wait'].includes(game().state.state))) return;
@@ -45,6 +46,7 @@
   function depart() {
     const h=family();
     if (h.ending || h.hour>=19) return;
+    if(h.seaHours>=8) return;
     h.atHome=false; game().depart(); commit();
   }
   function basketFish(id) { return CV.data.fish.find(f => f.id === id.split(':')[0]); }
@@ -62,7 +64,7 @@
     const r=family().request;
     if (!r) return '';
     const item=r.fish ? t(basketFish(r.fish)?.name || r.fish) : r.coins+t(' xu');
-    return local('Nhã muốn ','Nhã wants ')+item;
+    return (family().seaHours>5 ? local('Ông đi đâu mất biệt vậy? · ','Where have you been? · ') : '')+local('Nhã muốn ','Nhã wants ')+item;
   }
   function settle(mode) {
     const p=progress(), h=p.family, cost=meals[h.house], count=portions[h.house];
@@ -82,7 +84,7 @@
     h.reaction=met ? 15 : -10;
     feelings((mode==='hungry'?-12:5)+h.reaction);
     h.reply=met ? local('Đúng ý Nhã (+15).','Request fulfilled (+15).') : local('Lỡ lời hẹn (−10).','Request missed (−10).');
-    h.meal=true; h.hour=19; h.scene=mode==='fish'?'supper':mode;
+    h.seaHours=0; h.meal=true; h.hour=19; h.scene=mode==='fish'?'supper':mode;
     const target=[5,12,20].indexOf(h.day-2)+1;
     if (target && h.house<target) { feelings(-20); h.reply+=' '+local('Trễ hẹn nâng nhà (−20).','House upgrade overdue (−20).'); }
     if (!h.love) finish('Chiếc ghế trống');
@@ -106,7 +108,7 @@
   }
   function nextDay() {
     const h=family(); if (!h.meal || h.ending || CV.logic.events.pending(h)) return;
-    h.day++; h.hour=5.5; h.meal=false; h.scene='morning'; h.reply=null; h.reaction=0;
+    h.seaHours=0; h.day++; h.hour=5.5; h.meal=false; h.scene='morning'; h.reply=null; h.reaction=0;
     h.pendingEvent=null; h.request=null; feelings(-decay[h.house]);
     if (!h.love) finish('Chiếc ghế trống'); else ensureRequest();
     commit();
@@ -136,24 +138,63 @@
   function room(parent,h) {
     const img=endingData(h.ending)?.img;
     const portrait=node(parent,'img');
-    portrait.onerror=()=>{portrait.onerror=null; portrait.src=NHA;};
-    portrait.src=img || 'assets/nha-'+mood()+'.webp';
+    const fallback=h.ending && !endingData(h.ending)?.win ? 'assets/empty-home.webp' : NHA;
+    portrait.onerror=()=>{portrait.onerror=null; portrait.src=fallback;};
+    portrait.src=img || fallback;
     portrait.alt=h.ending ? message(endingData(h.ending)?.title || h.ending) : t('Nhã ngồi trên ghế tre bên cửa sổ nhìn ra biển');
     portrait.width=1000; portrait.height=563;
   }
-  function render() { draw(); if (foot && !sheet.hidden) content.appendChild(foot); }
+  function render() { draw(); if (foot && !sheet.hidden) {footReset.hidden=!!family().ending; content.appendChild(foot);} }
+  let packRequest, packReady=false;
+  function loadStories() {
+    if (packReady || packRequest || typeof fetch!=='function') return;
+    const url='assets/home-events.json';
+    const legacy=/^home-\d+$/.test(family().pendingEvent || '');
+    const legacyUrl=location.pathname.endsWith('dev.html')?'src/data/home-events.json':'home-events.json';
+    const read=url=>fetch(url).then(r=>{if(!r.ok)throw Error(r.status);return r.json();}).catch(()=>[]);
+    packRequest=Promise.all([read(url),legacy ? read(legacyUrl) : []]).then(packs=>{
+      const rows=packs.flatMap(pack=>Array.isArray(pack)?pack:[]);
+      const ids=new Set(TW.data.events.map(e=>e.id));
+      for (const e of rows) {
+        if (!e || typeof e.id!=='string' || ids.has(e.id) || !e.text || !(e.weight>0) ||
+            !Array.isArray(e.choices) || !e.choices.every(c=>c && c.label)) continue;
+        ids.add(e.id); TW.data.events.push(e);
+      }
+    }).catch(()=>{}).finally(()=>{packReady=true; render();});
+  }
   function draw() {
     const p=progress(),h=p.family;
     sheet.hidden=!h.atHome;
     if (!h.atHome) return;
+    loadStories();
     content.replaceChildren();
     footReset.textContent='↺ '+t('Chơi lại từ đầu'); footReset._sure=false;
     footLang.setAttribute('aria-label',CV.i18n.lang()==='vi'?'Switch to English':'Chuyển sang tiếng Việt');
     node(content,'h2',message(endingData(h.ending)?.title || h.ending || houses[h.house])+t(' · Ngày ')+h.day);
+    if(!h.ending && !h.meal && h.hour<19) {
+      button(content,t('Ra biển'),depart,h.seaHours>=8).className='primary';
+      if(h.seaHours>=8) node(content,'p',local('Ông Tư kiệt sức. Dùng bữa rồi nghỉ qua đêm.','Tư is exhausted. Have supper and rest overnight.'));
+    }
     room(content,h);
     node(content,'p',t('Tâm tình của Nhã ')+h.love+'/'+caps[h.house]+' · '+p.coins+t(' xu · Giỏ ')+h.basket.length+t(' cá'));
+    const records=node(content,'details');
+    const catalogue=Object.entries(TW.data.endings);
+    const known=catalogue.filter(([id])=>p.endings.includes(id)).length;
+    node(records,'summary',local('Sổ kết cục','Ending journal')+' · '+known+'/'+catalogue.length);
+    const clues=[
+      ['Đừng để bếp nguội.','Keep the stove warm.'],['Một chuyến về ngoại.','A visit to mother.'],
+      ['Để ý cậu Bảy.','Watch Bảy.'],['Có khách từ ghe buôn.','A trader calls.'],
+      ['Có người nghe lời ước.','Someone hears the wish.'],['Nhà cao có chắc vui?','Is a mansion enough?'],
+      ['Cân nhắc lời ước.','Choose the wish carefully.'],['Hỏi Cá Vàng lần nữa.','Ask the Goldfish again.'],
+      ['Về kịp bữa cơm.','Come home for supper.'],['Nhã còn đợi ở nhà.','Nhã is waiting at home.']
+    ];
+    catalogue.forEach(([id,e],i)=>{
+      const found=p.endings.includes(id);
+      node(records,'p',found ? message(e.title) : local('Chưa mở · ','Locked · ')+local(...(clues[i] || ['…','…']))).className=found?'':'locked';
+    });
+    const shareRow=node(content,'nav');
     if (h.ending || p.bestDays >= 1) {
-      const share = button(content, t('Khoe kỷ lục'), async () => {
+      const share = button(shareRow, t('Khoe kỷ lục'), async () => {
         const text = CV.i18n.record(p.bestDays);
         if (navigator.share) {
           try { await navigator.share({text}); return; }
@@ -167,8 +208,8 @@
     }
     if(h.ending) {
       node(content,'p',message(endingData(h.ending)?.text || h.ending));
-      node(content,'p',t('Kỷ lục ')+p.bestDays+t(' ngày · Kết cục đã gặp: ')+p.endings.map(k=>message(endingData(k)?.title || k)).join(', '));
-      button(content,t('Chơi lại'),()=>{game().restart();render();});return;
+      node(content,'p',t('Kỷ lục ')+p.bestDays+t(' ngày · Kết cục đã gặp: ')+p.endings.length+'/10 · '+p.endings.map(k=>message(endingData(k)?.title || k)).join(', '));
+      content.appendChild(shareRow); button(shareRow,t('Chơi lại'),()=>{game().restart();render();});return;
     }
     node(content,'p','Nhã · '+t(lines[h.scene]||lines.visit));
     if (!h.meal) node(content,'p',reminder());
@@ -177,6 +218,7 @@
     if (target>=0 && h.house<=target) node(content,'p',local('Nhã muốn ','Nhã wants ')+t(houses[target+1])+local(' trước hết ngày ',' by the end of day ')+([5,12,20][target]+2));
     const nav=node(content,'nav');
     if(h.meal){
+      if (!packReady && packRequest && h.pendingEvent) return;
       const event=CV.logic.events.pending(h);
       if (event) {
         node(content,'p',message(event.text));
@@ -185,7 +227,7 @@
       } else button(nav,t('Sang ngày mới'),nextDay).className='primary';
       return;
     }
-    if(h.hour<19)button(nav,t('Ra biển'),depart).className='primary';
+
     for(const id of new Set(h.basket)){
       const f=basketFish(id);
       button(nav,t('Bán ')+t(f.name)+' · '+value(id)+t(' xu'),()=>{h.basket.splice(h.basket.indexOf(id),1);p.coins+=value(id);commit();});
@@ -211,7 +253,7 @@
   }
   let foot,footLang,footReset;
   function init(ui,row) {
-    dock=button(ui,'🏠 ' + t('Về nhà'),()=>enter()); dock.className='w-housebtn';dock.setAttribute('aria-label',t('Về nhà'));
+    dock=button(ui,t('Về nhà'),requestVisit); dock.className='w-housebtn';dock.setAttribute('aria-label',t('Về nhà'));
     sheet=node(ui,'section');sheet.className='w-home';content=node(sheet,'article');
     // chân trang nhỏ: đổi ngôn ngữ + chơi lại từ đầu (ít dùng nên để nhỏ, cuối trang)
     foot=node(sheet,'footer');foot.className='w-home-foot';
@@ -221,7 +263,7 @@
       game().restart();location.reload();
     });
     wishButton=button(row,'',familyWish);wishButton.className='w-btn w-gold'; ensureRequest(); render();
-    CV.i18n.onChange(()=>{dock.textContent='🏠 ' + t('Về nhà');dock.setAttribute('aria-label',t('Về nhà'));render();update();});
+    CV.i18n.onChange(()=>{dock.textContent=t('Về nhà');dock.setAttribute('aria-label',t('Về nhà'));render();update();});
   }
   function update() {
     const g=game().state, atHome=!!family().atHome;
@@ -236,5 +278,5 @@
     }
   }
   function affect(n){const h=family();if(!n||h.ending)return;feelings(n);h.reaction=n;if(!h.love){finish('Chiếc ghế trống');commit();}else game().persist();}
-  TW.home={nha:NHA,init,update,enter,reminder,mood,affect,portion:()=>portions[family().house],cap:()=>caps[family().house]};
+  TW.home={nha:NHA,init,update,enter,requestVisit,reminder,mood,affect,portion:()=>portions[family().house],cap:()=>caps[family().house]};
 })();

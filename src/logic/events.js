@@ -16,14 +16,16 @@
   };
   function eligible(event, h) {
     const c = event.cond || {};
-    return h.house >= (c.houseMin ?? 0) && h.day >= (c.dayMin ?? 1) &&
+    return h.house <= (c.houseMax ?? Infinity) && h.day <= (c.dayMax ?? Infinity) && h.house >= (c.houseMin ?? 0) && h.day >= (c.dayMin ?? 1) &&
       h.love >= (c.loveMin ?? 0) && h.love <= (c.loveMax ?? 100) &&
       (!c.flag || !!(h.flags && h.flags[c.flag])) &&
-      h.day - (h.seen[event.id] ?? -Infinity) >= 3 && event.weight > 0;
+      (!(event.tag==='xui' || event.group==='xui') || h.day - (h.seen[event.id] ?? -Infinity) >= 3) && event.weight > 0;
   }
   function draw(h, coins, random = Math.random) {
-    const pool = (TW.data?.events || []).filter(event => eligible(event, h) &&
+    const candidates = (TW.data?.events || []).filter(event => eligible(event, h) &&
       event.choices.some(choice => coins + (choice.coin || 0) >= 0));
+    const oldest = Math.min(...candidates.map(e => h.seen[e.id] ?? -Infinity));
+    const pool = candidates.filter(e => (h.seen[e.id] ?? -Infinity) === oldest);
     let roll = random() * pool.reduce((sum, event) => sum + event.weight, 0);
     for (const event of pool) {
       roll -= event.weight;

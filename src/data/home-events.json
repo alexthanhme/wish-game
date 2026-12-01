@@ -1,0 +1,992 @@
+[
+  {
+    "id": "home-001",
+    "group": "neighbors",
+    "cond": {
+      "dayMin": 1,
+      "dayMax": 999999,
+      "houseMin": 0,
+      "houseMax": 3,
+      "loveMin": 0,
+      "loveMax": 100
+    },
+    "weight": 1,
+    "text": {
+      "vi": "Gà mái nhà cô Ba đẻ ngay trong nón ông Tư.",
+      "en": "Aunt Ba’s hen laid an egg in Tư’s hat."
+    },
+    "choices": [
+      {
+        "label": {
+          "vi": "Đem cả nón sang trả",
+          "en": "Return hat and egg"
+        },
+        "love": 2
+      },
+      {
+        "label": {
+          "vi": "Lót rơm cho gà",
+          "en": "Make a straw nest"
+        },
+        "love": 1
+      }
+    ]
+  },
+  {
+    "id": "home-002",
+    "group": "market",
+    "cond": {
+      "dayMin": 2,
+      "dayMax": 999999,
+      "houseMin": 0,
+      "houseMax": 3,
+      "loveMin": 0,
+      "loveMax": 100
+    },
+    "weight": 1,
+    "text": {
+      "vi": "Bà bán mắm trả tiền thừa bằng một trái xoài xanh.",
+      "en": "The fish sauce seller gave Nhã a green mango as change."
+    },
+    "choices": [
+      {
+        "label": {
+          "vi": "Bào xoài trộn gỏi",
+          "en": "Shred it for salad"
+        },
+        "love": 2
+      },
+      {
+        "label": {
+          "vi": "Mang đổi lấy muối",
+          "en": "Trade it for salt"
+        },
+        "love": 1
+      }
+    ]
+  },
+  {
+    "id": "home-003",
+    "group": "weather",
+    "cond": {
+      "dayMin": 3,
+      "dayMax": 999999,
+      "houseMin": 0,
+      "houseMax": 3,
+      "loveMin": 0,
+      "loveMax": 100
+    },
+    "weight": 1,
+    "text": {
+      "vi": "Gió cuốn tấm màn ra tận cọc neo. Nhã đang cầm mỗi sợi dây.",
+      "en": "A gust hung the curtain on a mooring post. Nhã is left holding the cord."
+    },
+    "choices": [
+      {
+        "label": {
+          "vi": "Chèo ra gỡ màn",
+          "en": "Row out for it"
+        },
+        "love": 2
+      },
+      {
+        "label": {
+          "vi": "May rèm bằng bao gạo",
+          "en": "Sew a rice-sack curtain"
+        },
+        "love": 1
+      }
+    ]
+  },
+  {
+    "id": "home-004",
+    "group": "festival",
+    "cond": {
+      "dayMin": 4,
+      "dayMax": 999999,
+      "houseMin": 0,
+      "houseMax": 3,
+      "loveMin": 0,
+      "loveMax": 100
+    },
+    "weight": 1,
+    "text": {
+      "vi": "Làng thiếu người đánh trống mở hội. Ông Tư chỉ thuộc nhịp cá giãy.",
+      "en": "The festival needs a drummer. Tư only knows the beat of a fish on a line."
+    },
+    "choices": [
+      {
+        "label": {
+          "vi": "Thử nhịp cá quẫy",
+          "en": "Play the fish rhythm"
+        },
+        "love": 2
+      },
+      {
+        "label": {
+          "vi": "Mời Nhã giữ nhịp",
+          "en": "Let Nhã keep time"
+        },
+        "love": 1
+      }
+    ]
+  },
+  {
+    "id": "home-005",
+    "group": "kitchen",
+    "cond": {
+      "dayMin": 1,
+      "dayMax": 999999,
+      "houseMin": 0,
+      "houseMax": 3,
+      "loveMin": 0,
+      "loveMax": 100
+    },
+    "weight": 1,
+    "text": {
+      "vi": "Nồi cá kho vừa mở nắp thì con mèo ngồi thẳng lưng như khách quý.",
+      "en": "The cat sits upright like an honoured guest as the fish pot opens."
+    },
+    "choices": [
+      {
+        "label": {
+          "vi": "Gỡ cho nó miếng vụn",
+          "en": "Pick off a morsel"
+        },
+        "love": 2
+      },
+      {
+        "label": {
+          "vi": "Dọn ghế mời Nhã trước",
+          "en": "Seat Nhã first"
+        },
+        "love": 1
+      }
+    ]
+  },
+  {
+    "id": "home-006",
+    "group": "visitor",
+    "cond": {
+      "dayMin": 2,
+      "dayMax": 999999,
+      "houseMin": 0,
+      "houseMax": 3,
+      "loveMin": 0,
+      "loveMax": 100
+    },
+    "weight": 1,
+    "text": {
+      "vi": "Một bác đưa thư bị nước làm nhòe tên người nhận. Trên bì có hình con cua.",
+      "en": "A soaked letter has lost its address. A crab is drawn on the envelope."
+    },
+    "choices": [
+      {
+        "label": {
+          "vi": "Hỏi thăm xóm chài",
+          "en": "Ask the fishers"
+        },
+        "love": 2
+      },
+      {
+        "label": {
+          "vi": "Treo lời nhắn ở bến",
+          "en": "Leave a note at the pier"
+        },
+        "love": 1
+      }
+    ]
+  },
+  {
+    "id": "home-007",
+    "group": "roof",
+    "cond": {
+      "dayMin": 3,
+      "dayMax": 999999,
+      "houseMin": 0,
+      "houseMax": 3,
+      "loveMin": 0,
+      "loveMax": 100
+    },
+    "weight": 1,
+    "text": {
+      "vi": "Nước nhỏ đúng một giọt vào chén trà mỗi lần ông sắp uống.",
+      "en": "A drop from the roof lands in Tư’s tea every time he lifts it."
+    },
+    "choices": [
+      {
+        "label": {
+          "vi": "Chèn lại lá mái",
+          "en": "Patch the thatch"
+        },
+        "love": 2
+      },
+      {
+        "label": {
+          "vi": "Dời bàn sát cửa",
+          "en": "Move the table"
+        },
+        "love": 1
+      }
+    ]
+  },
+  {
+    "id": "home-008",
+    "group": "market",
+    "cond": {
+      "dayMin": 4,
+      "dayMax": 999999,
+      "houseMin": 0,
+      "houseMax": 3,
+      "loveMin": 0,
+      "loveMax": 100
+    },
+    "weight": 1,
+    "text": {
+      "vi": "Sạp cân cá có hai quả cân giống hệt, nhưng một quả làm bằng khoai.",
+      "en": "Two identical weights sit on the fish scale. One is a potato."
+    },
+    "choices": [
+      {
+        "label": {
+          "vi": "Cân lại mẻ cá",
+          "en": "Reweigh the catch"
+        },
+        "love": 2
+      },
+      {
+        "label": {
+          "vi": "Xin củ khoai nấu canh",
+          "en": "Ask for the potato"
+        },
+        "love": 1
+      }
+    ]
+  },
+  {
+    "id": "home-009",
+    "group": "neighbors",
+    "cond": {
+      "dayMin": 1,
+      "dayMax": 999999,
+      "houseMin": 0,
+      "houseMax": 3,
+      "loveMin": 0,
+      "loveMax": 100
+    },
+    "weight": 1,
+    "text": {
+      "vi": "Đám trẻ xin mượn cái thúng thi chèo trên cát.",
+      "en": "The children want the basket boat for a race on the sand."
+    },
+    "choices": [
+      {
+        "label": {
+          "vi": "Làm trọng tài",
+          "en": "Referee the race"
+        },
+        "love": 2
+      },
+      {
+        "label": {
+          "vi": "Đóng thuyền bẹ chuối",
+          "en": "Make banana-stem boats"
+        },
+        "love": 1
+      }
+    ]
+  },
+  {
+    "id": "home-010",
+    "group": "nha",
+    "cond": {
+      "dayMin": 2,
+      "dayMax": 999999,
+      "houseMin": 0,
+      "houseMax": 3,
+      "loveMin": 0,
+      "loveMax": 100
+    },
+    "weight": 1,
+    "text": {
+      "vi": "Nhã nhặt được vỏ sò có lỗ vừa xỏ dây. Chị giấu sau lưng đợi ông đoán.",
+      "en": "Nhã hides a pierced seashell behind her back and waits for a guess."
+    },
+    "choices": [
+      {
+        "label": {
+          "vi": "Đoán là mặt dây",
+          "en": "Guess a pendant"
+        },
+        "love": 2
+      },
+      {
+        "label": {
+          "vi": "Áp tai nghe thử",
+          "en": "Listen to the shell"
+        },
+        "love": 1
+      }
+    ]
+  },
+  {
+    "id": "home-011",
+    "group": "visitor",
+    "cond": {
+      "dayMin": 3,
+      "dayMax": 999999,
+      "houseMin": 0,
+      "houseMax": 3,
+      "loveMin": 0,
+      "loveMax": 100
+    },
+    "weight": 1,
+    "text": {
+      "vi": "Một người hát rong xin nghỉ chân. Con sáo của bác lại thuộc bài hơn cả chủ.",
+      "en": "A travelling singer stops to rest. His starling remembers more verses than he does."
+    },
+    "choices": [
+      {
+        "label": {
+          "vi": "Mời sáo hát trước",
+          "en": "Let the bird sing first"
+        },
+        "love": 2
+      },
+      {
+        "label": {
+          "vi": "Hát bè cùng bác",
+          "en": "Sing harmony"
+        },
+        "love": 1
+      }
+    ]
+  },
+  {
+    "id": "home-012",
+    "group": "festival",
+    "cond": {
+      "dayMin": 4,
+      "dayMax": 999999,
+      "houseMin": 0,
+      "houseMax": 3,
+      "loveMin": 0,
+      "loveMax": 100
+    },
+    "weight": 1,
+    "text": {
+      "vi": "Chiếc đèn cá chép của làng bị dán vây ngược nên trông như đang bơi lùi.",
+      "en": "The festival carp lantern has backward fins and seems to swim in reverse."
+    },
+    "choices": [
+      {
+        "label": {
+          "vi": "Dán lại đôi vây",
+          "en": "Fix the fins"
+        },
+        "love": 2
+      },
+      {
+        "label": {
+          "vi": "Đặt tên Cá Lùi",
+          "en": "Name it Backstroke"
+        },
+        "love": 1
+      }
+    ]
+  },
+  {
+    "id": "home-013",
+    "group": "kitchen",
+    "cond": {
+      "dayMin": 1,
+      "dayMax": 999999,
+      "houseMin": 0,
+      "houseMax": 3,
+      "loveMin": 0,
+      "loveMax": 100
+    },
+    "weight": 1,
+    "text": {
+      "vi": "Nhã quên đánh dấu hũ muối với hũ đường. Chè đang sôi.",
+      "en": "Nhã forgot to label the salt and sugar. Dessert is boiling."
+    },
+    "choices": [
+      {
+        "label": {
+          "vi": "Nếm một hạt",
+          "en": "Taste a grain"
+        },
+        "love": 2
+      },
+      {
+        "label": {
+          "vi": "Gọi cô Ba thử chè",
+          "en": "Invite Ba to taste"
+        },
+        "love": 1
+      }
+    ]
+  },
+  {
+    "id": "home-014",
+    "group": "weather",
+    "cond": {
+      "dayMin": 2,
+      "dayMax": 999999,
+      "houseMin": 0,
+      "houseMax": 3,
+      "loveMin": 0,
+      "loveMax": 100
+    },
+    "weight": 1,
+    "text": {
+      "vi": "Sau mưa, một con cá bé tí đang bơi trong dấu chân trâu.",
+      "en": "After the rain a tiny fish swims inside a buffalo hoofprint."
+    },
+    "choices": [
+      {
+        "label": {
+          "vi": "Múc cá về sông",
+          "en": "Scoop it into the river"
+        },
+        "love": 2
+      },
+      {
+        "label": {
+          "vi": "Đào rãnh dẫn nước",
+          "en": "Dig a little channel"
+        },
+        "love": 1
+      }
+    ]
+  },
+  {
+    "id": "home-015",
+    "group": "roof",
+    "cond": {
+      "dayMin": 3,
+      "dayMax": 999999,
+      "houseMin": 0,
+      "houseMax": 3,
+      "loveMin": 0,
+      "loveMax": 100
+    },
+    "weight": 1,
+    "text": {
+      "vi": "Cánh cửa kêu như vịt mỗi lần gió lùa. Bầy vịt ngoài sân đáp lại.",
+      "en": "The door quacks in the wind. The ducks outside answer."
+    },
+    "choices": [
+      {
+        "label": {
+          "vi": "Tra dầu bản lề",
+          "en": "Oil the hinge"
+        },
+        "love": 2
+      },
+      {
+        "label": {
+          "vi": "Buộc cửa hé mở",
+          "en": "Tie it ajar"
+        },
+        "love": 1
+      }
+    ]
+  },
+  {
+    "id": "home-016",
+    "group": "nha",
+    "cond": {
+      "dayMin": 4,
+      "dayMax": 999999,
+      "houseMin": 0,
+      "houseMax": 3,
+      "loveMin": 0,
+      "loveMax": 100
+    },
+    "weight": 1,
+    "text": {
+      "vi": "Nhã đố ông nhớ màu chiếc khăn hôm hai người gặp nhau.",
+      "en": "Nhã asks what colour scarf she wore when they met."
+    },
+    "choices": [
+      {
+        "label": {
+          "vi": "Kể lại buổi gặp",
+          "en": "Tell the story"
+        },
+        "love": 2
+      },
+      {
+        "label": {
+          "vi": "Xin một gợi ý",
+          "en": "Ask for a hint"
+        },
+        "love": 1
+      }
+    ]
+  },
+  {
+    "id": "home-017",
+    "group": "market",
+    "cond": {
+      "dayMin": 1,
+      "dayMax": 999999,
+      "houseMin": 0,
+      "houseMax": 3,
+      "loveMin": 0,
+      "loveMax": 100
+    },
+    "weight": 1,
+    "text": {
+      "vi": "Anh bán bánh đúc muốn đổi bảng hiệu lấy một câu rao có vần.",
+      "en": "The rice-cake seller wants a rhyme for his new sign."
+    },
+    "choices": [
+      {
+        "label": {
+          "vi": "Nghĩ câu rao với Nhã",
+          "en": "Write a rhyme with Nhã"
+        },
+        "love": 2
+      },
+      {
+        "label": {
+          "vi": "Vẽ chiếc bánh lên bảng",
+          "en": "Draw the cake"
+        },
+        "love": 1
+      }
+    ]
+  },
+  {
+    "id": "home-018",
+    "group": "neighbors",
+    "cond": {
+      "dayMin": 2,
+      "dayMax": 999999,
+      "houseMin": 0,
+      "houseMax": 3,
+      "loveMin": 0,
+      "loveMax": 100
+    },
+    "weight": 1,
+    "text": {
+      "vi": "Chú Sáu mang sang cái ghế sửa xong, nhưng chân ghế cao thấp như sóng.",
+      "en": "Uncle Sáu brings back a repaired chair. Its legs rise and fall like waves."
+    },
+    "choices": [
+      {
+        "label": {
+          "vi": "Chêm chân ghế",
+          "en": "Wedge the short leg"
+        },
+        "love": 2
+      },
+      {
+        "label": {
+          "vi": "Đổi thành ghế đung đưa",
+          "en": "Turn it into a rocker"
+        },
+        "love": 1
+      }
+    ]
+  },
+  {
+    "id": "home-019",
+    "group": "visitor",
+    "cond": {
+      "dayMin": 3,
+      "dayMax": 999999,
+      "houseMin": 0,
+      "houseMax": 3,
+      "loveMin": 0,
+      "loveMax": 100
+    },
+    "weight": 1,
+    "text": {
+      "vi": "Cậu học trò đi ngang hỏi biển rộng bằng bao nhiêu cái ao.",
+      "en": "A schoolboy asks how many ponds would fill the sea."
+    },
+    "choices": [
+      {
+        "label": {
+          "vi": "Trải bản đồ ra",
+          "en": "Unfold the map"
+        },
+        "love": 2
+      },
+      {
+        "label": {
+          "vi": "Đưa cậu ra bãi ngắm",
+          "en": "Take him to the shore"
+        },
+        "love": 1
+      }
+    ]
+  },
+  {
+    "id": "home-020",
+    "group": "festival",
+    "cond": {
+      "dayMin": 4,
+      "dayMax": 999999,
+      "houseMin": 0,
+      "houseMax": 3,
+      "loveMin": 0,
+      "loveMax": 100
+    },
+    "weight": 1,
+    "text": {
+      "vi": "Đội thi gói bánh thiếu dây lạt. Nhã nhìn sang cuộn dây buộc giỏ.",
+      "en": "The cake-wrapping team needs ties. Nhã eyes the spare basket cord."
+    },
+    "choices": [
+      {
+        "label": {
+          "vi": "Chẻ lạt tre",
+          "en": "Split bamboo strips"
+        },
+        "love": 2
+      },
+      {
+        "label": {
+          "vi": "Gỡ dây giỏ giúp làng",
+          "en": "Lend the basket cord"
+        },
+        "love": 1
+      }
+    ]
+  },
+  {
+    "id": "home-021",
+    "group": "weather",
+    "cond": {
+      "dayMin": 1,
+      "dayMax": 999999,
+      "houseMin": 0,
+      "houseMax": 3,
+      "loveMin": 0,
+      "loveMax": 100
+    },
+    "weight": 1,
+    "text": {
+      "vi": "Sương dày đến mức chú lái đò buộc nhầm ghe vào chân bàn ngoài hiên.",
+      "en": "In the fog a ferryman ties his boat to the porch table."
+    },
+    "choices": [
+      {
+        "label": {
+          "vi": "Dẫn chú ra cọc neo",
+          "en": "Guide him to the post"
+        },
+        "love": 2
+      },
+      {
+        "label": {
+          "vi": "Thắp đèn bên bến",
+          "en": "Light the pier lamp"
+        },
+        "love": 1
+      }
+    ]
+  },
+  {
+    "id": "home-022",
+    "group": "nha",
+    "cond": {
+      "dayMin": 2,
+      "dayMax": 999999,
+      "houseMin": 0,
+      "houseMax": 3,
+      "loveMin": 0,
+      "loveMax": 100
+    },
+    "weight": 1,
+    "text": {
+      "vi": "Nhã vẽ ria bằng than lên quả dừa rồi bảo ông đoán giống ai.",
+      "en": "Nhã draws a charcoal moustache on a coconut and asks who it resembles."
+    },
+    "choices": [
+      {
+        "label": {
+          "vi": "Vuốt ria làm mẫu",
+          "en": "Pose with a moustache"
+        },
+        "love": 2
+      },
+      {
+        "label": {
+          "vi": "Vẽ thêm cái nón",
+          "en": "Sketch a hat"
+        },
+        "love": 1
+      }
+    ]
+  },
+  {
+    "id": "home-023",
+    "group": "kitchen",
+    "cond": {
+      "dayMin": 3,
+      "dayMax": 999999,
+      "houseMin": 0,
+      "houseMax": 3,
+      "loveMin": 0,
+      "loveMax": 100
+    },
+    "weight": 1,
+    "text": {
+      "vi": "Mẻ bánh đầu tiên dính cả vào chảo. Nhã vẫn nhất quyết bảo đó là bánh hình bản đồ.",
+      "en": "The first pancake sticks. Nhã insists it is shaped like a map."
+    },
+    "choices": [
+      {
+        "label": {
+          "vi": "Đánh dấu nhà mình",
+          "en": "Mark home on the map"
+        },
+        "love": 2
+      },
+      {
+        "label": {
+          "vi": "Cuộn thành bánh ống",
+          "en": "Roll it into a tube"
+        },
+        "love": 1
+      }
+    ]
+  },
+  {
+    "id": "home-024",
+    "group": "roof",
+    "cond": {
+      "dayMin": 4,
+      "dayMax": 999999,
+      "houseMin": 0,
+      "houseMax": 3,
+      "loveMin": 0,
+      "loveMax": 100
+    },
+    "weight": 1,
+    "text": {
+      "vi": "Cái võng mới treo thấp đến nỗi con cua đi ngang cũng níu được mép.",
+      "en": "The new hammock hangs so low a passing crab can grab the hem."
+    },
+    "choices": [
+      {
+        "label": {
+          "vi": "Thắt lại nút dây",
+          "en": "Retie the knot"
+        },
+        "love": 2
+      },
+      {
+        "label": {
+          "vi": "Dời sang cây dừa",
+          "en": "Move it to the palm"
+        },
+        "love": 1
+      }
+    ]
+  },
+  {
+    "id": "home-025",
+    "group": "visitor",
+    "cond": {
+      "dayMin": 1,
+      "dayMax": 999999,
+      "houseMin": 0,
+      "houseMax": 3,
+      "loveMin": 0,
+      "loveMax": 100
+    },
+    "weight": 1,
+    "text": {
+      "vi": "Bà khách lạ xin đổi hạt giống bí lấy cách vá lưới.",
+      "en": "A visitor offers squash seeds for a lesson in net mending."
+    },
+    "choices": [
+      {
+        "label": {
+          "vi": "Dạy nút thắt đầu tiên",
+          "en": "Teach the first knot"
+        },
+        "love": 2
+      },
+      {
+        "label": {
+          "vi": "Vẽ mẫu lên cát",
+          "en": "Draw it in the sand"
+        },
+        "love": 1
+      }
+    ]
+  },
+  {
+    "id": "home-026",
+    "group": "neighbors",
+    "cond": {
+      "dayMin": 2,
+      "dayMax": 999999,
+      "houseMin": 0,
+      "houseMax": 3,
+      "loveMin": 0,
+      "loveMax": 100
+    },
+    "weight": 1,
+    "text": {
+      "vi": "Con dê nhà bên tha mất một tay áo đang phơi. Nửa áo còn lại phấp phới trên dây.",
+      "en": "The neighbour’s goat stole a sleeve from the washing line. The rest is still drying."
+    },
+    "choices": [
+      {
+        "label": {
+          "vi": "Đổi lá lấy tay áo",
+          "en": "Trade leaves for it"
+        },
+        "love": 2
+      },
+      {
+        "label": {
+          "vi": "May túi từ vải còn lại",
+          "en": "Sew a pouch"
+        },
+        "love": 1
+      }
+    ]
+  },
+  {
+    "id": "home-027",
+    "group": "festival",
+    "cond": {
+      "dayMin": 3,
+      "dayMax": 999999,
+      "houseMin": 0,
+      "houseMax": 3,
+      "loveMin": 0,
+      "loveMax": 100
+    },
+    "weight": 1,
+    "text": {
+      "vi": "Ban hội làng phát số thi kéo co, ông Tư và Nhã lại đứng hai đội khác nhau.",
+      "en": "Tư and Nhã draw opposite teams in the festival tug-of-war."
+    },
+    "choices": [
+      {
+        "label": {
+          "vi": "Hẹn bên thua rửa chén",
+          "en": "Loser washes dishes"
+        },
+        "love": 2
+      },
+      {
+        "label": {
+          "vi": "Xin làm người hô nhịp",
+          "en": "Call the cadence"
+        },
+        "love": 1
+      }
+    ]
+  },
+  {
+    "id": "home-028",
+    "group": "weather",
+    "cond": {
+      "dayMin": 4,
+      "dayMax": 999999,
+      "houseMin": 0,
+      "houseMax": 3,
+      "loveMin": 0,
+      "loveMax": 100
+    },
+    "weight": 1,
+    "text": {
+      "vi": "Nắng gắt làm mẻ cá khô cong lên như mấy chiếc ghe con.",
+      "en": "The drying fish curl in the sun like a fleet of tiny boats."
+    },
+    "choices": [
+      {
+        "label": {
+          "vi": "Trở mặt cả mẻ",
+          "en": "Turn the whole batch"
+        },
+        "love": 2
+      },
+      {
+        "label": {
+          "vi": "Dời giàn vào bóng mát",
+          "en": "Move the rack into shade"
+        },
+        "love": 1
+      }
+    ]
+  },
+  {
+    "id": "home-029",
+    "group": "market",
+    "cond": {
+      "dayMin": 1,
+      "dayMax": 999999,
+      "houseMin": 0,
+      "houseMax": 3,
+      "loveMin": 0,
+      "loveMax": 100
+    },
+    "weight": 1,
+    "text": {
+      "vi": "Người bán hoa còn đúng một nhành bông súng, đòi đổi lấy một câu chuyện vui.",
+      "en": "The florist’s last water lily costs one funny story."
+    },
+    "choices": [
+      {
+        "label": {
+          "vi": "Kể vụ rơi nón",
+          "en": "Tell the lost-hat story"
+        },
+        "love": 2
+      },
+      {
+        "label": {
+          "vi": "Mời Nhã kể thay",
+          "en": "Let Nhã tell one"
+        },
+        "love": 1
+      }
+    ]
+  },
+  {
+    "id": "home-030",
+    "group": "nha",
+    "cond": {
+      "dayMin": 2,
+      "dayMax": 999999,
+      "houseMin": 0,
+      "houseMax": 3,
+      "loveMin": 0,
+      "loveMax": 100
+    },
+    "weight": 1,
+    "text": {
+      "vi": "Nhã viết hai lời hẹn vào vỏ nghêu úp trên bàn. Ông chỉ được lật một chiếc.",
+      "en": "Nhã hides two promises under clam shells. Tư may turn over just one."
+    },
+    "choices": [
+      {
+        "label": {
+          "vi": "Chọn vỏ dính cát",
+          "en": "Pick the sandy shell"
+        },
+        "love": 2
+      },
+      {
+        "label": {
+          "vi": "Chọn vỏ ánh hồng",
+          "en": "Pick the pink shell"
+        },
+        "love": 1
+      }
+    ]
+  }
+]
