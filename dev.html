@@ -131,6 +131,10 @@ html,body{margin:0;height:100%;background:#0a1424;overflow:hidden;overscroll-beh
 .w-housebtn.w-ready::after,.w-shop.w-affordable::after{content:'';width:8px;height:8px;border-radius:50%;background:#ffd24c;box-shadow:0 0 7px #ffd24c;flex:none}
 .w-shop[hidden],.w-housebtn[hidden],.w-dial[hidden]{display:none!important}
 @media(min-width:768px){.w-home{display:flex;align-items:flex-start;justify-content:center;padding-top:28px}.w-home article{width:100%;max-width:520px}}
+.w-photo{position:absolute;top:calc(62px + env(safe-area-inset-top,0px));right:calc(var(--hud-edge) + env(safe-area-inset-right,0px));width:44px;height:44px;pointer-events:auto;border-radius:50%;border:1px solid #e0cda866;background:#08121c99;color:white;cursor:pointer}
+.w-restore{display:none}
+#tw-ui.w-photo-mode > :not(.w-restore){display:none!important}
+#tw-ui.w-photo-mode .w-restore{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:auto;opacity:0;touch-action:manipulation}
 </style>
 </head>
 <body>

@@ -171,7 +171,21 @@
     const actions = mk(ui, 'w-top-actions');
     actions.id = 'tw-top-actions';
     actions.appendChild(lang);
+    function setPhoto(on) {
+      TW.game.state.photo = on;
+      ui.classList.toggle('w-photo-mode', on);
+      (on ? el.restore : el.photo).focus?.({preventScroll:true});
+    }
+    el.photo = button(ui, 'w-photo', '📷', () => setPhoto(true));
+    el.restore = button(ui, 'w-restore', '', () => setPhoto(false));
+    function photoLabels() {
+      el.photo.title = t('Ẩn giao diện để chụp cảnh');
+      el.photo.setAttribute('aria-label', el.photo.title);
+      el.restore.setAttribute('aria-label', t('Hiện lại giao diện'));
+    }
+    photoLabels();
     function refreshLanguage() {
+      photoLabels();
       lang.setAttribute('aria-label', CV.i18n.lang() === 'vi' ? 'Switch to English' : 'Chuyển sang tiếng Việt');
       el.stick.setAttribute('aria-label', t('Cần chèo'));
       el.skip.textContent = t('Bỏ qua');
@@ -193,6 +207,10 @@
     window.addEventListener('keydown', (ev) => {
       if (ev.repeat || ev.ctrlKey || ev.metaKey || ev.altKey) return;
       const g = TW.game, G = g && g.state;
+      if (G?.photo) {
+        if (ev.code === 'Escape') { ev.preventDefault(); setPhoto(false); }
+        return;
+      }
       if (!G || g.prog?.()?.family?.atHome || G.state === 'wish' || G.state === 'show') return;
       if (ev.code === 'Escape' && G.panel) { ev.preventDefault(); g.panel(false); }
       else if (ev.code === 'KeyU' && G.state === 'sail') { ev.preventDefault(); g.panel(G.panel === 'shop' ? false : 'shop'); }
@@ -262,20 +280,17 @@
       el.clock.textContent = t('Ngày ') + S.day + ' · ' + time + ' ' + ({calm:'☀',wind:'🌬',fog:'🌫',rain:'🌧',storm:'⛈',squall:'🌩'}[S.weatherMood] || '');
       el.clock.classList.toggle('w-dusk', S.hour >= 17 && S.hour < 19.5);
     }
-    const hint = lesson || (G.panel || G.state === 'show' || G.state === 'wish' ? ''
-      : sail ? (halo.on ? t('Quầng vàng hiện lên! Chèo lại gần rồi thả câu') : TW.isTouch ? t('Cần trái để chèo · nút phải để thả câu') : t('Mũi tên/WASD chèo · Space câu · H nhà · U nâng cấp · J sổ cá'))
-      : G.state === 'cast' ? ''
-      : G.state === 'wait' ? (G.inHalo ? t('Có gì đó lấp lánh dưới phao…') : t('Chờ cá cắn…'))
-      : G.state === 'fight' ? fightHint(G)
-      : t(G.msg));
+    const hint = lesson || (G.panel ? '' : G.state === 'result' ? t(G.msg) :
+      G.state === 'fight' ? [G.fight.feedback && t(G.fight.feedback), G.fight.needed > 1 && (G.fight.hits + '/' + G.fight.needed)].filter(Boolean).join(' · ') : '');
     if (hint !== lastHint) { lastHint = hint; el.hint.textContent = hint; el.hint.classList.toggle('w-big', G.state === 'result' || G.state === 'fight'); el.hint.classList.toggle('w-goldtxt', halo.on && (sail || G.state === 'wait')); }
     // lời nhắc từng nhịp mờ dần từ con cá thứ tư
     const fighting = G.state === 'fight' && G.fight;
     const co = fighting && G.coach && !(G.fight.graceMs > 0) ? 0.25 + 0.75 * G.coachK : 1;
     if (co !== lastCoach) { lastCoach = co; el.hint.style.opacity = co; }
-    const sub = sail && !G.tutStep && !G.panel ? (S.hour >= 17 ? t('Sắp tối · Về nhà') : TW.home.reminder()) : G.state === 'result' && !TW.game.rig.landed && G.t > 0.5 ? t('Chạm để câu tiếp') : '';
+    const sub = sail && !G.tutStep && !G.panel && S.hour >= 17 ? t('Sắp tối · Về nhà') : '';
     if (el.sub.textContent !== sub) el.sub.textContent = sub;
     const P = TW.game.prog(), atHome = !!(P && P.family && P.family.atHome), modal = atHome || !!G.panel || G.state === 'wish';
+    el.photo.hidden = modal || G.state === 'show';
     el.clock.hidden = modal;
     el.count.hidden = modal;
     if (el.lang) el.lang.hidden = modal;

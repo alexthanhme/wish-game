@@ -33,6 +33,7 @@
 
   function castLine() {
     const h0 = prog.family.hour;
+    if (h0 >= 19) { TW.home.enter(true); return; }
     prog.family.hour = Math.min(19, h0 + .25);
     if (!halo.on) halo.next -= halo.debugDelay ? 0 : (prog.family.hour - h0) * 60;
     persist();
@@ -158,13 +159,13 @@
   }
 
   function update(dt) {
-    if (S.phase === 'paused' || prog.family.atHome) return;
+    if (G.photo || S.phase === 'paused' || prog.family.atHome) return;
     const h = prog.family;
     const before = h.hour;
     const reading = G.panel || G.state === 'show' || G.state === 'wish';
     if (!reading) h.hour = Math.min(19, before + dt * CV.logic.clock.now().speed / 3600);
     if (Math.floor(before * 6) !== Math.floor(h.hour * 6)) persist();
-    if (!reading && h.hour >= 19 && ['sail','wait','cast','result'].includes(G.state) && !rig.landed) {
+    if (!reading && h.hour >= 19 && G.state === 'sail') {
       TW.home.enter(true); return;
     }
     G.t += dt; if (!reading) haloTick(dt, (h.hour - before) * 60);
@@ -341,7 +342,7 @@
     stick.sy = active ? TW.clamp(sy, -1, 1) : 0;
   }
   function actionDown() {
-    if (G.panel) return;
+    if (G.photo || G.panel) return;
     tap();
   }
   function actionUp() { hold(false); }

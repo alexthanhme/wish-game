@@ -138,7 +138,7 @@
     toggle.setAttribute('aria-label',CV.i18n.lang()==='vi'?'Switch to English':'Chuyển sang tiếng Việt');
     node(content,'h2',t(h.ending || houses[h.house])+t(' · Ngày ')+h.day);
     room(content,h);
-    node(content,'p',t('Lòng Nhã ')+h.love+'/100 · '+p.coins+t(' xu · Giỏ ')+h.basket.length+t(' cá'));
+    node(content,'p',t('Tâm tình của Nhã ')+h.love+'/100 · '+p.coins+t(' xu · Giỏ ')+h.basket.length+t(' cá'));
     if (h.ending || p.bestDays >= 1) {
       const share = button(content, t('Khoe kỷ lục'), async () => {
         const text = CV.i18n.record(p.bestDays);

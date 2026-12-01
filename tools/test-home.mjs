@@ -130,7 +130,7 @@ console.log('Đạt: nút đổi tiếng ngoài biển, hướng dẫn, đồng 
 
 game.restart();
 Object.assign(ctx.TW, {saturate: v => Math.max(0, Math.min(1,v)), damp: v => v,
-  show: {open(){}}, safe: (_, fn) => fn(), clamp: (v, lo, hi) => Math.max(lo, Math.min(hi, v))});
+  show: {open(){},close(){}}, safe: (_, fn) => fn(), clamp: (v, lo, hi) => Math.max(lo, Math.min(hi, v))});
 Object.assign(ctx.TW.boat.rest, {heading:0,px:0,pz:0});
 ctx.TW.boat.bobber = {wx:0,wy:0,wz:0};
 ctx.setTimeout = () => {};
@@ -142,8 +142,17 @@ const h = game.prog().family;
 game.update(1);
 assert.equal(h.hour,5.5);
 game.panel(false);
+game.finishTutorial();
+ctx.TW.ui.update(0);
+assert.equal(label('w-hint') || '', '');
+h.hour = 18.9;
+game.state.photo = true;
+game.update(3); game.actionDown();
+assert.equal(h.hour,18.9);
+assert.equal(game.state.state,'sail');
+game.state.photo = false;
 game.actionDown(); game.actionUp();
-assert.equal(h.hour,5.75);
+assert.equal(h.hour,19);
 game.update(.71); game.update(5);
 assert.equal(game.state.state,'fight');
 const fight = game.state.fight;
@@ -158,4 +167,7 @@ assert.equal(game.state.state,'show');
 const showHour = h.hour;
 game.update(4);
 assert.equal(h.hour,showHour);
+assert.equal(h.atHome,false);
+game.actionDown(); game.update(.016);
+assert.equal(h.atHome,true);
 console.log('Đạt: mở Nâng cấp, thả câu, bấm đúng nhịp, ghi cá vào giỏ và dừng giờ khi ngắm cá.');
