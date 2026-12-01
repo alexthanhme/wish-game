@@ -263,7 +263,7 @@
   // Lúc ghì dây: mấy con đầu thì nhắc từng nhịp GIỮ / NHẢ, quen tay rồi chỉ còn một dòng nhắc chung.
   function fightHint(G) {
     const f = G.fight;
-    return (f.feedback ? t(f.feedback) + ' · ' + t('Dây bền giữ lại cá!') + ' · ' : '') + t('Bấm khi kim vào vùng xanh') +
+    return (f.feedback ? t(f.feedback) + ' · ' : '') + t('Bấm khi kim vào vùng xanh') +
       (f.needed > 1 ? ' · ' + f.hits + '/' + f.needed : '');
   }
   function update(dt) {
@@ -281,7 +281,7 @@
       el.clock.classList.toggle('w-dusk', S.hour >= 17 && S.hour < 19.5);
     }
     const hint = lesson || (G.panel ? '' : G.state === 'result' ? t(G.msg) :
-      G.state === 'fight' ? [G.fight.feedback && t(G.fight.feedback), G.fight.needed > 1 && (G.fight.hits + '/' + G.fight.needed)].filter(Boolean).join(' · ') : '');
+      G.state === 'fight' ? [G.fight.feedback && t(G.fight.feedback) + ' · ' + t('Dây bền giữ lại cá!'), G.fight.needed > 1 && (G.fight.hits + '/' + G.fight.needed)].filter(Boolean).join(' · ') : '');
     if (hint !== lastHint) { lastHint = hint; el.hint.textContent = hint; el.hint.classList.toggle('w-big', G.state === 'result' || G.state === 'fight'); el.hint.classList.toggle('w-goldtxt', halo.on && (sail || G.state === 'wait')); }
     // lời nhắc từng nhịp mờ dần từ con cá thứ tư
     const fighting = G.state === 'fight' && G.fight;
@@ -307,6 +307,8 @@
       const [x, y, w] = TW.env.project([b.wx, b.wy, b.wz]);
       el.dial.style.left = Math.max(14, Math.min(86, w > 0 ? x * 100 : 50)) + '%';
       el.dial.style.top = Math.max(30, Math.min(68, w > 0 ? y * 100 - 7 : 48)) + '%';
+      el.dial.style.setProperty('--gold-lo', f.goldLo + 'turn');
+      el.dial.style.setProperty('--gold-hi', f.goldHi + 'turn');
       el.dial.style.setProperty('--lo', f.lo + 'turn');
       el.dial.style.setProperty('--hi', f.hi + 'turn');
       el.needle.style.transform = 'rotate(' + f.position + 'turn)';
@@ -329,7 +331,7 @@
         el.ruler.dataset.end = meters + ' m';
         el.ruler.style.setProperty('--meter', (100 / meters) + '%');
         el.marker.style.left = (length / meters) + '%';
-        el.cBadge.textContent = s.view ? t('Con nặng nhất · đã câu ') + s.count : [s.isNew ? t('Loài mới vào sổ') : s.record ? t('Kỷ lục mới') : '', s.coins ? t('Trong giỏ · giá ') + s.coins + t(' xu') : ''].filter(Boolean).join(' · ');
+        el.cBadge.textContent = s.view ? t('Con nặng nhất · đã câu ') + s.count : [s.perfect ? t('Trúng vạch vàng!') : '', s.isNew ? t('Loài mới vào sổ') : s.record ? t('Kỷ lục mới') : '', s.coins ? t('Trong giỏ · giá ') + s.coins + t(' xu') : ''].filter(Boolean).join(' · ');
         el.cDesc.textContent = t(f.description) || '';
         el.cTap.textContent = s.view ? t('Chạm để về sổ cá · kéo ngang để xoay') : f.rarity === 'golden' ? t('Chạm để nghe cá vàng nói') : t('Chạm để về thuyền · kéo ngang để xoay');
       }

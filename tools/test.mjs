@@ -115,17 +115,53 @@ for (const fish of CV.data.fish) {
   const reel = CV.logic.reel;
   const f = reel.timing(fish, 0, 0, false);
   for (let n = 0; n < f.needed; n++) {
-    reel.advance(f, f.period * (f.lo + f.hi) / 2);
+    f.position = (f.lo + f.hi) / 2;
     reel.judge(f, false);
   }
   check(f.done === 'landed', 'Giật đúng nhịp: ' + fish.id);
-  const better = reel.timing(fish, 1, 1, false);
+  const better = reel.timing(fish, 1, 2, false);
   check(better.hi - better.lo > f.hi - f.lo, 'Nâng cần');
   reel.judge(better, false);
   check(!better.done && better.feedback === 'Sớm quá', 'Dây cứu một lần');
   reel.advance(better, 7);
   check(better.done === 'escaped' && better.feedback === 'Muộn quá', 'Hết giờ');
 }
+// A player predicts the centre 100 ms ahead from the last visible movement.
+// Each player has a timing bias and smaller tap-to-tap jitter (total ±80 ms).
+function simulateFight(rarity, gear, novice = false) {
+  let seed = 1234567, landed = 0;
+  const random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
+  for (let n = 0; n < 1000; n++) {
+    const s = CV.logic.reel.timing({rarity}, gear, gear, novice, false, random);
+    const bias = (random() * 2 - 1) * .070;
+    let tapAt = Infinity;
+    for (let frame = 0; frame < 3600 && !s.done; frame++) {
+      const old = s.position;
+      CV.logic.reel.advance(s, 1 / 60);
+      const velocity = (s.position - old) * 60;
+      check(Math.abs(s.position - old) <= s.hi - s.lo, 'Kim vượt vùng xanh');
+      const eta = ((s.hi + s.lo) / 2 - s.position) / velocity;
+      if (tapAt === Infinity && eta > 0 && eta <= .1)
+        tapAt = frame + Math.max(0, Math.round((eta + bias + (random() * 2 - 1) * .010) * 60));
+      if (frame >= tapAt) {
+        CV.logic.reel.judge(s, false);
+        tapAt = Infinity;
+      }
+    }
+    if (s.done === 'landed') landed++;
+  }
+  return landed;
+}
+for (const rarity of ['common','uncommon','rare','golden']) {
+  for (const gear of [0,5]) {
+    const score = simulateFight(rarity, gear);
+    console.log(rarity, gear, score);
+    const target = rarity === 'rare' ? (gear ? [550,650] : [300,350]) :
+      rarity === 'common' && !gear ? [650,750] : null;
+    if (target) check(score >= target[0] && score <= target[1], 'Độ khó ' + rarity + ' bậc ' + gear);
+  }
+}
+check(simulateFight('common', 0, true) === 1000, 'Con hướng dẫn');
 const clock = CV.logic.clock;
 check(clock.now().hour === 5.5 && clock.now().day === 1, 'Giờ xuất bến');
 elapsed = 320000;

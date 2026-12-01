@@ -50,6 +50,9 @@
   function reelIn() { rig.active = false; rig.fighting = false; rig.landed = null; rig.shadow.a = 0; G.fight = null; go('sail'); }
   function tap() {
     if (G.state === 'sail') castLine();
+    else if (G.state === 'wait' && rig.tell === 'bob') {
+      reelIn(); rig.tell = null; G.lost++; G.msg = 'Cá chưa cắn!'; go('result');
+    }
     else if ((G.state === 'wait' || G.state === 'cast') && !G.tutStep) reelIn();
     else if (G.state === 'fight') reel.judge(G.fight, false);
     else if (G.state === 'result' && !rig.landed && G.t > 0.5) castLine();
@@ -192,12 +195,15 @@
       rig.flight = Math.min(1, G.t / 0.7);
       if (rig.flight >= 1) {
         G.waitT = G.tutStep === 3 ? 1.4 : 1.6 + Math.random() * 3.0;
+        const nibbles = G.tutStep ? 0 : Math.floor(Math.random() * 3);
+        G.nibbles = Array.from({length: nibbles}, (_, i) => G.waitT * (i + .45 + .2 * Math.random()) / (nibbles + .35));
         sd.orbit = Math.random() * 6.283; go('wait');
         if (TW.fx && TW.fx.emit) TW.safe('fx.splash', () => TW.fx.emit('spray', TW.boat.bobber.wx, TW.boat.bobber.wy + 0.05, TW.boat.bobber.wz));
       }
     } else if (G.state === 'wait') {
       // bóng cá lượn lại gần phao trong giây cuối
       const left = G.waitT - G.t, near = TW.saturate(1 - left / 1.4);
+      rig.tell = G.nibbles.some(t => G.t >= t && G.t < t + .22) ? 'bob' : null;
       const r = 2.6 - 2.1 * near;
       sd.orbit += dt * 0.9;
       sd.rx = rig.rx + Math.cos(sd.orbit) * r; sd.rz = rig.rz + Math.sin(sd.orbit) * r;
@@ -207,19 +213,20 @@
         const mood = TW.weather && TW.weather.mood;
         G.cast = CV.logic.roll({ spot: 'vinh', bait: 'co-ban', dryStreak: G.dry, rand: Math.random, fishTable: fishTable(), weather: mood || undefined, inHalo: !!G.inHalo });
         G.dry = G.cast.dryStreak;
-        G.fight = reel.timing(G.cast.fish, prog.rod, prog.line, !landedTotal());
+        G.fight = reel.timing(G.cast.fish, prog.rod, prog.line, G.tutStep === 3, ['squall','storm'].includes(mood?.id));
         if (TW.fx && TW.fx.emit) TW.safe('fx.splash', () => {
           const bx = TW.boat.bobber.wx, by = TW.boat.bobber.wy + 0.05, bz = TW.boat.bobber.wz;
           TW.fx.emit('splash', bx, by, bz, { n: 14, up: 2.4, spread: 1.5 });
           TW.fx.emit('spray', bx, by, bz, { n: 12, up: 1.8, spread: 1.4 });
         });
-        rig.fighting = true; rig.fishId = G.cast.fish.id; sd.len = 0.45 + Math.min(0.95, G.cast.weightKg * 0.32);
+        rig.grace = true; rig.fighting = true; rig.fishId = G.cast.fish.id; sd.len = 0.45 + Math.min(0.95, G.cast.weightKg * 0.32);
         splashDelay = .25;
         if (G.tutStep) G.tutStep = 4;
         go('fight'); play('bite', G.cast.fish.rarity); buzz([90, 60, 140]); persist();
       }
     } else if (G.state === 'fight') {
       const f = G.fight;
+      rig.grace = G.t < .32;
       reel.advance(f, dt);
       rig.pull = .35 + .4 * Math.sin(f.position * Math.PI);
       rig.tension = rig.pull;
@@ -240,13 +247,17 @@
         G.holding = false;
         if (G.tutStep) finishTutorial();
         rig.fighting = false; rig.tell = null; rig.tension = 0; rig.pull = 0; rig.grace = false; sd.a = 0;
+        if (f.done === 'landed' && f.perfect) {
+          G.cast.weightKg *= 1.2;
+          G.cast.lengthCm = 0;
+        }
         const fish = G.cast.fish, cmVal = catchLength(fish, G.cast.weightKg, G.cast.lengthCm);
         rig.landed = f.done === 'landed' ? { len: sd.len, lengthCm: cmVal, rarity: fish.rarity, golden: fish.rarity === 'golden', t: 0, id: fish.id } : null;
         G.last = { result: f.done, fish, weightKg: G.cast.weightKg };
         if (f.done === 'landed') {
           const old = prog && (prog.journal[prog.packId] || {})[fish.id], golden = fish.rarity === 'golden';
-          const coins = golden ? 0 : Math.max(1, Math.round(fish.sellPrice || 1));
-          G.pending = { fish, weightKg: G.cast.weightKg, lengthCm: cmVal, isNew: !old, record: !!old && G.cast.weightKg > old.bestKg, coins };
+          const coins = golden ? 0 : Math.max(1, Math.round((fish.sellPrice || 1) * (f.perfect ? 1.5 : 1)));
+          G.pending = { fish, perfect: f.perfect, weightKg: G.cast.weightKg, lengthCm: cmVal, isNew: !old, record: !!old && G.cast.weightKg > old.bestKg, coins };
           // Hiệu ứng cá phá mặt nước vọt lên: cột nước, bọt trắng loang rộng, giọt văng & đốm sáng cho cá hiếm/cá vàng
           TW.safe('fx.breach', () => {
             const bx = TW.boat.bobber.wx, by = TW.boat.bobber.wy + 0.06, bz = TW.boat.bobber.wz;
@@ -260,7 +271,7 @@
             }
             if (TW.ocean && TW.ocean.addWake) TW.ocean.addWake(bx, bz, 1.0, 1.5 + szK * 1.2);
           });
-          G.caught++; play('fishThrash', G.cast.weightKg); setTimeout(() => play('landed'), 160); buzz(50); record(G.cast); if (prog && !golden) prog.family.basket.push(fish.id); persist();
+          G.caught++; play('fishThrash', G.cast.weightKg); setTimeout(() => play('landed'), 160); buzz(50); record(G.cast); if (prog && !golden) prog.family.basket.push(fish.id + (f.perfect ? ":gold" : "")); persist();
           G.msg = ''; if (G.inHalo) haloEnd();
         } else if (f.done === 'snapped') { G.lost++; play('snap'); buzz(200); G.msg = 'Đứt dây'; }
         else { G.lost++; G.msg = f.feedback || 'Cá sổng'; }

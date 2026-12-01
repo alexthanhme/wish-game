@@ -83,41 +83,62 @@
     return s;
   }
 
-  // One clockwise revolution is one chance to hook the fish.
-  function timing(fish, rod, line, novice) {
+  function timing(fish, rod, line, novice, rough, random = Math.random) {
     const tier = { common: 0, uncommon: 1, rare: 2, golden: 3 }[fish.rarity];
-    const width = (novice ? .42 : [.30, .22, .155, .135][tier]) * (1 + .10 * rod);
-    return { position: 0, lo: .56 - width / 2, hi: .56 + width / 2,
-      period: [2, 1.85, 1.65, 1.55][tier], needed: [1, 2, 3, 3][tier], elapsed: 0, direction: 1,
-      hits: 0, retries: Math.floor((line + 1) / 2), done: null, feedback: '' };
+    const width = (novice ? .42 : [.141, .145, .132, .118][tier]) * (1 + .10 * rod);
+    const s = { tier, width, novice, random, weather: rough && !novice ? 1.15 : 1,
+      position: 0, direction: 1, speed: .5, changeIn: 0, pause: 0, elapsed: 0,
+      needed: novice ? 1 : [2, 3, 3, 4][tier], hits: 0, perfect: true,
+      retries: Math.floor(line / 2), done: null, feedback: '' };
+    setZone(s, .56);
+    return s;
+  }
+  function setZone(s, center) {
+    const width = s.width * (1 - .06 * s.tier * s.hits);
+    s.lo = center - width / 2;
+    s.hi = center + width / 2;
+    s.goldLo = center - width / 8;
+    s.goldHi = center + width / 8;
   }
   function judge(s, timeout) {
     if (s.done) return;
     if (!timeout && s.position >= s.lo && s.position <= s.hi) {
       s.feedback = '';
+      s.perfect &&= s.position >= s.goldLo && s.position <= s.goldHi;
       if (++s.hits >= s.needed) s.done = 'landed';
-      else {
-        const halfWidth = (s.hi - s.lo) / 2;
-        const center = s.hits % 2 ? .34 : .66;
-        s.lo = center - halfWidth;
-        s.hi = center + halfWidth;
-      }
+      else setZone(s, (s.position < .5 ? .61 : .16) + .23 * s.random());
     } else {
+      s.perfect = false;
       s.feedback = !timeout && (s.direction > 0 ? s.position < s.lo : s.position > s.hi) ? 'Sớm quá' : 'Muộn quá';
-      if (s.retries <= 0) s.done = 'escaped';
-      else s.retries--;
+      if (!s.novice && s.retries <= 0) s.done = 'escaped';
+      else if (!s.novice) {
+        s.retries--;
+        s.hits = 0;
+        s.width *= .75;
+        setZone(s, s.position < .5 ? .76 : .24);
+      }
     }
-    s.position = 0;
     s.elapsed = 0;
-    s.direction = 1;
   }
   function advance(s, dt) {
     if (s.done) return;
     s.elapsed += dt;
-    const phase = (s.elapsed / s.period) % 2;
-    s.direction = phase < 1 ? 1 : -1;
-    s.position = phase < 1 ? phase : 2 - phase;
-    if (s.elapsed >= 7) judge(s, true);
+    if (!s.novice && s.elapsed >= 7) { judge(s, true); return; }
+    if (!s.novice && (s.changeIn -= dt) <= 0) {
+      s.changeIn = .2 + .7 * s.random();
+      s.speed = [.96, 1.12, 1.18, 1.25][s.tier] + (.5 + .15 * s.tier) * s.random();
+      if (s.random() < .08 + .09 * s.tier) s.direction *= -1;
+      s.pause = s.random() < .08 + .04 * s.tier ? .035 + .06 * s.random() : 0;
+    }
+    const moving = Math.max(0, dt - s.pause);
+    s.pause = Math.max(0, s.pause - dt);
+    // Cap visible displacement even if the next frame arrives late.
+    const delta = Math.min(moving * s.speed * s.weather, (s.hi - s.lo) * .85);
+    s.position += s.direction * delta;
+    if (s.position > 1 || s.position < 0) {
+      s.position = s.position > 1 ? 2 - s.position : -s.position;
+      s.direction *= -1;
+    }
   }
   CV.logic.reel = { timing, judge, advance, TUNE: TUNE, create: create, step: step };
 })();

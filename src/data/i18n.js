@@ -1,6 +1,8 @@
 (function () {
   'use strict';
   const english = {
+    "Trúng vạch vàng!": "Perfect catch!",
+    "Cá chưa cắn!": "Too soon! Just a nibble.",
     "Thu dây": "Reel in",
     "Kéo cần trái để chèo": "Drag the left stick to paddle",
     "Dùng phím mũi tên để chèo": "Use the arrow keys to paddle",

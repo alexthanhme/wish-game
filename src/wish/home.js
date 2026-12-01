@@ -46,7 +46,8 @@
     if (h.ending || h.hour>=19) return;
     h.atHome=false; game().depart(); commit();
   }
-  function value(id) { return Math.max(1,Math.round(CV.data.fish.find(f=>f.id===id)?.sellPrice || 1)); }
+  function basketFish(id) { return CV.data.fish.find(f => f.id === id.split(':')[0]); }
+  function value(id) { return Math.max(1, Math.round((basketFish(id)?.sellPrice || 1) * (id.endsWith(':gold') ? 1.5 : 1))); }
   function settle(mode) {
     const p=progress(), h=p.family, cost=meals[h.house];
     if (h.meal || h.ending) return;
@@ -163,7 +164,7 @@
     if(h.meal){button(nav,t('Sang ngày mới'),nextDay).className='primary';return;}
     if(h.hour<19)button(nav,t('Ra biển'),depart).className='primary';
     for(const id of new Set(h.basket)){
-      const f=CV.data.fish.find(f=>f.id===id);
+      const f=basketFish(id);
       button(nav,t('Bán ')+t(f.name)+' · '+value(id)+t(' xu'),()=>{h.basket.splice(h.basket.indexOf(id),1);p.coins+=value(id);commit();});
     }
     node(content,'p',t('Bữa tối kết thúc ngày. Cá còn lại giữ trong giỏ.'));

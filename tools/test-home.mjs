@@ -40,9 +40,9 @@ const press = prefix => {
   button.onclick();
 };
 const p=game.prog();
-p.family.basket.push('ca-nuc','ca-nuc');
+p.family.basket.push('ca-nuc:gold','ca-nuc');
 home.enter();
-press('Bán ');assert.equal(p.coins,6);
+press('Bán ');assert.equal(p.coins,9);
 press('Nấu cá');assert.equal(p.family.love,75);assert.equal(p.family.basket.length,0);
 press('Sang ngày');assert.equal(p.family.day,2);
 for(let i=0;i<3;i++){press('Nhịn');if(i<2)press('Sang ngày');}
@@ -157,7 +157,7 @@ game.update(.71); game.update(5);
 assert.equal(game.state.state,'fight');
 const fight = game.state.fight;
 for (let beat = 0; beat < fight.needed; beat++) {
-  game.update(fight.period * (fight.lo + fight.hi) / 2 - fight.elapsed);
+  fight.position = (fight.lo + fight.hi) / 2;
   game.actionDown(); game.actionUp(); game.update(.016);
 }
 assert.equal(game.state.state,'result');
