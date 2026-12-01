@@ -98,7 +98,8 @@ function sample(table) {
   const seen = new Set();
   for (let n = 0; n < 1000; n++) {
     seed = (12345 + Math.imul(n, 2654435761)) >>> 0;
-    const {fish} = CV.logic.roll({dryStreak: 0, rand, fishTable: table});
+    const {fish,lengthCm} = CV.logic.roll({dryStreak: 0, rand, fishTable: table});
+    check(lengthCm >= fish.lengthCm[0] && lengthCm <= fish.lengthCm[1], 'Chiều dài ' + fish.id);
     counts[fish.rarity]++;
     seen.add(fish.id);
   }
@@ -114,15 +115,15 @@ for (const fish of CV.data.fish) {
   const reel = CV.logic.reel;
   const f = reel.timing(fish, 0, 0, false);
   for (let n = 0; n < f.needed; n++) {
-    reel.advance(f, f.period * .56);
+    reel.advance(f, f.period * (f.lo + f.hi) / 2);
     reel.judge(f, false);
   }
   check(f.done === 'landed', 'Giật đúng nhịp: ' + fish.id);
   const better = reel.timing(fish, 1, 1, false);
-  check(better.lo < f.lo && better.hi > f.hi, 'Nâng cần');
+  check(better.hi - better.lo > f.hi - f.lo, 'Nâng cần');
   reel.judge(better, false);
   check(!better.done && better.feedback === 'Sớm quá', 'Dây cứu một lần');
-  reel.advance(better, better.period);
+  reel.advance(better, 7);
   check(better.done === 'escaped' && better.feedback === 'Muộn quá', 'Hết giờ');
 }
 const clock = CV.logic.clock;

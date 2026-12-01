@@ -34,7 +34,7 @@
   function castLine() {
     const h0 = prog.family.hour;
     prog.family.hour = Math.min(19, h0 + .25);
-    if (!halo.on) halo.next -= (prog.family.hour - h0) * 60;
+    if (!halo.on) halo.next -= halo.debugDelay ? 0 : (prog.family.hour - h0) * 60;
     persist();
     const b = TW.boat.rest; let h = b.heading, dist = CAST_DIST;
     // quầng vàng ở gần: ông lão tự nhắm vào quầng
@@ -49,6 +49,7 @@
   function reelIn() { rig.active = false; rig.fighting = false; rig.landed = null; rig.shadow.a = 0; G.fight = null; go('sail'); }
   function tap() {
     if (G.state === 'sail') castLine();
+    else if ((G.state === 'wait' || G.state === 'cast') && !G.tutStep) reelIn();
     else if (G.state === 'fight') reel.judge(G.fight, false);
     else if (G.state === 'result' && !rig.landed && G.t > 0.5) castLine();
     else if (G.state === 'show' && G.t > 0.9) closeShow();
@@ -101,14 +102,15 @@
   function pack() { return CV.data.packs[(prog && prog.packId) || 'vinh-nha'] || CV.data.packs['vinh-nha']; }
 
   // ---- quầng vàng
-  const halo = { on: false, x: 0, z: 0, t: 0, left: 0, next: TW.q.get('halo') === '1' ? 1.5 : 34, k: 0, emitT: 0 };
+  const halo = { on: false, x: 0, z: 0, t: 0, left: 0, debugDelay: TW.q.get('halo') === '1', next: TW.q.get('halo') === '1' ? 1.5 : 34, k: 0, emitT: 0 };
   let dbgShow = TW.q.get('show');
   function haloEvent() { return (pack().events || []).find((e) => e.id === 'quang-vang') || { minMinutes: 30, maxMinutes: 40, durationSeconds: 28 }; }
   function haloTick(dt, minutes) {
     const ev = haloEvent(), b = TW.boat.rest;
     halo.k = TW.damp(halo.k, halo.on ? 1 : 0, 2.5, dt);
     if (!halo.on) {
-      halo.next -= minutes; if (halo.next > 0) return;
+      halo.next -= halo.debugDelay ? dt : minutes; if (halo.next > 0) return;
+      halo.debugDelay = false;
       halo.next = ev.minMinutes + Math.random() * (ev.maxMinutes - ev.minMinutes);
       const mood = (TW.weather && TW.weather.mood) || { haloChance: 0.02 };
       // người mới: sau con cá thứ tư, quầng vàng đầu tiên chắc chắn hiện, để ai cũng được gặp cá vàng một lần
@@ -327,11 +329,6 @@
     window.addEventListener('keydown', (ev) => {
       if (ev.target.closest?.('button,[role=button]') && ev.code === 'Space') return;
       keys[ev.code] = true;
-      if (!ev.repeat && !prog.family.atHome && G.state === 'sail') {
-        if (ev.code === 'Escape') { TW.game.panel(false); return; }
-        if (!G.panel && ev.code === 'KeyH') { TW.home.enter(); return; }
-        if (!G.panel && ['KeyJ','KeyU'].includes(ev.code)) { TW.game.panel(ev.code === 'KeyU' ? 'shop' : true); return; }
-      }
       if (G.panel) return;
       if (ev.code === 'Space' && !ev.repeat) { ev.preventDefault(); actionDown(); }
     });

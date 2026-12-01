@@ -86,27 +86,38 @@
   // One clockwise revolution is one chance to hook the fish.
   function timing(fish, rod, line, novice) {
     const tier = { common: 0, uncommon: 1, rare: 2, golden: 3 }[fish.rarity];
-    const width = [.32, .26, .20, .17][tier] + .022 * rod + (novice ? .09 : 0);
+    const width = (novice ? .42 : [.30, .22, .155, .135][tier]) * (1 + .10 * rod);
     return { position: 0, lo: .56 - width / 2, hi: .56 + width / 2,
-      period: [2, 1.85, 1.65, 1.55][tier], needed: [1, 1, 2, 3][tier],
-      hits: 0, retries: Math.ceil(line / 3), done: null, feedback: '' };
+      period: [2, 1.85, 1.65, 1.55][tier], needed: [1, 2, 3, 3][tier], elapsed: 0, direction: 1,
+      hits: 0, retries: Math.floor((line + 1) / 2), done: null, feedback: '' };
   }
   function judge(s, timeout) {
     if (s.done) return;
     if (!timeout && s.position >= s.lo && s.position <= s.hi) {
       s.feedback = '';
       if (++s.hits >= s.needed) s.done = 'landed';
+      else {
+        const halfWidth = (s.hi - s.lo) / 2;
+        const center = s.hits % 2 ? .34 : .66;
+        s.lo = center - halfWidth;
+        s.hi = center + halfWidth;
+      }
     } else {
-      s.feedback = !timeout && s.position < s.lo ? 'Sớm quá' : 'Muộn quá';
+      s.feedback = !timeout && (s.direction > 0 ? s.position < s.lo : s.position > s.hi) ? 'Sớm quá' : 'Muộn quá';
       if (s.retries <= 0) s.done = 'escaped';
       else s.retries--;
     }
     s.position = 0;
+    s.elapsed = 0;
+    s.direction = 1;
   }
   function advance(s, dt) {
     if (s.done) return;
-    s.position += dt / s.period;
-    if (s.position >= 1) judge(s, true);
+    s.elapsed += dt;
+    const phase = (s.elapsed / s.period) % 2;
+    s.direction = phase < 1 ? 1 : -1;
+    s.position = phase < 1 ? phase : 2 - phase;
+    if (s.elapsed >= 7) judge(s, true);
   }
   CV.logic.reel = { timing, judge, advance, TUNE: TUNE, create: create, step: step };
 })();

@@ -111,13 +111,13 @@
     const near = sail && halo.on && Math.hypot(boat.px - halo.x, boat.pz - halo.z) < 10.5;
     el.action.classList.toggle('w-alert', !!warn);
     el.action.classList.toggle('w-near', near);
-    el.stick.classList.remove('w-pulse');
-    el.action.classList.toggle('w-pulse', step === 1 || step === 2 || step === 4);
+    el.stick.classList.toggle('w-pulse', step === 1);
+    el.action.classList.toggle('w-pulse', step === 2 || step === 4);
     el.action.classList.toggle('w-retract', wait);
-    const label = G.state === 'fight' ? t('Giật cá') : wait ? t('Chờ cá…') : result ? t('Câu tiếp') : t('Thả câu');
+    const label = G.state === 'fight' ? t('Giật cá') : wait ? t(lesson ? 'Chờ cá…' : 'Thu dây') : result ? t('Câu tiếp') : t('Thả câu');
     if (el.action.textContent !== label) el.action.textContent = label;
     if (!lesson) return '';
-    if (el.hand.dataset.step !== String(step === 1 ? 2 : step)) el.hand.dataset.step = step === 1 ? 2 : step;
+    if (el.hand.dataset.step !== String(step)) el.hand.dataset.step = step;
     if (step === 3) {
       const b = TW.boat.bobber;
       const [x,y,w] = TW.env.project([b.wx,b.wy,b.wz]);
@@ -125,7 +125,9 @@
       el.hand.style.setProperty('--x', x * 100 + '%');
       el.hand.style.setProperty('--y', y * 100 + '%');
     }
-    return step === 4 ? t('Bấm khi kim vào vùng xanh') : wait ? t('Chờ cá cắn…') : t('Chạm để thả câu');
+    if (step === 1) return '1/3 · ' + t(TW.isTouch ? 'Kéo cần trái để chèo' : 'Dùng phím mũi tên để chèo');
+    if (step === 4) return '3/3 · ' + fightHint(G);
+    return wait ? t('Chờ cá cắn…') : '2/3 · ' + t('Chạm để thả câu');
   }
   function init() {
     const ui = document.getElementById('tw-ui');
@@ -166,7 +168,9 @@
     lang.className = 'w-lang';
     lang.textContent = 'VI / EN';
     lang.onclick = ev => { ev.stopPropagation(); CV.i18n.set(CV.i18n.lang() === 'vi' ? 'en' : 'vi'); };
-    ui.appendChild(lang);
+    const actions = mk(ui, 'w-top-actions');
+    actions.id = 'tw-top-actions';
+    actions.appendChild(lang);
     function refreshLanguage() {
       lang.setAttribute('aria-label', CV.i18n.lang() === 'vi' ? 'Switch to English' : 'Chuyển sang tiếng Việt');
       el.stick.setAttribute('aria-label', t('Cần chèo'));
@@ -213,7 +217,7 @@
     if (g.state.panel === 'shop') {
       mk(p, 'w-pstat', P.coins + t(' xu'));
       const shop = mk(p, 'w-plist');
-      [['rod', t('Cần câu'), t('Vùng xanh rộng hơn')], ['line', t('Dây câu'), t('Chịu thêm lần bấm lệch')]].forEach((it) => {
+      [['rod', t('Cần câu'), t('Vùng xanh rộng thêm 10% mỗi bậc')], ['line', t('Dây câu'), t('Chịu thêm lần bấm lệch')]].forEach((it) => {
         const lvl = P[it[0]], cost = g.price(it[0]), can = cost && P.coins >= cost;
         const r = button(shop, 'w-row' + (can ? ' w-can' : ' w-cannot'), '', () => { if (g.buy(it[0])) renderPanel(); });
         const a = mk(r, 'w-rmain');
@@ -241,7 +245,7 @@
   // Lúc ghì dây: mấy con đầu thì nhắc từng nhịp GIỮ / NHẢ, quen tay rồi chỉ còn một dòng nhắc chung.
   function fightHint(G) {
     const f = G.fight;
-    return (f.feedback ? t(f.feedback) + ' · ' : '') + t('Bấm khi kim vào vùng xanh') +
+    return (f.feedback ? t(f.feedback) + ' · ' + t('Dây bền giữ lại cá!') + ' · ' : '') + t('Bấm khi kim vào vùng xanh') +
       (f.needed > 1 ? ' · ' + f.hits + '/' + f.needed : '');
   }
   function update(dt) {
@@ -259,7 +263,7 @@
       el.clock.classList.toggle('w-dusk', S.hour >= 17 && S.hour < 19.5);
     }
     const hint = lesson || (G.panel || G.state === 'show' || G.state === 'wish' ? ''
-      : sail ? (halo.on ? t('Quầng vàng hiện lên! Chèo lại gần rồi thả câu') : TW.isTouch ? t('Cần trái để chèo · nút phải để thả câu') : t('Mũi tên để chèo · phím cách để thả câu'))
+      : sail ? (halo.on ? t('Quầng vàng hiện lên! Chèo lại gần rồi thả câu') : TW.isTouch ? t('Cần trái để chèo · nút phải để thả câu') : t('Mũi tên/WASD chèo · Space câu · H nhà · U nâng cấp · J sổ cá'))
       : G.state === 'cast' ? ''
       : G.state === 'wait' ? (G.inHalo ? t('Có gì đó lấp lánh dưới phao…') : t('Chờ cá cắn…'))
       : G.state === 'fight' ? fightHint(G)

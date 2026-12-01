@@ -194,6 +194,7 @@
   function update() {
     const g=game().state, atHome=!!family().atHome;
     if(sheet && sheet.hidden!==!atHome)render();
+    dock.classList.toggle('w-ready', family().basket.length > 0 || family().hour >= 17);
     dock.hidden=atHome||g.panel||!['sail','cast','wait'].includes(g.state);
     if(g.state==='wish'){
       const label=t('Ước đổi vợ · thắng ')+chances[family().house]+t('% · hụt −60 lòng');

@@ -128,7 +128,7 @@ html,body{margin:0;height:100%;background:#0a1424;overflow:hidden;overscroll-beh
 .w-book.w-show{display:inline-flex}
 .w-housebtn{left:auto;right:calc(50% + min(15.25vw,71px) + 7px)}
 .w-shop.w-affordable{border-color:#f5c851}
-.w-shop.w-affordable::after{content:'';width:8px;height:8px;border-radius:50%;background:#ffd24c;box-shadow:0 0 7px #ffd24c;flex:none}
+.w-housebtn.w-ready::after,.w-shop.w-affordable::after{content:'';width:8px;height:8px;border-radius:50%;background:#ffd24c;box-shadow:0 0 7px #ffd24c;flex:none}
 .w-shop[hidden],.w-housebtn[hidden],.w-dial[hidden]{display:none!important}
 @media(min-width:768px){.w-home{display:flex;align-items:flex-start;justify-content:center;padding-top:28px}.w-home article{width:100%;max-width:520px}}
 </style>
@@ -159,6 +159,12 @@ core: {}    // main
 (function () {
 'use strict';
 const english = {
+"Thu dây": "Reel in",
+"Kéo cần trái để chèo": "Drag the left stick to paddle",
+"Dùng phím mũi tên để chèo": "Use the arrow keys to paddle",
+"Dây bền giữ lại cá!": "Strong line saved the catch!",
+"Vùng xanh rộng thêm 10% mỗi bậc": "Green zone widens by 10% per level",
+"Mũi tên/WASD chèo · Space câu · H nhà · U nâng cấp · J sổ cá": "Arrows/WASD paddle · Space fish · H home · U upgrades · J journal",
 "Cá mòi": "Sardine",
 "Một dải bạc lấp lánh theo đàn sát mặt nước.": "A silver flash from a school swimming just beneath the waves.",
 "Cá đối": "Grey mullet",
@@ -2263,27 +2269,38 @@ return s;
 }
 function timing(fish, rod, line, novice) {
 const tier = { common: 0, uncommon: 1, rare: 2, golden: 3 }[fish.rarity];
-const width = [.32, .26, .20, .17][tier] + .022 * rod + (novice ? .09 : 0);
+const width = (novice ? .42 : [.30, .22, .155, .135][tier]) * (1 + .10 * rod);
 return { position: 0, lo: .56 - width / 2, hi: .56 + width / 2,
-period: [2, 1.85, 1.65, 1.55][tier], needed: [1, 1, 2, 3][tier],
-hits: 0, retries: Math.ceil(line / 3), done: null, feedback: '' };
+period: [2, 1.85, 1.65, 1.55][tier], needed: [1, 2, 3, 3][tier], elapsed: 0, direction: 1,
+hits: 0, retries: Math.floor((line + 1) / 2), done: null, feedback: '' };
 }
 function judge(s, timeout) {
 if (s.done) return;
 if (!timeout && s.position >= s.lo && s.position <= s.hi) {
 s.feedback = '';
 if (++s.hits >= s.needed) s.done = 'landed';
+else {
+const halfWidth = (s.hi - s.lo) / 2;
+const center = s.hits % 2 ? .34 : .66;
+s.lo = center - halfWidth;
+s.hi = center + halfWidth;
+}
 } else {
-s.feedback = !timeout && s.position < s.lo ? 'Sớm quá' : 'Muộn quá';
+s.feedback = !timeout && (s.direction > 0 ? s.position < s.lo : s.position > s.hi) ? 'Sớm quá' : 'Muộn quá';
 if (s.retries <= 0) s.done = 'escaped';
 else s.retries--;
 }
 s.position = 0;
+s.elapsed = 0;
+s.direction = 1;
 }
 function advance(s, dt) {
 if (s.done) return;
-s.position += dt / s.period;
-if (s.position >= 1) judge(s, true);
+s.elapsed += dt;
+const phase = (s.elapsed / s.period) % 2;
+s.direction = phase < 1 ? 1 : -1;
+s.position = phase < 1 ? phase : 2 - phase;
+if (s.elapsed >= 7) judge(s, true);
 }
 CV.logic.reel = { timing, judge, advance, TUNE: TUNE, create: create, step: step };
 })();
@@ -8855,7 +8872,7 @@ function go(state) { G.state = state; G.t = 0; }
 function castLine() {
 const h0 = prog.family.hour;
 prog.family.hour = Math.min(19, h0 + .25);
-if (!halo.on) halo.next -= (prog.family.hour - h0) * 60;
+if (!halo.on) halo.next -= halo.debugDelay ? 0 : (prog.family.hour - h0) * 60;
 persist();
 const b = TW.boat.rest; let h = b.heading, dist = CAST_DIST;
 if (halo.on) { const dx = halo.x - b.px, dz = halo.z - b.pz, d = Math.hypot(dx, dz); if (d < 10.5) { h = Math.atan2(dx, dz); dist = Math.max(2.6, Math.min(8, d)); } }
@@ -8869,6 +8886,7 @@ go('cast');
 function reelIn() { rig.active = false; rig.fighting = false; rig.landed = null; rig.shadow.a = 0; G.fight = null; go('sail'); }
 function tap() {
 if (G.state === 'sail') castLine();
+else if ((G.state === 'wait' || G.state === 'cast') && !G.tutStep) reelIn();
 else if (G.state === 'fight') reel.judge(G.fight, false);
 else if (G.state === 'result' && !rig.landed && G.t > 0.5) castLine();
 else if (G.state === 'show' && G.t > 0.9) closeShow();
@@ -8914,14 +8932,15 @@ const c = price(k); if (!c || prog.coins < c) return false;
 prog.coins -= c; prog[k]++; persist(); play('landed'); return true;
 }
 function pack() { return CV.data.packs[(prog && prog.packId) || 'vinh-nha'] || CV.data.packs['vinh-nha']; }
-const halo = { on: false, x: 0, z: 0, t: 0, left: 0, next: TW.q.get('halo') === '1' ? 1.5 : 34, k: 0, emitT: 0 };
+const halo = { on: false, x: 0, z: 0, t: 0, left: 0, debugDelay: TW.q.get('halo') === '1', next: TW.q.get('halo') === '1' ? 1.5 : 34, k: 0, emitT: 0 };
 let dbgShow = TW.q.get('show');
 function haloEvent() { return (pack().events || []).find((e) => e.id === 'quang-vang') || { minMinutes: 30, maxMinutes: 40, durationSeconds: 28 }; }
 function haloTick(dt, minutes) {
 const ev = haloEvent(), b = TW.boat.rest;
 halo.k = TW.damp(halo.k, halo.on ? 1 : 0, 2.5, dt);
 if (!halo.on) {
-halo.next -= minutes; if (halo.next > 0) return;
+halo.next -= halo.debugDelay ? dt : minutes; if (halo.next > 0) return;
+halo.debugDelay = false;
 halo.next = ev.minMinutes + Math.random() * (ev.maxMinutes - ev.minMinutes);
 const mood = (TW.weather && TW.weather.mood) || { haloChance: 0.02 };
 const sure = TW.q.get('halo') === '1';
@@ -9122,11 +9141,6 @@ root.addEventListener('contextmenu', (ev) => ev.preventDefault());
 window.addEventListener('keydown', (ev) => {
 if (ev.target.closest?.('button,[role=button]') && ev.code === 'Space') return;
 keys[ev.code] = true;
-if (!ev.repeat && !prog.family.atHome && G.state === 'sail') {
-if (ev.code === 'Escape') { TW.game.panel(false); return; }
-if (!G.panel && ev.code === 'KeyH') { TW.home.enter(); return; }
-if (!G.panel && ['KeyJ','KeyU'].includes(ev.code)) { TW.game.panel(ev.code === 'KeyU' ? 'shop' : true); return; }
-}
 if (G.panel) return;
 if (ev.code === 'Space' && !ev.repeat) { ev.preventDefault(); actionDown(); }
 });
@@ -9359,6 +9373,7 @@ CV.i18n.onChange(()=>{dock.textContent='🏠 ' + t('Về nhà');dock.setAttribut
 function update() {
 const g=game().state, atHome=!!family().atHome;
 if(sheet && sheet.hidden!==!atHome)render();
+dock.classList.toggle('w-ready', family().basket.length > 0 || family().hour >= 17);
 dock.hidden=atHome||g.panel||!['sail','cast','wait'].includes(g.state);
 if(g.state==='wish'){
 const label=t('Ước đổi vợ · thắng ')+chances[family().house]+t('% · hụt −60 lòng');
@@ -9474,13 +9489,13 @@ const boat = TW.boat.rest, halo = game.halo;
 const near = sail && halo.on && Math.hypot(boat.px - halo.x, boat.pz - halo.z) < 10.5;
 el.action.classList.toggle('w-alert', !!warn);
 el.action.classList.toggle('w-near', near);
-el.stick.classList.remove('w-pulse');
-el.action.classList.toggle('w-pulse', step === 1 || step === 2 || step === 4);
+el.stick.classList.toggle('w-pulse', step === 1);
+el.action.classList.toggle('w-pulse', step === 2 || step === 4);
 el.action.classList.toggle('w-retract', wait);
-const label = G.state === 'fight' ? t('Giật cá') : wait ? t('Chờ cá…') : result ? t('Câu tiếp') : t('Thả câu');
+const label = G.state === 'fight' ? t('Giật cá') : wait ? t(lesson ? 'Chờ cá…' : 'Thu dây') : result ? t('Câu tiếp') : t('Thả câu');
 if (el.action.textContent !== label) el.action.textContent = label;
 if (!lesson) return '';
-if (el.hand.dataset.step !== String(step === 1 ? 2 : step)) el.hand.dataset.step = step === 1 ? 2 : step;
+if (el.hand.dataset.step !== String(step)) el.hand.dataset.step = step;
 if (step === 3) {
 const b = TW.boat.bobber;
 const [x,y,w] = TW.env.project([b.wx,b.wy,b.wz]);
@@ -9488,7 +9503,9 @@ el.hand.hidden = !(w > 0 && x > 0 && x < 1 && y > 0 && y < 1);
 el.hand.style.setProperty('--x', x * 100 + '%');
 el.hand.style.setProperty('--y', y * 100 + '%');
 }
-return step === 4 ? t('Bấm khi kim vào vùng xanh') : wait ? t('Chờ cá cắn…') : t('Chạm để thả câu');
+if (step === 1) return '1/3 · ' + t(TW.isTouch ? 'Kéo cần trái để chèo' : 'Dùng phím mũi tên để chèo');
+if (step === 4) return '3/3 · ' + fightHint(G);
+return wait ? t('Chờ cá cắn…') : '2/3 · ' + t('Chạm để thả câu');
 }
 function init() {
 const ui = document.getElementById('tw-ui');
@@ -9525,7 +9542,9 @@ lang.type = 'button';
 lang.className = 'w-lang';
 lang.textContent = 'VI / EN';
 lang.onclick = ev => { ev.stopPropagation(); CV.i18n.set(CV.i18n.lang() === 'vi' ? 'en' : 'vi'); };
-ui.appendChild(lang);
+const actions = mk(ui, 'w-top-actions');
+actions.id = 'tw-top-actions';
+actions.appendChild(lang);
 function refreshLanguage() {
 lang.setAttribute('aria-label', CV.i18n.lang() === 'vi' ? 'Switch to English' : 'Chuyển sang tiếng Việt');
 el.stick.setAttribute('aria-label', t('Cần chèo'));
@@ -9569,7 +9588,7 @@ button(head, 'w-btn', t('Đóng'), () => g.panel(false));
 if (g.state.panel === 'shop') {
 mk(p, 'w-pstat', P.coins + t(' xu'));
 const shop = mk(p, 'w-plist');
-[['rod', t('Cần câu'), t('Vùng xanh rộng hơn')], ['line', t('Dây câu'), t('Chịu thêm lần bấm lệch')]].forEach((it) => {
+[['rod', t('Cần câu'), t('Vùng xanh rộng thêm 10% mỗi bậc')], ['line', t('Dây câu'), t('Chịu thêm lần bấm lệch')]].forEach((it) => {
 const lvl = P[it[0]], cost = g.price(it[0]), can = cost && P.coins >= cost;
 const r = button(shop, 'w-row' + (can ? ' w-can' : ' w-cannot'), '', () => { if (g.buy(it[0])) renderPanel(); });
 const a = mk(r, 'w-rmain');
@@ -9594,7 +9613,7 @@ mk(p, 'w-pnote', t('Cá nằm trong giỏ. Về nhà để bán hoặc nấu b�
 }
 function fightHint(G) {
 const f = G.fight;
-return (f.feedback ? t(f.feedback) + ' · ' : '') + t('Bấm khi kim vào vùng xanh') +
+return (f.feedback ? t(f.feedback) + ' · ' + t('Dây bền giữ lại cá!') + ' · ' : '') + t('Bấm khi kim vào vùng xanh') +
 (f.needed > 1 ? ' · ' + f.hits + '/' + f.needed : '');
 }
 function update(dt) {
@@ -9612,7 +9631,7 @@ el.clock.textContent = t('Ngày ') + S.day + ' · ' + time + ' ' + ({calm:'☀',
 el.clock.classList.toggle('w-dusk', S.hour >= 17 && S.hour < 19.5);
 }
 const hint = lesson || (G.panel || G.state === 'show' || G.state === 'wish' ? ''
-: sail ? (halo.on ? t('Quầng vàng hiện lên! Chèo lại gần rồi thả câu') : TW.isTouch ? t('Cần trái để chèo · nút phải để thả câu') : t('Mũi tên để chèo · phím cách để thả câu'))
+: sail ? (halo.on ? t('Quầng vàng hiện lên! Chèo lại gần rồi thả câu') : TW.isTouch ? t('Cần trái để chèo · nút phải để thả câu') : t('Mũi tên/WASD chèo · Space câu · H nhà · U nâng cấp · J sổ cá'))
 : G.state === 'cast' ? ''
 : G.state === 'wait' ? (G.inHalo ? t('Có gì đó lấp lánh dưới phao…') : t('Chờ cá cắn…'))
 : G.state === 'fight' ? fightHint(G)

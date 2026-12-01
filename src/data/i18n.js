@@ -1,6 +1,12 @@
 (function () {
   'use strict';
   const english = {
+    "Thu dây": "Reel in",
+    "Kéo cần trái để chèo": "Drag the left stick to paddle",
+    "Dùng phím mũi tên để chèo": "Use the arrow keys to paddle",
+    "Dây bền giữ lại cá!": "Strong line saved the catch!",
+    "Vùng xanh rộng thêm 10% mỗi bậc": "Green zone widens by 10% per level",
+    "Mũi tên/WASD chèo · Space câu · H nhà · U nâng cấp · J sổ cá": "Arrows/WASD paddle · Space fish · H home · U upgrades · J journal",
     "Cá mòi": "Sardine",
     "Một dải bạc lấp lánh theo đàn sát mặt nước.": "A silver flash from a school swimming just beneath the waves.",
     "Cá đối": "Grey mullet",
