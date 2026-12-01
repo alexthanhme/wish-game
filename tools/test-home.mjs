@@ -251,3 +251,31 @@ for(const attentive of [true,false]){
   else {assert.ok(h.ending);assert.ok(h.day===3 || h.day===4);}
   console.log(attentive?'Chăm đều':'Bỏ bê','· ngày',h.day,'· lòng',h.love,'· xu',p.coins,'· nhà',h.house,'·',h.ending || 'còn sống');
 }
+
+// Kiểm tra biến cố cướp vặt ngoài biển (lấy một ít xu hoặc 1 con cá, hỗ trợ VI/EN)
+{
+  const created = [];
+  const origCreate = ctx.document.createElement;
+  ctx.document.createElement = tag => { const el = origCreate(tag); created.push(el); return el; };
+  game.restart(); game.depart();
+  const p = game.prog(), h = p.family;
+  p.coins = 10; h.basket = [];
+  h.seaHours = 1;
+  h.encounters = { day: h.day, times: [0.5], used: ['wave','shark','squall','mermaid','rainbow','gulls'], blessing: 0, notice: 0 };
+  ctx.TW.seaEvents.tick(h, game.state, 0.016, 0, () => {}, () => {});
+  assert.ok(h.encounters.used.includes('thief'));
+  assert.ok(p.coins >= 6 && p.coins <= 8, 'Cướp vặt chỉ lấy 2–4 xu');
+  const line1 = created[created.length - 1];
+  assert.match(line1.textContent, /^Cướp vặt áp mạn! Cuỗm mất \d+ xu\.$/);
+  i18n.set('en');
+  assert.match(line1.textContent, /^Petty sea thieves! Snatched \d+ coins\.$/);
+  i18n.set('vi');
+  p.coins = 0; h.basket = ['ca-nuc', 'ca-com'];
+  h.encounters = { day: h.day, times: [0.5], used: ['wave','shark','squall','mermaid','rainbow','gulls'], blessing: 0, notice: 0 };
+  ctx.TW.seaEvents.tick(h, game.state, 0.016, 0, () => {}, () => {});
+  assert.equal(h.basket.length, 1);
+  const line2 = created[created.length - 1];
+  assert.equal(line2.textContent, 'Cướp vặt áp mạn! Cuỗm mất 1 con cá.');
+  ctx.document.createElement = origCreate;
+  console.log('Đạt: biến cố cướp vặt ngoài biển (lấy xu hoặc 1 con cá, VI/EN).');
+}

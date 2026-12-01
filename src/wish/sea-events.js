@@ -13,21 +13,32 @@
     rainbow: ['Cầu vồng lên! Hôm nay bán cá gấp đôi xu.', 'Rainbow! Fish sell for double today.',
       ['#ef998c','#f2cf87','#a1d8ba','#87c4de'].map((c,i)=>'<path d="M'+(15+i*5)+' 54a'+(45-i*5)+' '+(45-i*5)+' 0 0 1 '+(90-i*10)+' 0" fill="none" stroke="'+c+'" stroke-width="5"/>').join('')],
     gulls: ['Hải âu thấy đàn cá! Thả câu dưới cánh chim.', 'Gulls spotted a shoal! Cast beneath their wings.',
-      '<path d="M12 34q10-8 18 3 6-12 18-10m7-8q7-6 14 2 5-8 13-7m-7 25q9-8 17 1 7-11 17-8" fill="none" stroke="#fff0cf" stroke-width="3"/>']
+      '<path d="M12 34q10-8 18 3 6-12 18-10m7-8q7-6 14 2 5-8 13-7m-7 25q9-8 17 1 7-11 17-8" fill="none" stroke="#fff0cf" stroke-width="3"/>'],
+    thief: ['Cướp vặt áp mạn! Cuỗm mất {n}.', 'Petty sea thieves! Snatched {n}.',
+      '<path d="M16 41L104 38Q94 52 60 52Q28 52 16 41Z" fill="#2b3846" stroke="#e06b56" stroke-width="2"/><circle cx="54" cy="23" r="6" fill="#1e2833"/><path d="M48 21h13l-1 4H49Zm0 1-12-3 3 4-9 2 18-1Z" fill="#e06b56"/><path d="M47 40l6-11 11 4-4 7Z" fill="#3b4c5e"/><path d="M62 33l25-9" stroke="#e5cfa4" stroke-width="2.5" stroke-linecap="round"/><path d="M87 24c4-2 7 2 4 6-2 2-5 1-5-1" fill="none" stroke="#ffd778" stroke-width="2.3"/><circle cx="96" cy="20" r="3.8" fill="#ffd778"/><path d="M8 55Q36 50 64 55T112 53" fill="none" stroke="#85ddde" stroke-width="2.4"/>']
   };
-  let card, marker;
+  let card, lineEl, marker, lastShown;
   const art = id => '<svg viewBox="0 0 120 68" width="110" height="62" aria-hidden="true">'+stories[id][2]+'</svg>';
+  function formatText(id, n) {
+    const en = CV.i18n.lang() === 'en';
+    const val = n && typeof n === 'object' ? (en ? n.en : n.vi) : n;
+    return stories[id][en ? 1 : 0].replace('{n}', val);
+  }
   function show(id,n) {
+    lastShown = { id, n };
     if (!card) {
       card=document.createElement('div');
       card.setAttribute('role','status');
       card.style.cssText='position:absolute;top:30%;left:50%;transform:translateX(-50%);width:max-content;max-width:76%;text-align:center;pointer-events:none;z-index:4;color:#fff5dd;text-shadow:0 1px 5px #162e40;font:600 14px/1.4 system-ui';
       document.querySelector('#tw-root').appendChild(card);
+      CV.i18n.onChange(() => {
+        if (lineEl && lastShown) lineEl.textContent = formatText(lastShown.id, lastShown.n);
+      });
     }
     card.innerHTML=art(id);
-    const line=document.createElement('div');
+    const line=lineEl=document.createElement('div');
     line.style.cssText='padding:5px 11px;border-radius:10px;background:#15333de8';
-    line.textContent=stories[id][CV.i18n.lang()==='en'?1:0].replace('{n}',n);
+    line.textContent=formatText(id,n);
     card.appendChild(line);
     card.animate([{opacity:0,translate:'0 8px'},{opacity:1,translate:'0 0'}],350);
   }
@@ -60,12 +71,32 @@
       }
     }
     if(!s.times.length || h.seaHours<s.times[0]) return;
-    const hooked=['wait','fight'].includes(g.state);
+    const hooked=['wait','fight'].includes(g.state), p=TW.game?.prog?.();
+    const hasCoins=!!(p && p.coins>0), hasFish=h.basket.length>0;
     const pool=Object.keys(stories).filter(id=>!s.used.includes(id) &&
-      (id!=='wave'||h.basket.length) && (id!=='shark'||hooked) && (id!=='squall'||g.state==='wait'));
+      (id!=='wave'||hasFish) && (id!=='thief'||hasFish||hasCoins) &&
+      (id!=='shark'||hooked) && (id!=='squall'||g.state==='wait'));
     const id=pool[Math.floor(Math.random()*pool.length)];
     let n=0;
     if(id==='wave'){n=Math.min(h.basket.length,1+Math.floor(Math.random()*2));h.basket.splice(-n);}
+    if(id==='thief'){
+      const takeCoins=hasCoins && (!hasFish || Math.random()<.5);
+      if(takeCoins){
+        const c=Math.min(p.coins,2+Math.floor(Math.random()*3));
+        p.coins-=c;
+        n={vi:c+' xu',en:c+(c===1?' coin':' coins')};
+      } else {
+        h.basket.pop();
+        n={vi:'1 con cá',en:'1 fish'};
+      }
+      const b=TW.boat?.rest;
+      if(b){
+        try{
+          TW.fx?.emit?.('spray',b.px+2,0.08,b.pz+1.5,{n:12,up:1.6,spread:1.5});
+          TW.ocean?.addWake?.(b.px+2,b.pz+1.5,0.9,1.6);
+        }catch(e){}
+      }
+    }
     if(id==='shark'||id==='squall') loseLine();
     if(id==='mermaid') s.blessing=30;
     if(id==='rainbow') s.doublePrice=true;
