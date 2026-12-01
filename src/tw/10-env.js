@@ -169,15 +169,20 @@
       M.invert(env.invViewProj, env.viewProj);
 
       // --- look-dev: full 24h cycle (night -> sunrise -> azure midday -> crimson sunset -> starry night) ---
+      const qNight = TW.q.has('night') && TW.q.get('night') !== '0';
+      const qDawn = TW.q.has('dawn') && TW.q.get('dawn') !== '0';
       let hr = S.hour !== undefined ? S.hour : (CV.logic && CV.logic.clock ? CV.logic.clock.now().hour : 5.5);
       if (TW.q.has('hour')) hr = ((TW.qf('hour', hr) % 24) + 24) % 24;
-      else if (TW.q.has('night') && TW.qf('night', 0) > 0) hr = 22.0;
+      else if (qNight) hr = 22.5;
+      else if (qDawn) hr = 5.42;
+      if (qNight || qDawn) { S.hour = hr; S.night = hr >= 19.5 || hr < 5; }
+      const dawnVal = qNight ? 0 : qDawn ? Math.max(dawn, 0.88) : dawn;
 
-      // Mặt trời mọc 05:10 ở chân trời phía trước-phải, lên cao buổi trưa, lặn 18:45 phía trước-trái (nằm trọn trong khung dọc 9:19)
-      const sunSpan = (hr - 5.15) / 13.55;
+      // Mặt trời mọc 04:45–06:30 rực rỡ ở chân trời phía trước-phải, lên cao buổi trưa, lặn 18:45 phía trước-trái (nằm trọn trong khung dọc 9:19)
+      const sunSpan = (hr - 5.0) / 13.75;
       const sunArc = TW.clamp(sunSpan, 0, 1) * Math.PI;
-      const sunTrueEl = (hr >= 4.7 && hr <= 19.3) ? Math.sin(sunSpan * Math.PI) * 0.78 : -0.25;
-      const sunVisEl = (hr >= 4.7 && hr <= 19.3) ? (sunTrueEl > 0 ? 0.035 + 0.215 * Math.pow(Math.sin(sunArc), 0.75) : sunTrueEl) : -0.25;
+      const sunTrueEl = (hr >= 4.65 && hr <= 19.3) ? Math.sin(sunSpan * Math.PI) * 0.78 : -0.25;
+      const sunVisEl = (hr >= 4.65 && hr <= 19.3) ? (sunTrueEl > 0 ? 0.032 + 0.215 * Math.pow(Math.sin(sunArc), 0.75) : sunTrueEl) : -0.25;
       const sunAzX = -Math.cos(sunArc) * 0.20;
       L.sunDir = TW.V.norm([sunAzX, sunVisEl, 0.96]);
 
@@ -185,38 +190,39 @@
       const nhr = hr < 12 ? hr + 24 : hr;
       const moonSpan = (nhr - 18.15) / 11.6;
       const moonArc = TW.clamp(moonSpan, 0, 1) * Math.PI;
-      const moonEl = (nhr >= 17.7 && nhr <= 30.1) ? Math.sin(moonArc) * 0.21 + 0.03 : -0.25;
+      const moonEl = (nhr >= 17.7 && nhr <= 30.1) ? Math.sin(moonArc) * 0.21 + 0.035 : -0.25;
       const moonAzX = Math.cos(moonArc) * 0.18;
       L.moonDir = TW.V.norm([moonAzX, moonEl, 0.96]);
 
-      const dayUp = TW.smoothstep(-0.04, 0.12, sunTrueEl);
-      const noon = TW.smoothstep(0.22, 0.68, sunTrueEl) * (1 - 0.55 * cloudDim);
-      const golden = dayUp * (1 - TW.smoothstep(0.08, 0.44, sunTrueEl));
+      const dayUp = TW.smoothstep(-0.04, 0.11, sunTrueEl);
+      const noon = TW.smoothstep(0.24, 0.68, sunTrueEl) * (1 - 0.55 * cloudDim);
+      const golden = dayUp * (1 - TW.smoothstep(0.08, 0.46, sunTrueEl));
       const isDusk = hr > 12 ? 1 : 0;
       const sunset = golden * isDusk;
+      const sunrise = golden * (1 - isDusk);
       const night = 1 - TW.smoothstep(-0.06, 0.10, sunTrueEl);
-      const starVis = night * (1 - TW.smoothstep(0.25, 0.72, Math.max(storm, fogMood * 0.9)));
+      const starVis = night * (1 - TW.smoothstep(0.28, 0.76, Math.max(storm, fogMood * 0.9)));
 
       L.noon = noon; L.sunset = sunset; L.starVis = starVis; L.fogMood = fogMood;
 
       const moonVis = TW.smoothstep(-0.02, 0.09, moonEl) * (1 - 0.88 * dayUp);
-      const moonI = TW.lerp(1.85, 0.52, Math.max(storm, fogMood * 0.7)) * moonVis;
-      L.moonColor = [0.54 * moonI, 0.70 * moonI, 0.92 * moonI];
+      const moonI = TW.lerp(2.25, 0.58, Math.max(storm, fogMood * 0.7)) * moonVis;
+      L.moonColor = [0.56 * moonI, 0.74 * moonI, 0.98 * moonI];
 
-      const sunClear = TW.lerp(1.0, 0.16, cloudDim) * TW.lerp(1.0, 0.42, fogMood);
-      const sunI = dayUp * TW.lerp(4.5, 5.6, noon) * sunClear;
+      const sunClear = TW.lerp(1.0, 0.18, cloudDim) * TW.lerp(1.0, 0.45, fogMood);
+      const sunI = dayUp * TW.lerp(5.2, 5.7, noon) * (1 + 0.22 * sunrise) * sunClear;
       const sunR = 1.0;
-      const sunG = TW.lerp(sunset ? 0.34 : 0.48, 0.86, TW.smoothstep(0.04, 0.48, sunTrueEl));
-      const sunB = TW.lerp(sunset ? 0.12 : 0.22, 0.74, TW.smoothstep(0.06, 0.52, sunTrueEl));
+      const sunG = TW.lerp(sunset ? 0.34 : 0.46, 0.86, TW.smoothstep(0.04, 0.48, sunTrueEl));
+      const sunB = TW.lerp(sunset ? 0.12 : 0.20, 0.74, TW.smoothstep(0.06, 0.52, sunTrueEl));
       L.sunColor = [sunR * sunI, sunG * sunI, sunB * sunI];
 
-      const ambNight = V3scale([0.052, 0.080, 0.128], TW.lerp(1.35, 0.72, storm));
-      const ambDawn  = sunset ? [0.36, 0.23, 0.30] : [0.35, 0.31, 0.38];
+      const ambNight = V3scale([0.056, 0.088, 0.145], TW.lerp(1.35, 0.72, storm));
+      const ambDawn  = sunset ? [0.38, 0.23, 0.31] : [0.46, 0.32, 0.37];
       const ambNoon  = mix3([0.36, 0.48, 0.62], [0.16, 0.20, 0.26], cloudDim);
       L.ambient = mix3(ambNight, mix3(ambDawn, ambNoon, TW.smoothstep(0.14, 0.55, sunTrueEl)), dayUp);
 
-      const fogN = mix3([0.028, 0.048, 0.078], [0.040, 0.048, 0.064], storm);
-      const fogGold = sunset ? [0.45, 0.20, 0.18] : [0.42, 0.28, 0.25];
+      const fogN = mix3([0.026, 0.046, 0.082], [0.038, 0.046, 0.064], storm);
+      const fogGold = sunset ? [0.48, 0.19, 0.18] : [0.58, 0.28, 0.24];
       const fogDay = mix3([0.34, 0.48, 0.60], [0.12, 0.15, 0.20], cloudDim);
       let fogBase = mix3(fogN, mix3(fogGold, fogDay, TW.smoothstep(0.12, 0.52, sunTrueEl)), dayUp);
       if (fogMood > 0.01) {
@@ -240,7 +246,7 @@
       set4(O.sunDir, L.sunDir[0], L.sunDir[1], L.sunDir[2], starVis);
       set4(O.sunColor, L.sunColor[0], L.sunColor[1], L.sunColor[2], fogMood);
       set4(O.ambient, L.ambient[0], L.ambient[1], L.ambient[2], 0.4);
-      set4(O.weather, storm, rain, S.flash, dawn);
+      set4(O.weather, storm, rain, S.flash, dawnVal);
       set4(O.wind, S.wind.dirX, S.wind.dirZ, S.wind.speed * (1 + S.wind.gust), S.tide);
       set4(O.fogColor, L.fogColor[0], L.fogColor[1], L.fogColor[2], L.fogDensity);
       set4(O.lantern, lw[0], lw[1], lw[2], lI);

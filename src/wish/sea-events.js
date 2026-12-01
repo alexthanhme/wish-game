@@ -10,7 +10,7 @@
       '<path d="M20 25Q20 16 31 17Q43 3 53 17Q68 14 69 27Z" fill="#99acbf"/><path d="M29 32l-8 10m26-11-8 11m17-8-7 9" stroke="#bcdeea"/><path d="m79 46 12-17" stroke="#f58c76" stroke-width="6"/>'],
     mermaid: ['Tiên cá ban phúc · Vùng xanh rộng hơn 30 giây.', 'Mermaid blessing · Wider target for 30 seconds.',
       '<path d="M35 51Q62 53 68 35Q56 28 58 17Q68 18 73 28Q79 15 93 16Q91 29 79 35Q72 61 35 51Z" fill="#7fdec8"/><path d="m36 19 2 6 6 2-6 2-2 6-2-6-6-2 6-2Z" fill="#ffdc92"/>'],
-    rainbow: ['Cầu vồng lên! Hôm nay bán cá gấp đôi xu.', 'Rainbow! Fish sell for double today.',
+    rainbow: ['Cầu vồng! Bán cá hôm nay x2 xu.', 'Rainbow! Fish sell 2× today.',
       ['#ef998c','#f2cf87','#a1d8ba','#87c4de'].map((c,i)=>'<path d="M'+(15+i*5)+' 54a'+(45-i*5)+' '+(45-i*5)+' 0 0 1 '+(90-i*10)+' 0" fill="none" stroke="'+c+'" stroke-width="5"/>').join('')],
     gulls: ['Hải âu thấy đàn cá! Thả câu dưới cánh chim.', 'Gulls spotted a shoal! Cast beneath their wings.',
       '<path d="M12 34q10-8 18 3 6-12 18-10m7-8q7-6 14 2 5-8 13-7m-7 25q9-8 17 1 7-11 17-8" fill="none" stroke="#fff0cf" stroke-width="3"/>'],
@@ -99,7 +99,7 @@
     }
     if(id==='shark'||id==='squall') loseLine();
     if(id==='mermaid') s.blessing=30;
-    if(id==='rainbow') s.doublePrice=true;
+    if(id==='rainbow'){ s.doublePrice=true; TW.sky?.triggerRainbow?.(55); }
     if(id==='gulls'){
       const b=TW.boat.rest;
       s.shoal={x:b.px+Math.sin(heading)*7,z:b.pz+Math.cos(heading)*7,left:35};

@@ -181,7 +181,7 @@
       fighting: false,
       paused: false,
       muted: false,
-      volume: 0.90,          // Giữ giai điệu nghe rõ trên loa nhỏ.
+      volume: 0.32,          // Giữ giai điệu nghe rõ trên loa nhỏ.
       weatherMix: 1.0,       // 1 = trời đẹp phát nhạc đầy đủ, 0 = mưa/bão tắt nhạc hoàn toàn
       firstFrame: true
     };
@@ -370,7 +370,9 @@
       // Tiếng búa dạ trầm khẽ
       var hs = ctx.createBufferSource(), hg = ctx.createGain();
       hs.buffer = getHammerBuf();
-      hg.gain.setValueAtTime(vel * 0.09, t);
+      hg.gain.setValueAtTime(0, t);
+      hg.gain.linearRampToValueAtTime(vel * 0.09, t + 0.008);
+      hg.gain.linearRampToValueAtTime(0, t + hs.buffer.duration);
       hs.connect(hg);
       hg.connect(flt);
 
@@ -660,9 +662,9 @@
 
         if (!sched.on) {
           sched.on = true;
-          sched.nextTime = now + 0.08;
+          sched.nextTime = now + 0.12;
         }
-        if (sched.nextTime < now + 0.015) sched.nextTime = now + 0.05;
+        if (sched.nextTime < now + 0.10) sched.nextTime = now + 0.12;
         var lookahead = 0.35, guard = 0;
         while (sched.nextTime < now + lookahead && guard++ < 6) {
           scheduleStep(sched.nextTime);

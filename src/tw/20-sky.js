@@ -23,56 +23,91 @@
 uniform vec4 uHeartA;     // the Heartlight ignition (TW.sky.heart): x, z of the lamp, R = radius of the front (m, 0 = none), hush
 uniform vec4 uHeartB;     // flash on the cloud underside, flash on the sea, glitter-path ramp, brightness of the rim of the front
 uniform vec4 uSkyDrift;   // xy = drift of the high deck, zw = drift of the low scud (noise-uv units)
+uniform vec4 uRainbow;    // x = intensity 0..1, y = center azimuth (rad), z = center elevation (rad), w = angular radius (rad)
 // Cloud-plane coordinates: perspective toward the horizon (|p| ~ 8 there), lower deck in a gale.
 vec2 twSkyUV(vec3 d){ return d.xz/(max(d.y, 0.0) + 0.115)*mix(1.12, 0.86, uStorm); }
-// density threshold of the deck: a gale closes the sky, a calm opens it; noon opens wider
-float twSkyThr(){ return mix(0.565, 0.365, uStorm) - 0.075*smoothstep(0.62, 0.84, uStorm) + 0.045*uDawn + 0.045*uNoon - 0.06*uFogMood; }
+// density threshold of the deck: a gale closes the sky, a calm opens it; noon & clear nights open wider
+float twSkyThr(){ return mix(0.565, 0.365, uStorm) - 0.075*smoothstep(0.62, 0.84, uStorm) + 0.045*uDawn + 0.045*uNoon + 0.09*(1.0 - uDawn)*(1.0 - smoothstep(0.36, 0.65, uStorm)) - 0.06*uFogMood; }
 // haze toward the horizon: general fog + coastal mist when uFogMood > 0
 float twSkyHorizon(float y){
-  float e = max(mix(19.0, 11.0, uStorm) - 3.0*uRain + 6.0*uDawn - 9.5*uFogMood, 2.2);
-  float base = max(pow(1.0 - y, e), 0.97*exp(-y*mix(34.0, 14.0, max(uStorm, uFogMood))));
+  float nightClear = (1.0 - uDawn)*(1.0 - smoothstep(0.20, 0.55, max(uStorm, uFogMood)));
+  float e = max(mix(19.0, 11.0, uStorm) - 3.0*uRain + 6.0*uDawn + 14.0*nightClear - 9.5*uFogMood, 2.2);
+  float base = max(pow(1.0 - y, e), 0.94*exp(-y*mix(36.0 + 18.0*nightClear, 14.0, max(uStorm, uFogMood))));
   return clamp(base + uFogMood*0.52*exp(-y*4.5), 0.0, 1.0);
 }
-// clear sky behind the deck: starry indigo night -> peach/gold dawn -> azure midday -> crimson-violet sunset
+// clear sky behind the deck: starry indigo night -> peach/gold/rose dawn -> azure midday -> crimson-violet sunset
 vec3 twSkyBack(float y, float md, float sd, float D){
-  vec3 night = mix(vec3(0.020, 0.034, 0.066), vec3(0.005, 0.010, 0.028), smoothstep(0.0, 0.62, y));
-  night += uMoonColor.rgb*(0.045*pow(md, 4.0) + 0.12*pow(md, 28.0) + 0.22*pow(md, 190.0));
-  vec3 dawnHor = mix(vec3(0.50, 0.24, 0.21), vec3(0.84, 0.38, 0.13), sd*sd);
+  vec3 night = mix(vec3(0.014, 0.026, 0.062), vec3(0.002, 0.005, 0.022), smoothstep(0.0, 0.34, y));
+  night += uMoonColor.rgb*(0.015*pow(md, 7.0) + 0.075*pow(md, 34.0) + 0.22*pow(md, 175.0));
+  vec3 dawnHor = mix(vec3(0.62, 0.25, 0.34), vec3(1.04, 0.48, 0.14), pow(sd, 1.35));
+  vec3 dawnMid = mix(vec3(0.42, 0.20, 0.38), vec3(0.95, 0.44, 0.26), sd*sd);
   vec3 duskHor = mix(vec3(0.28, 0.13, 0.26), vec3(0.94, 0.25, 0.08), pow(sd, 1.5));
   vec3 goldHor = mix(dawnHor, duskHor, uSunset);
-  vec3 goldZen = mix(vec3(0.080, 0.235, 0.410), vec3(0.048, 0.095, 0.250), uSunset);
-  vec3 dawnSky = mix(goldHor, goldZen, pow(smoothstep(0.0, 0.55, y), 0.80));
+  vec3 goldZen = mix(vec3(0.075, 0.210, 0.440), vec3(0.048, 0.095, 0.250), uSunset);
+  vec3 dawnSky = mix(goldHor, mix(dawnMid, goldZen, smoothstep(0.14, 0.58, y)), pow(smoothstep(0.0, 0.56, y), 0.78));
+  dawnSky = mix(dawnSky, mix(goldHor, goldZen, pow(smoothstep(0.0, 0.55, y), 0.80)), uSunset);
   vec3 noonSky = mix(vec3(0.36, 0.58, 0.72), vec3(0.042, 0.215, 0.520), pow(smoothstep(0.0, 0.68, y), 0.75));
   vec3 day = mix(dawnSky, noonSky, uNoon);
-  day += uSunColor.rgb*(0.030*pow(sd, 5.0) + 0.125*pow(sd, 55.0));
+  day += uSunColor.rgb*(0.036*pow(sd, 4.5) + 0.145*pow(sd, 48.0));
   return mix(night, day, D);
 }
 // radiance of the cloud itself. dens = density here, densL = density a step toward the light, tex = detail noise
 vec3 twSkyCloud(vec3 d, float md, float sd, float D, float dens, float densL, float tex){
   float lit = exp(-densL*3.0);
   float belly = 1.0 - 0.65*dens;
-  vec3 dayAmb = mix(mix(vec3(0.18, 0.13, 0.16), vec3(0.22, 0.11, 0.14), uSunset), vec3(0.42, 0.47, 0.54)*mix(1.0, 0.38, uStorm), uNoon);
+  vec3 dayAmb = mix(mix(vec3(0.24, 0.14, 0.19), vec3(0.22, 0.11, 0.14), uSunset), vec3(0.42, 0.47, 0.54)*mix(1.0, 0.38, uStorm), uNoon);
   vec3 amb = mix(vec3(0.030, 0.034, 0.054)*mix(1.35, 0.66, uStorm), dayAmb, D);
   vec3 c = amb*belly;
   float lining = mix(0.30, 1.20, smoothstep(0.36, 0.66, tex));
   c += uMoonColor.rgb*(lit*(mix(0.12, 0.065, uStorm) + 0.22*pow(md, 3.0) + 0.62*pow(md, 18.0)*lining)*(1.15 - 1.0*dens));
   c += uMoonColor.rgb*(0.20*pow(md, 40.0)*(1.0 - dens)*(1.0 - dens)*lining);
-  c += uSunColor.rgb*(mix(lit, 1.0, 0.28)*(0.038 + 0.052*sd*sd + 0.20*pow(sd, 12.0))*(1.12 - 0.62*dens));
+  c += uSunColor.rgb*(mix(lit, 1.0, 0.30)*(0.045 + 0.065*sd*sd + 0.24*pow(sd, 11.0))*(1.14 - 0.60*dens));
   vec3 Lf = normalize(uLightningPos.xyz - uCamPos.xyz);
   float fd = max(dot(d, Lf), 0.0);
   c += vec3(0.55, 0.68, 1.0)*(uFlash*(0.050 + 0.32*pow(fd, 3.0) + 1.9*pow(fd, 20.0))*(0.06 + 2.3*smoothstep(0.36, 0.72, tex))*(1.2 - 0.9*dens));
   return c;
 }
-float twSkyStars(vec3 d){
+vec3 twSkyStars(vec3 d){
   vec2 g1 = d.xz/(1.0 + d.y)*56.0; vec2 id1 = floor(g1); vec2 h1 = twHash22(id1);
   vec2 f1 = fract(g1) - 0.5 - (h1 - 0.5)*0.72;
-  float twk = 0.72 + 0.28*sin(uTime*(1.8 + 2.4*h1.y) + h1.x*31.0);
-  float s1 = smoothstep(0.135, 0.0, length(f1))*step(0.905, twHash(id1 + 7.31))*(0.45 + 0.85*h1.x*h1.x)*twk;
-  vec2 g2 = d.xz/(1.0 + d.y)*118.0 + 13.7; vec2 id2 = floor(g2); vec2 h2 = twHash22(id2);
+  float twk = 0.68 + 0.32*sin(uTime*(1.9 + 2.6*h1.y) + h1.x*31.0);
+  float s1 = smoothstep(0.155, 0.0, length(f1))*step(0.885, twHash(id1 + 7.31))*(0.70 + 1.35*h1.x*h1.x)*twk;
+  vec3 s1c = mix(vec3(0.76, 0.88, 1.0), vec3(1.0, 0.90, 0.72), h1.y);
+  vec2 g2 = d.xz/(1.0 + d.y)*124.0 + 13.7; vec2 id2 = floor(g2); vec2 h2 = twHash22(id2);
   vec2 f2 = fract(g2) - 0.5 - (h2 - 0.5)*0.7;
-  float s2 = smoothstep(0.12, 0.0, length(f2))*step(0.935, twHash(id2 + 3.19))*0.42;
-  float band = exp(-pow((d.x*0.72 - d.z*0.35 + 0.12)*3.1, 2.0))*smoothstep(0.06, 0.45, d.y)*0.032;
-  return (s1 + s2)*smoothstep(0.03, 0.18, d.y) + band;
+  float s2 = smoothstep(0.135, 0.0, length(f2))*step(0.910, twHash(id2 + 3.19))*0.75;
+  // Dải ngân hà vắt chéo khung trời đêm dọc (d.y = 0.04..0.32), có lõi sáng, khe bụi tối và cụm sao li ti
+  float mwp = dot(d, normalize(vec3(0.55, 0.80, -0.15)));
+  float mwa = atan(d.x, d.z);
+  vec4 mn = twTexNoise(vec2(mwa*2.2 + 0.3, mwp*4.5 + 0.5));
+  vec4 mn2 = twTexNoise(vec2(mwa*6.5 - 0.7, mwp*11.0));
+  float mwBand = exp(-pow((mwp + (mn.r - 0.5)*0.075)/0.115, 2.0))*smoothstep(0.02, 0.11, d.y);
+  float mwRift = 1.0 - 0.62*exp(-pow((mwp - (mn.g - 0.5)*0.045)/0.026, 2.0))*(0.55 + 0.45*mn2.r);
+  float mwDust = smoothstep(0.18, 0.78, mn.r*0.60 + mn2.g*0.40);
+  vec3 mwCol = mix(vec3(0.20, 0.42, 0.92), vec3(0.76, 0.54, 1.00), mn.b)*mwBand*mwRift*(0.16 + 0.36*mwDust);
+  mwCol += vec3(0.92, 0.96, 1.0)*mwBand*mwRift*smoothstep(0.62, 0.92, mn2.b)*0.42;
+  // Sao băng hiếm: vụt chéo nhẹ trên nền trời cao mỗi ~11 giây
+  vec3 meteor = vec3(0.0);
+  float tM = uTime + 8.5, cyc = floor(tM/11.0), ph = fract(tM/11.0);
+  if (ph < 0.095) {
+    float p = ph/0.095;
+    vec2 hm = twHash22(vec2(cyc*1.37, cyc*4.19));
+    vec2 p0 = vec2(-0.18 + hm.x*0.26, 0.24 + hm.y*0.10);
+    vec2 vel = normalize(vec2(0.82 + 0.2*hm.y, -0.45 - 0.18*hm.x))*0.28;
+    vec2 head = p0 + vel*p;
+    vec2 cur = vec2(d.x/max(d.z, 0.25), d.y) - head;
+    float along = dot(cur, -normalize(vel)), perp = abs(dot(cur, vec2(-normalize(vel).y, normalize(vel).x)));
+    float streak = smoothstep(0.0040, 0.0, perp)*smoothstep(0.0, 0.007, along)*exp(-along*16.0)*step(0.0, d.z);
+    float env = sin(p*3.14159);
+    meteor = vec3(0.92, 0.97, 1.0)*(streak*env*3.2);
+  }
+  return (s1c*s1 + vec3(0.80, 0.90, 1.0)*s2)*smoothstep(0.015, 0.09, d.y) + mwCol + meteor;
+}
+// Phổ 6 màu cầu vồng quang học mượt
+vec3 twRainbowSpec(float t){
+  vec3 c = clamp(1.5 - abs(vec3(t*6.0 - 4.8, t*6.0 - 3.0, t*6.0 - 1.2)), 0.0, 1.0);
+  c.r = max(c.r, clamp(1.0 - abs(t*6.0 - 0.25), 0.0, 1.0)*0.55);
+  return c*c;
 }
 
 // Full-quality sky radiance for a unit view direction (10 noise fetches).
@@ -149,8 +184,8 @@ vec3 twSky(vec3 dir){
   // --- what is behind everything: stars only show through true holes, never through thin cloud
   float Dc = max(D, hclear*smoothstep(0.03, 0.45, uDawn)*0.60);
   vec3 back = twSkyBack(y, md, sd, Dc);
-  float hole = (1.0 - aDeck)*(1.0 - smoothstep(0.0, 0.25, scud + scudL));
-  back += vec3(0.80, 0.88, 1.0)*(twSkyStars(d)*uStarVis*(1.0 - Dc)*hole*hole*mix(0.85, 0.22, St)*(1.0 - hush));
+  float hole = (1.0 - aDeck*0.82)*(1.0 - smoothstep(0.0, 0.32, scud + scudL));
+  back += twSkyStars(d)*(uStarVis*(1.0 - Dc)*hole*mix(1.15, 0.28, St)*(1.0 - hush));
   // the moon: a limb-darkened disc with faint maria, a soft edge and a three-stop silver corona
   vec3 mU = normalize(cross(vec3(0.0, 1.0, 0.0), uMoonDir.xyz)); vec3 mV = cross(uMoonDir.xyz, mU);
   vec2 mp = vec2(dot(d, mU), dot(d, mV))/0.048; float mr = length(mp); float mfront = step(0.0, mdr)*step(-0.02, uMoonDir.y);
@@ -196,14 +231,22 @@ vec3 twSky(vec3 dir){
   col = mix(col, sc, smoothstep(0.0, 0.7, scud)*0.94);
   col += rim*(scudL*0.26*(0.35 + 1.3*s0.g));
 
-  // --- dawn: a few thin cloud bars low toward the sun, gold along their edges, violet in their shadow
+  // --- dawn: a few thin cloud bars low toward the sun, gold along their edges, violet in their shadow + gentle sunbeams
   vec2 az = d.xz/max(length(d.xz), 1e-3);
   vec2 sh = normalize(uSunDir.xz + vec2(1e-4)); float saz = dot(az, sh);
   vec4 cb = twTexNoise(vec2((az.x*sh.y - az.y*sh.x)*0.55 + wv.x*0.3, y*5.5 + 0.17));
   float bars = smoothstep(0.455, 0.60, cb.r*0.7 + cb.g*0.3)*D*smoothstep(0.035, 0.09, y)*smoothstep(0.40, 0.16, y)*smoothstep(-0.2, 0.75, saz);
   bars *= 1.0 - smoothstep(0.975, 0.998, sd);                  // nothing hangs across the sun's face
-  col = mix(col, vec3(0.24, 0.15, 0.27) + uSunColor.rgb*0.010, bars*0.74);
-  col += uSunColor.rgb*(bars*(1.0 - bars)*4.0*0.15*(0.35 + 0.65*max(saz, 0.0)*max(saz, 0.0)));
+  col = mix(col, vec3(0.28, 0.14, 0.28) + uSunColor.rgb*0.014, bars*0.74);
+  col += uSunColor.rgb*(bars*(1.0 - bars)*4.0*0.21*(0.35 + 0.65*max(saz, 0.0)*max(saz, 0.0)));
+  // Tia nắng bình minh tỏa nhẹ trên chân trời (không raymarch, 0 texture fetch thêm)
+  float dawnBeamK = D*(1.0 - uNoon)*(1.0 - uSunset)*(1.0 - St*0.7)*smoothstep(0.55, 0.96, sd);
+  if (dawnBeamK > 0.004) {
+    vec2 sunOff = vec2(az.x*sh.y - az.y*sh.x, y - max(uSunDir.y, 0.02));
+    float rayAng = atan(sunOff.y, sunOff.x);
+    float rays = pow(0.5 + 0.5*sin(rayAng*11.0 + uTime*0.06)*sin(rayAng*7.0 - 0.8), 2.2);
+    col += vec3(1.0, 0.66, 0.34)*(rays*dawnBeamK*0.18*smoothstep(0.01, 0.14, y)*smoothstep(0.42, 0.08, y));
+  }
 
   // --- rain: veils hanging from the cloud base toward the horizon, leaning downwind; visible both day and night
   vec4 rn = twTexNoise(az*0.80 + vec2(0.5, 0.8660254)*(y*mix(0.35, 0.80, St)) + ws*0.10);
@@ -211,6 +254,20 @@ vec3 twSky(vec3 dir){
   // broad curtains, mostly a shade darker than what hangs behind them, a few catching a little haze-light
   vec3 veilc = col*mix(0.58, 0.80, smoothstep(0.40, 0.70, rn.b)) + fogc*0.10;
   col = mix(col, veilc, veil*0.62);
+
+  // --- cầu vồng chân trời: vòm quang phổ đặt chếch phía trước lọt trọn khung dọc 9:19
+  if (uRainbow.x > 0.004) {
+    vec3 rc = vec3(sin(uRainbow.y)*cos(uRainbow.z), sin(uRainbow.z), cos(uRainbow.y)*cos(uRainbow.z));
+    float ang = acos(clamp(dot(d, rc), -1.0, 1.0));
+    float r0 = uRainbow.w, bw = 0.036;
+    float t1 = (ang - (r0 - bw*0.5))/bw;
+    float m1 = smoothstep(0.0, 0.16, t1)*(1.0 - smoothstep(0.84, 1.0, t1));
+    float t2 = 1.0 - (ang - (r0 + 0.056 - bw*0.65))/(bw*1.25);
+    float m2 = smoothstep(0.0, 0.22, t2)*(1.0 - smoothstep(0.78, 1.0, t2))*0.32;
+    float mask = smoothstep(0.005, 0.055, y)*(1.0 - 0.42*scud)*uRainbow.x;
+    vec3 rb = twRainbowSpec(clamp(t1, 0.0, 1.0))*m1 + twRainbowSpec(clamp(t2, 0.0, 1.0))*m2;
+    col += rb*(mask*(0.58 + 0.40*D));
+  }
 
   return mix(col, fogc, twSkyHorizon(y));
 }
@@ -242,6 +299,17 @@ vec3 twSkyReflect(vec3 dir){
     let prog = null;
     const drift = new Float32Array(4);
     const heart = new Float32Array(8);
+    const rainbowU = new Float32Array([0, 0.05, -0.04, 0.23]);
+    const rbState = { on: false, t: 0, dur: 50, az: 0.05, rolledDay: -1, prevRain: 0, rainCd: 0 };
+    const qRainbow = () => TW.q && TW.q.has('rainbow') && TW.q.get('rainbow') !== '0';
+    function camAz() {
+      const c = TW.state && TW.state.cam;
+      return c ? Math.atan2(c.target[0] - c.pos[0], c.target[2] - c.pos[2]) : 0;
+    }
+    function triggerRainbow(dur) {
+      rbState.on = true; rbState.t = 0; rbState.dur = dur || (42 + Math.random() * 18);
+      rbState.az = camAz() + 0.05;
+    }
     // radius (m) of the ignition front, t seconds after the Heartlight catches: ~70 m/s by the island, the horizon by ~22 s
     function heartR(t) { const te = Math.max(t - 0.2, 0); return 70 * te + 4.5 * te * te; }
     function heartU() {
@@ -264,6 +332,8 @@ vec3 twSkyReflect(vec3 dir){
     TW.sky = {
       heart, heartR, heartU,   // uHeartA / uHeartB (first / last four floats); heartR(t) = radius of the ignition front
       drift,   // xy = high deck, zw = low scud; set as `uSkyDrift` by every program that includes <sky>
+      rainbow: rbState,
+      triggerRainbow,
       init() {
         prog = TW.glx.program(TW.glsl.fsvs, `
 #include <sky>
@@ -285,6 +355,34 @@ void main(){
         drift[0] += 0.5 * sp; drift[1] += 0.8660254 * sp;
         drift[2] += 0.5 * ss; drift[3] += 0.8660254 * ss;
         for (let i = 0; i < 4; i++) if (drift[i] > 50) drift[i] -= 50;      // 50 is a whole number of tiles for every layer's multiplier
+        // Cầu vồng tự nhiên: 18% mỗi ngày đẹp (ban ngày) hoặc ngay sau khi mưa tạnh, tồn tại 40–60s; ?rainbow ép hiện luôn
+        if (qRainbow()) {
+          rainbowU[0] = 1.0; rainbowU[1] = camAz() + 0.04; rainbowU[2] = -0.04; rainbowU[3] = 0.23;
+          rbState.on = true;
+        } else {
+          const isDay = S.dawn > 0.35;
+          const day = S.day || 1;
+          if (rbState.rainCd > 0) rbState.rainCd -= dt;
+          if (!rbState.on && isDay) {
+            if (rbState.prevRain > 0.35 && S.rain < 0.14 && rbState.rainCd <= 0) {
+              rbState.rainCd = 180;
+              if (Math.random() < 0.55) triggerRainbow();
+            } else if (rbState.rolledDay !== day && S.storm < 0.25 && S.rain < 0.05) {
+              rbState.rolledDay = day;
+              if (Math.random() < 0.18) triggerRainbow();
+            }
+          }
+          rbState.prevRain = S.rain;
+          if (rbState.on) {
+            rbState.t += dt;
+            const fade = TW.smoothstep(0, 4.0, rbState.t) * (1 - TW.smoothstep(rbState.dur - 5.5, rbState.dur, rbState.t));
+            rainbowU[0] = fade * TW.smoothstep(0.15, 0.55, S.dawn);
+            rainbowU[1] = rbState.az; rainbowU[2] = -0.04; rainbowU[3] = 0.23;
+            if (rbState.t >= rbState.dur) { rbState.on = false; rainbowU[0] = 0; }
+          } else {
+            rainbowU[0] = 0;
+          }
+        }
       },
       draw() {
         if (!prog || !prog.ok) return;
@@ -292,6 +390,7 @@ void main(){
         gl.disable(gl.DEPTH_TEST); gl.depthMask(false);
         prog.use();
         gl.uniform4fv(prog.loc('uSkyDrift'), drift);
+        gl.uniform4fv(prog.loc('uRainbow'), rainbowU);
         heartU(); gl.uniform4fv(prog.loc('uHeartA'), heart.subarray(0, 4)); gl.uniform4fv(prog.loc('uHeartB'), heart.subarray(4, 8));
         TW.glx.drawFS();
         gl.depthMask(true); gl.enable(gl.DEPTH_TEST);

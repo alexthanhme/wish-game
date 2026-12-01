@@ -54,11 +54,11 @@
   function loadAudioPrefs() {
     try {
       const raw = localStorage.getItem(AUDIO_SAVE_KEY);
-      if (!raw) return { musicMuted: false, sfxMuted: false };
+      if (!raw) return { musicMuted: true, sfxMuted: false };
       const p = JSON.parse(raw);
-      return { musicMuted: !!p.musicMuted, sfxMuted: !!p.sfxMuted };
+      return { musicMuted: p.musicMuted !== false, sfxMuted: !!p.sfxMuted };
     } catch (e) {
-      return { musicMuted: false, sfxMuted: false };
+      return { musicMuted: true, sfxMuted: false };
     }
   }
 
@@ -257,23 +257,27 @@
     const lowQ = TW.quality && TW.quality.level === 0;
     let nodeCount = 0, shots = 0, live = 0;
 
-    const G = (v) => { const g = ctx.createGain(); g.gain.value = v; nodeCount++; return g; };
+    let shotNodes = null;
+    function track(node) {
+      nodeCount++;
+      if (shotNodes) shotNodes.push(node);
+      return node;
+    }
+    const G = (v) => { const g = ctx.createGain(); g.gain.value = v; return track(g); };
     const BQ = (type, f, q, db) => {
       const b = ctx.createBiquadFilter();
       b.type = type;
       b.frequency.value = f;
       if (q !== undefined) b.Q.value = q;
       if (db !== undefined) b.gain.value = db;
-      nodeCount++;
-      return b;
+      return track(b);
     };
     const hasPan = !!ctx.createStereoPanner;
     const PAN = (p) => {
-      nodeCount++;
-      if (hasPan) { const n = ctx.createStereoPanner(); n.pan.value = clamp(p, -1, 1); return n; }
-      return ctx.createGain();
+      if (hasPan) { const n = ctx.createStereoPanner(); n.pan.value = clamp(p, -1, 1); return track(n); }
+      return track(ctx.createGain());
     };
-    const OSC = (type, f) => { const o = ctx.createOscillator(); o.type = type; o.frequency.value = f; nodeCount++; return o; };
+    const OSC = (type, f) => { const o = ctx.createOscillator(); o.type = type; o.frequency.value = f; return track(o); };
     const chain = function () {
       for (let i = 0; i < arguments.length - 1; i++) arguments[i].connect(arguments[i + 1]);
       return arguments[arguments.length - 1];
@@ -297,9 +301,9 @@
     const earShelf = BQ('highshelf', 4100, 0.7, -9.0);
     const earLP = BQ('lowpass', 5200, 0.54);            // Trần mềm dưới 6 kHz
     const comp = ctx.createDynamicsCompressor();
-    comp.threshold.value = -16;
-    comp.knee.value = 12;
-    comp.ratio.value = 6.0;
+    comp.threshold.value = -9;
+    comp.knee.value = 4;
+    comp.ratio.value = 2;
     comp.attack.value = 0.005;
     comp.release.value = 0.24;
     const trim = G(0.84);
@@ -314,7 +318,7 @@
       shaper.curve = c;
     }
     const master = G(0);
-    chain(preHP, presenceDip, earShelf, earLP, comp, trim, shaper, master);
+    chain(preHP, presenceDip, earShelf, earLP, G(0.28), comp, trim, shaper, master);
     if (!opt.offline) master.connect(ctx.destination);
 
     // Tách biệt nhánh Tiếng (amb + sfx -> sfxGate) và nhánh Nhạc (musIn -> musGate)
@@ -327,14 +331,16 @@
     sfx.connect(sfxGate);
     sfxGate.connect(preHP);
 
-    musIn.connect(musGate);
+    const musicDuck = G(1);
+    chain(musIn, musicDuck, musGate);
     musGate.connect(preHP);
 
     // Reverb phục vụ cả nhạc lẫn tiếng vọng xa (hải âu, sấm)
     chain(revIn, conv, revOut, preHP);
     const sfxRev = G(1), musRev = G(1);
     sfxRev.connect(revIn);
-    musRev.connect(revIn);
+    const wetDuck = G(1);
+    chain(musRev, wetDuck, revIn);
 
     const bus = {
       sea: G(1.0),
@@ -354,10 +360,11 @@
     if (!opt.offline && ctx.createAnalyser) {
       analyser = ctx.createAnalyser();
       analyser.fftSize = 1024;
-      master.connect(analyser);
+      trim.connect(analyser);
       meterBuf = new Float32Array(analyser.fftSize);
     }
 
+    let duckUntil = 0;
     const lastV = Object.create(null);
     function drive(key, param, v, tc) {
       const l = lastV[key];
@@ -385,21 +392,25 @@
       if (o.send) { const s = G(o.send); n.connect(s); s.connect(o.rev || sfxRev); }
       return n;
     }
-    function endOf(src, lastNode) {
+    function endOf(src) {
+      const nodes = shotNodes;
+      shotNodes = null;
       live++; shots++;
       src.onended = () => {
         live--;
-        try { src.disconnect(); lastNode.disconnect(); } catch (e) { /* đã ngắt */ }
+        for (const node of nodes) node.disconnect();
+        nodeCount -= nodes.length;
       };
     }
     function envelope(g, t, o) {
-      const atk = o.atk || 0.008, hold = o.hold || 0;
+      const atk = Math.max(0.008, o.atk || 0.008), hold = o.hold || 0;
       g.gain.setValueAtTime(0.0001, t);
       g.gain.linearRampToValueAtTime(Math.max(0.0002, o.g), t + atk);
       g.gain.setTargetAtTime(0, t + atk + hold, Math.max(0.01, (o.dur - atk - hold) / 4.2));
     }
     function noiseShot(o) {
-      const t = T0(o.t), s = ctx.createBufferSource();
+      shotNodes = [];
+      const t = T0(o.t), s = track(ctx.createBufferSource());
       s.buffer = bufs[o.buf || 'pink'];
       s.loop = true;
       if (o.rate) s.playbackRate.value = o.rate;
@@ -415,12 +426,13 @@
       f.connect(g);
       let n = g;
       if (o.hp) { const h = BQ('highpass', o.hp, 0.7); g.connect(h); n = h; }
-      const lastNode = route(n, o);
+      route(n, o);
       s.start(t, rnd() * (s.buffer.duration - 0.1));
       s.stop(t + o.dur + 0.06);
-      endOf(s, lastNode);
+      endOf(s);
     }
     function toneShot(o) {
+      shotNodes = [];
       const t = T0(o.t), os = OSC(o.type || 'sine', o.f0);
       os.frequency.setValueAtTime(o.f0, t);
       if (o.f1) os.frequency.exponentialRampToValueAtTime(Math.max(24, o.f1), t + (o.glide || o.dur));
@@ -429,10 +441,10 @@
       os.connect(g);
       let n = g;
       if (o.lp) { const f = BQ(o.lpType || 'lowpass', Math.min(3200, o.lp), o.q || 0.7); g.connect(f); n = f; }
-      const lastNode = route(n, o);
+      route(n, o);
       os.start(t);
       os.stop(t + o.dur + 0.06);
-      endOf(os, lastNode);
+      endOf(os);
     }
 
     // =========================================================================
@@ -515,6 +527,7 @@
 
     // Thúng tre & lạt buộc kẽo kẹt trầm ấm
     function bambooCreak(str) {
+      shotNodes = [];
       const t = ctx.currentTime + 0.01, k = clamp(str || 0.5, 0.2, 1);
       const dur = rr(0.24, 0.52), p = rr(-0.38, 0.38), up = rnd() < 0.55;
       const p0 = rr(34, 62), fWood = rr(310, 520);
@@ -529,9 +542,9 @@
       g.gain.linearRampToValueAtTime(lvl, t + 0.045);
       g.gain.setTargetAtTime(0, t + dur * 0.65, dur * 0.14);
       os.connect(flt1); os.connect(flt2); flt2.connect(g2); g2.connect(g); flt1.connect(g);
-      const lastNode = route(g, { pan: p, send: 0.08 });
+      route(g, { pan: p, send: 0.08 });
       os.start(t); os.stop(t + dur + 0.12);
-      endOf(os, lastNode);
+      endOf(os);
       noiseShot({ buf: 'pink', t, dur: dur * 0.85, type: 'bandpass', f0: fWood * 1.1, q: 7.0, g: lvl * 0.9, atk: 0.04, pan: p });
     }
 
@@ -543,6 +556,7 @@
       const calls = 1 + ((rnd() * 2.6) | 0);
       let ct = baseT;
       for (let i = 0; i < calls; i++) {
+        shotNodes = [];
         const dur = i === 0 ? rr(0.34, 0.48) : rr(0.22, 0.34);
         const peakF = rr(860, 1180) * (1 - i * 0.05);
         const o = OSC('triangle', peakF * 0.74);
@@ -557,10 +571,10 @@
         g.gain.linearRampToValueAtTime(amp, ct + dur * 0.22);
         g.gain.exponentialRampToValueAtTime(0.0004, ct + dur);
         chain(o, bp, lp, g);
-        const lastNode = route(g, { pan, send: 0.68 });
+        route(g, { pan, send: 0.68 });
         o.start(ct);
         o.stop(ct + dur + 0.05);
-        endOf(o, lastNode);
+        endOf(o);
         ct += dur + rr(0.11, 0.22);
       }
     }
@@ -571,7 +585,7 @@
       const bamboo = rnd() < 0.4;
       const f = bamboo ? rr(290, 540) : rr(620, 1180);
       const p = rr(-0.75, 0.75);
-      noiseShot({ buf: 'pink', t, dur: rr(0.025, 0.055), type: 'bandpass', f0: f, f1: f * 0.72, q: bamboo ? 4.5 : 3.5, g: rr(0.06, 0.14), atk: 0.003, pan: p });
+      noiseShot({ buf: 'pink', t, dur: rr(0.025, 0.055), type: 'bandpass', f0: f, f1: f * 0.72, q: bamboo ? 4.5 : 3.5, g: rr(0.04, 0.09), atk: 0.008, pan: p });
     }
 
     // Sóng lớn đập mạn thúng khi biển động / bão
@@ -594,6 +608,7 @@
     function thunder(dist) {
       const d = clamp(dist || 950, 60, 4500);
       const delay = Math.min(d / 343, 2.8);
+      duckUntil = Math.max(duckUntil, ctx.currentTime + delay + 3.5);
       const t0 = ctx.currentTime + delay;
       const near = d < 520;
       const prox = sat(1 - d / 2200);
@@ -807,7 +822,7 @@
       const rn = sm.rain;
       drive('rn.l', RN.washL.g.gain, 0.44 * rn * (0.85 + 0.25 * nz(0.25, 12)), 0.25);
       drive('rn.r', RN.washR.g.gain, 0.44 * rn * (0.85 + 0.25 * nz(0.28, 13)), 0.25);
-      drive('rn.p', RN.patter.g.gain, 0.52 * sm.patter, 0.25);
+      drive('rn.p', RN.patter.g.gain, 0.30 * sm.patter, 0.25);
       drive('rn.pr', RN.patter.s.playbackRate, 0.88 + 0.24 * sm.patter, 0.5);
 
       // 5. Điều khiển lớp Côn trùng đêm (chỉ ngân êm khi trời đêm và không mưa bão lớn)
@@ -900,6 +915,10 @@
       }
 
       // 7. Điều khiển Nhạc nền thư giãn (CV.audio.music)
+      const inVortex = TW.tornado?.phase === 'warn' || TW.tornado?.phase === 'chase';
+      const duck = now < duckUntil || inVortex ? 0.24 : 1 - 0.55 * sm.rain;
+      drive('music.duck', musicDuck.gain, duck, duck < 0.5 ? 0.035 : 0.65);
+      drive('music.wetDuck', wetDuck.gain, duck, duck < 0.5 ? 0.035 : 0.65);
       const music = window.CV && CV.audio && CV.audio.music;
       if (music && !opt.skipGlobalMusic) {
         music.attach(ctx, musIn, taps, musRev);
@@ -938,6 +957,9 @@
     function event(name, data) {
       data = data || {};
       switch (name) {
+        case 'bite':
+          duckUntil = Math.max(duckUntil, ctx.currentTime + 0.9);
+          break;
         case 'lightning':
           timers.nextAmbientThunder = rr(11.0, 20.0);
           thunder(data.dist);
@@ -971,9 +993,11 @@
       else master.gain.value = v;
     }
     function setSfxGate(on) {
+      sfxRev.gain.setTargetAtTime(on ? 1 : 0, ctx.currentTime, 0.06);
       sfxGate.gain.setTargetAtTime(on ? 1 : 0, ctx.currentTime, 0.06);
     }
     function setMusGate(on) {
+      musRev.gain.setTargetAtTime(on ? 1 : 0, ctx.currentTime, 0.08);
       musGate.gain.setTargetAtTime(on ? 1 : 0, ctx.currentTime, 0.08);
     }
     function setManualMood(m) {
@@ -1064,7 +1088,7 @@
 
     btnMusic = makeBtn('tw-btn-music', () => A.toggleMusic());
     btnSfx = makeBtn('tw-btn-sfx', () => A.toggleSfx());
-    ui.appendChild(wrap);
+    (document.getElementById('tw-top-actions') || ui).appendChild(wrap);
     if (window.CV && CV.i18n && CV.i18n.onChange) CV.i18n.onChange(() => syncAudioButtons(A));
     syncAudioButtons(A);
   }
@@ -1178,7 +1202,7 @@
         if (!ctx) {
           const AC = window.AudioContext || window.webkitAudioContext;
           if (!AC) { failed = true; return; }
-          try { ctx = new AC({ latencyHint: 'interactive' }); } catch (e) { ctx = new AC(); }
+          try { ctx = new AC({ latencyHint: 'playback' }); } catch (e) { ctx = new AC(); }
           try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* tùy trình duyệt */ }
         }
         wake(); // Xin phát ngay trong lần chạm, trước khi dựng đồ thị âm thanh.

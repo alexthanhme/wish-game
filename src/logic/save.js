@@ -5,7 +5,7 @@
   function fresh(packId = 'vinh-nha') {
     return { version: VERSION, lang: CV.i18n.lang(), packId, wishes: 0, coins: 0, rod: 0, line: 0,
       boat: 'thuyen-thung', dryStreak: 0, tutorialSeen: false, journal: {}, bestDays: 0, endings: [],
-      goldenCaught: 0, family: { seaHours:0, request:null, seen:{}, flags:{}, pendingEvent:null, reply:null, reaction:0, day: 1, hour: 5.5, love: 70, house: 0, basket: [], atHome: false, meal: false, due: 0, ending: null, scene: "morning" } };
+      goldenCaught: 0, family: { seaHours:0, stamina:1, request:null, seen:{}, flags:{}, pendingEvent:null, reply:null, reaction:0, day: 1, hour: 5.5, love: 70, house: 0, basket: [], atHome: false, meal: false, due: 0, ending: null, scene: "morning" } };
   }
   function normalize(value) {
     if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Bản lưu hỏng.');
@@ -21,6 +21,8 @@
     state.family = Object.assign(fresh().family, value.family);
     const h = state.family;
     if (!Number.isInteger(h.house) || h.house < 0 || h.house > 3 || !Array.isArray(h.basket)) throw new Error('Bản lưu gia đình hỏng.');
+    if (!Number.isFinite(value.family?.stamina)) h.stamina = Math.max(0, 1 - h.seaHours / 8);
+    h.stamina = Math.min(1, Math.max(0,h.stamina));
     h.love = Math.min(h.love, [80,90,100,100][h.house]);
     state.goldenCaught = value.goldenCaught ?? Math.max(state.wishes, state.journal[state.packId]?.['ca-vang']?.count || 0);
     return state;

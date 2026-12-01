@@ -611,6 +611,7 @@ void main(){
       TW.on('respawn', () => { st.have = false; });
       TW.on('restart', () => { st.have = false; PT.n = 0; boltS.age = 9; for (let i = 0; i < kind.length; i++) kind[i].active = false; thr.idx = -1; });
       ready = true;
+      if (TW.seaFx && TW.seaFx.init) TW.seaFx.init();
     }
 
     // ---------------------------------------------------------------- update
@@ -782,6 +783,7 @@ void main(){
       }
 
       boltS.age += dt;
+      if (TW.seaFx && TW.seaFx.update) TW.seaFx.update(dt);
       simulate(dt);
     }
 
@@ -847,6 +849,9 @@ void main(){
         gl.blendEquation(gl.FUNC_ADD);
         gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       }
+
+      // waterspout & leaping dolphins
+      if (TW.seaFx && TW.seaFx.draw) TW.seaFx.draw();
 
       // particles
       if (PT.n > 0 && partProg.ok) {

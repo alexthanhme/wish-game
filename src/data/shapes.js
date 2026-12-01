@@ -315,6 +315,55 @@
         [-0.50, 0.048]
       ], -0.45),
       profile: [[0, 0.115], [0.26, 0.088], [0.5, 0]]
+    },
+
+    // 14. Cá nóc: thân tròn bầu căng phồng, vây nhỏ, đuôi quạt gọn
+    'ca-noc': {
+      kind: 'fish', fill: 'fishShadow',
+      outline: symmetricOutline(0.46, [[0.38, 0.16], [0.22, 0.28], [0.02, 0.32], [-0.18, 0.25], [-0.34, 0.10], [-0.48, 0.12]], -0.46),
+      profile: [[0, 0.24], [0.25, 0.20], [0.5, 0]]
+    },
+    // 15. Cá đuối: đôi cánh hình thoi rộng dẹt + đuôi roi dài mảnh
+    'ca-duoi': {
+      kind: 'fish', fill: 'fishShadow',
+      outline: symmetricOutline(0.48, [[0.36, 0.16], [0.14, 0.44], [-0.04, 0.48], [-0.18, 0.26], [-0.26, 0.05], [-0.50, 0.02]], -0.50),
+      profile: [[0, 0.045], [0.28, 0.032], [0.5, 0]]
+    },
+    // 16. Cá cờ mũi kiếm: mũi kiếm dài nhọn, mình thuôn khỏe, đuôi trăng khuyết lớn
+    'ca-co': {
+      kind: 'fish', fill: 'fishShadow',
+      outline: symmetricOutline(0.50, [[0.30, 0.018], [0.20, 0.072], [0.06, 0.102], [-0.04, 0.195], [-0.10, 0.088], [-0.32, 0.028], [-0.50, 0.215]], -0.40),
+      profile: [[0, 0.082], [0.25, 0.062], [0.5, 0]]
+    },
+    // 17. Cá ngựa: dáng gọn đầu mõm ống, bụng cong tròn, đuôi cuộn thuôn
+    'ca-ngua': {
+      kind: 'fish', fill: 'fishShadow',
+      outline: symmetricOutline(0.48, [[0.34, 0.032], [0.24, 0.11], [0.06, 0.145], [-0.12, 0.105], [-0.30, 0.052], [-0.46, 0.035]], -0.48),
+      profile: [[0, 0.088], [0.25, 0.070], [0.5, 0]]
+    },
+    // 18. Cá bướm sọc: thân đĩa tròn dẹt cao nổi bật
+    'ca-buom': {
+      kind: 'fish', fill: 'fishShadow',
+      outline: symmetricOutline(0.48, [[0.36, 0.095], [0.18, 0.285], [-0.04, 0.315], [-0.24, 0.215], [-0.36, 0.048], [-0.48, 0.155]], -0.45),
+      profile: [[0, 0.052], [0.28, 0.036], [0.5, 0]]
+    },
+    // 19. Mực ống: mũi nhọn cánh tam giác sau + chùm xúc tu dài
+    'muc-ong': {
+      kind: 'fish', fill: 'fishShadow',
+      outline: symmetricOutline(0.50, [[0.34, 0.185], [0.18, 0.098], [-0.08, 0.105], [-0.22, 0.082], [-0.36, 0.135], [-0.50, 0.085]], -0.46),
+      profile: [[0, 0.086], [0.26, 0.068], [0.5, 0]]
+    },
+    // 20. Bạch tuộc: đầu tròn phồng + chùm 8 xúc tu xòe rộng
+    'bach-tuoc': {
+      kind: 'fish', fill: 'fishShadow',
+      outline: symmetricOutline(0.46, [[0.34, 0.18], [0.16, 0.21], [0.02, 0.13], [-0.18, 0.26], [-0.36, 0.24], [-0.48, 0.14]], -0.44),
+      profile: [[0, 0.155], [0.26, 0.115], [0.5, 0]]
+    },
+    // 21. Cá đèn lồng: thân cầu đầu lớn, đuôi ngắn, cần đèn ló trước trán
+    'ca-den-long': {
+      kind: 'fish', fill: 'fishShadow',
+      outline: symmetricOutline(0.50, [[0.36, 0.08], [0.24, 0.235], [0.04, 0.275], [-0.16, 0.215], [-0.32, 0.085], [-0.48, 0.165]], -0.44),
+      profile: [[0, 0.195], [0.25, 0.155], [0.5, 0]]
     }
   };
 })();

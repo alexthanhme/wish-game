@@ -498,10 +498,10 @@ void main(){
   // averaged the chop) the mask relaxes to an even fraction
   float farMask = 0.22 + 0.95*smoothstep(-0.30, 0.55, hN + hd*2.0);          // far away the swell itself breaks the path: crests glint, troughs do not
   float gmask = mix(mix(farMask, smoothstep(-0.03, 0.10, mid)*1.3, midK), smoothstep(-0.03, 0.09, fine)*1.3, nearK);
-  vec3 spec = uMoonColor.rgb*(glit(N, V, uMoonDir.xyz, shin)*(0.035 + 0.9*F0)*0.21*gmask);
-  spec += uSunColor.rgb*(glit(N, V, uSunDir.xyz, shin)*(0.035 + 0.9*F0)*0.12*gmask);
+  vec3 spec = uMoonColor.rgb*(glit(N, V, uMoonDir.xyz, shin)*(0.042 + 0.95*F0)*0.27*gmask);
+  spec += uSunColor.rgb*(glit(N, V, uSunDir.xyz, shin)*(0.035 + 0.9*F0)*0.14*gmask);
   // the long broken path under the low moon / sun: a vertically smeared lobe, cut into glints by the chop
-  spec += (uMoonColor.rgb*(column(R0, uMoonDir.xyz, 55.0, 0.24)*0.085) + uSunColor.rgb*(column(R0, uSunDir.xyz, 42.0, 0.20)*0.360))*((0.12 + 0.88*gmask)*(0.25 + 0.75*F0));
+  spec += (uMoonColor.rgb*(column(R0, uMoonDir.xyz, 46.0, 0.27)*0.135) + uSunColor.rgb*(column(R0, uSunDir.xyz, 40.0, 0.22)*(0.38 + 0.14*D*(1.0 - uNoon)*(1.0 - uSunset))))*((0.14 + 0.86*gmask)*(0.25 + 0.75*F0));
   // a faint broad lobe: facets turned to the light lift a little, so the chop reads by value up close
   spec += uMoonColor.rgb*(pow(max(dot(N, normalize(uMoonDir.xyz + V)), 0.0), 22.0)*0.012) + uSunColor.rgb*(pow(max(dot(N, normalize(uSunDir.xyz + V)), 0.0), 14.0)*0.014);
   spec += vec3(0.62, 0.74, 1.0)*(uFlash*(glit(N, V, Lf, min(shin, 90.0))*0.05 + F0*0.30*smoothstep(-0.6, 0.9, hN)))*flashK;
@@ -570,6 +570,20 @@ void main(){
   foamCol = mix(foamCol, vec3(0.95, 0.99, 1.05)*dot(foamCol, vec3(0.3, 0.5, 0.2)), 0.80*(1.0 - D));
   foamCol = max(foamCol, mix(vec3(0.068, 0.079, 0.094), vec3(0.98, 0.90, 0.76), D)*shoreFar);   // the distant surf line: never darker than mid-grey by night, cream by day
   col = mix(col, foamCol*mix(1.0, hullAO, 0.25), foam);
+
+  // ---- sinh vật phù du phát sáng xanh ban đêm thật (không bật khi bão ban ngày): bám theo vệt chèo (uWake), mớn nước & đỉnh sóng
+  float trueNight = smoothstep(0.02, -0.04, uSunDir.y);
+  float bioNight = trueNight*(1.0 - D)*(1.0 - 0.45*storm);
+  if (bioNight > 0.01) {
+    float shimmer = 0.62 + 0.38*sin(vP.x*2.4 + vP.z*2.1 - tt*3.1 + la.b*5.0);
+    float hullRing = exp(-hx*hx*0.42)*(0.30 + 0.70*sat(uBoatVel.z*0.35))*(0.45 + 0.85*la.b);
+    float wakeBio = (wk.r*1.85 + wk.g*1.35)*(0.55 + 0.65*bub) + hullRing*1.05;
+    float nearMotes = exp(-dot(bo, bo)/22.0)*smoothstep(0.54, 0.90, bub)*shimmer*0.42;
+    float crestBio = sat(cCap - 0.15)*smoothstep(0.50, 0.88, bub)*(1.0 - smoothstep(24.0, 95.0, dist))*0.42;
+    float bio = (wakeBio*shimmer + nearMotes + crestBio)*bioNight;
+    vec3 bioCol = mix(vec3(0.02, 0.62, 1.00), vec3(0.32, 0.98, 1.00), sat(bio*1.25));
+    col += bioCol*(bio*1.05);
+  }
 
   // ---- haze: the general fog, plus sea-level spray that swallows the water faster than the air above it
   // (the same band sits in the first degree of sky, so sea and sky melt together); the far rim is forced fully into it

@@ -7,6 +7,16 @@
 (function () {
   var DEFAULT_RARE_RULE = { chance: 0.05, guaranteeAt: Infinity };
   var UNCOMMON_SHARE = 20 / (75 + 20);
+  var MUTANT_CHANCE = 0.04;
+  var MUTANT_DAY = ['albino', 'giant', 'iridescent'];
+  var MUTANT_NIGHT = ['albino', 'giant', 'iridescent', 'glow'];
+
+  function normalizeMutant(id) {
+    if (!id) return null;
+    var s = String(id).toLowerCase();
+    if (s === 'rainbow') return 'iridescent';
+    return MUTANT_NIGHT.indexOf(s) >= 0 ? s : null;
+  }
 
   function pick(pool, rand) {
     return pool.length === 1 ? pool[0] : pool[Math.floor(rand() * pool.length)];
@@ -17,10 +27,21 @@
     var weather = input.weather;
     var rule = input.rareRule || DEFAULT_RARE_RULE;
     var pools = { common: [], uncommon: [], rare: [], golden: [] };
+    var tw = typeof window !== 'undefined' ? window.TW : null;
+    var qFish = tw && tw.q ? tw.q.get('fish') : null;
+    var qMutant = normalizeMutant(input.mutant || (tw && tw.q ? tw.q.get('mutant') : null));
+    var hasTime = input.hour !== undefined || !!(tw && tw.state && typeof tw.state.hour === 'number');
+    var hr = input.hour !== undefined ? input.hour : (tw && tw.state ? tw.state.hour : 12);
+    var isNight = hasTime
+      ? (input.hour === undefined && tw && tw.state && typeof tw.state.night === 'boolean' ? tw.state.night : (hr >= 19 || hr < 5))
+      : false;
 
     // Cá vàng được xử lý ở điểm may mắn, ngoài bảng cá cắn câu thông thường.
     for (var fish of input.fishTable) {
+      if (hasTime && fish.nightOnly && !isNight && qFish !== fish.id) continue;
       pools[fish.rarity].push(fish);
+      // Ban đêm ưu tiên tăng nhẹ tỷ lệ gặp loài biển đêm để thưởng công ở lại
+      if (hasTime && isNight && fish.nightOnly && !qFish) pools[fish.rarity].push(fish);
     }
 
     var hasOrdinaryFish = pools.common.length || pools.uncommon.length;
@@ -44,13 +65,27 @@
     var weight = caughtFish.weightKg;
     var pattern = caughtFish.patterns[Math.floor(rand() * caughtFish.patterns.length)];
     var weightKg = weight[0] + (weight[1] - weight[0]) * rand();
-    return {
+
+    // Đột biến hiếm (4% mỗi lần câu, hoặc ép qua ?mutant=<id>): trả về mutant & mult: 3
+    var mutant = qMutant || null;
+    if (!mutant && rand() < MUTANT_CHANCE) {
+      var mList = (isNight || !hasTime) ? MUTANT_NIGHT : MUTANT_DAY;
+      mutant = pick(mList, rand);
+    }
+    if (mutant === 'giant') {
+      weightKg = weight[0] + (weight[1] - weight[0]) * (0.94 + 0.06 * rand());
+    }
+
+    var res = {
       fish: weather ? Object.assign({}, caughtFish, { strength: caughtFish.strength * weather.reelFactor }) : caughtFish,
       pattern: pattern,
       weightKg: weightKg,
       lengthCm: caughtFish.lengthAtKg ? caughtFish.lengthAtKg(weightKg) : undefined,
-      dryStreak: caughtFish.rarity === 'golden' ? input.dryStreak : (isRare ? 0 : input.dryStreak + 1)
+      dryStreak: caughtFish.rarity === 'golden' ? input.dryStreak : (isRare ? 0 : input.dryStreak + 1),
+      mult: mutant ? 3 : 1
     };
+    if (mutant) res.mutant = mutant;
+    return res;
   }
 
   // Bốc một lần cho mỗi ngày và một lần cho mỗi cơ hội hiện quầng.

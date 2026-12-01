@@ -56,7 +56,7 @@
     var t0 = Math.max(t, ctx.currentTime);
     var o = ctx.createOscillator();
     var g = ctx.createGain();
-    var a = Math.max(0.004, atk || 0.008);
+    var a = Math.max(0.008, atk || 0.008);
     o.type = type || 'sine';
     o.frequency.setValueAtTime(Math.max(24, f0), t0);
     if (f1 && f1 !== f0) {
@@ -99,7 +99,7 @@
     safeLP.frequency.setValueAtTime(2800, t0);
     safeLP.Q.setValueAtTime(0.5, t0);
     var g = ctx.createGain();
-    var a = Math.max(0.004, atk || Math.min(0.018, dur * 0.22));
+    var a = Math.max(0.008, atk || Math.min(0.018, dur * 0.22));
     g.gain.setValueAtTime(0.0001, t0);
     g.gain.linearRampToValueAtTime(vol, t0 + a);
     g.gain.exponentialRampToValueAtTime(0.0005, t0 + dur);
@@ -198,6 +198,7 @@
 
     // 3. Cá cắn câu: phao bị giật chìm sâu "tõm" + cần tre nảy mạnh (cá hiếm có âm trầm sâu hơn)
     bite: function (ctx, t, out, rarity) {
+      window.TW?.audio?.event('bite');
       var heavy = rarity === 'rare' || rarity === 'golden';
       tone(ctx, t, out, 'sine', heavy ? 220 : 265, heavy ? 58 : 76, heavy ? 0.22 : 0.17, 0.42, 0.005);
       tone(ctx, t + 0.035, out, 'sine', 165, 385, 0.075, 0.15, 0.006);

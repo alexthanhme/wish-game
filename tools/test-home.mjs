@@ -193,7 +193,7 @@ assert.equal(h.hour,18.9);
 assert.equal(game.state.state,'sail');
 game.state.photo = false;
 game.actionDown(); game.actionUp();
-assert.equal(h.hour,19);
+assert.equal(h.hour,19.15);
 game.update(.71); game.update(5);
 assert.equal(game.state.state,'fight');
 const fight = game.state.fight;
@@ -210,13 +210,17 @@ game.update(4);
 assert.equal(h.hour,showHour);
 assert.equal(h.atHome,false);
 game.actionDown(); game.update(.016);
-assert.equal(h.atHome,true);
+assert.equal(h.atHome,false);
+h.hour=23.75;game.spendSeaTime(1.25);
+assert.equal(h.day,2);assert.equal(h.hour,1);
+home.enter();currentUI=hud;press('Nhịn');press('Sang ngày');
+assert.equal(h.day,2);assert.equal(h.hour,5.5);
 game.restart();game.depart();
-Object.assign(game.prog().family,{hour:12,seaHours:7.99,love:60});
+Object.assign(game.prog().family,{hour:12,seaHours:35.99,stamina:.01/36,forecastDay:1,badDay:false,love:60});
 game.update(2);
 assert.equal(game.prog().family.atHome,true);
-assert.equal(game.prog().family.love,57);
-assert.equal(game.prog().family.seaHours,8);
+assert.equal(game.prog().family.love,59);
+assert.equal(game.prog().family.seaHours,36);
 assert.ok(hud.all().some(el=>el.textContent==='Ra biển' && el.disabled));
 assert.ok(hud.all().some(el=>el.textContent?.startsWith('Sổ kết cục')));
 console.log('Đạt: mở Nâng cấp, thả câu, bấm đúng nhịp, ghi cá vào giỏ và dừng giờ khi ngắm cá.');
@@ -288,4 +292,41 @@ for(const attentive of [true,false]){
   assert.equal(line2.textContent, 'Cướp vặt áp mạn! Cuỗm mất 1 con cá.');
   ctx.document.createElement = origCreate;
   console.log('Đạt: biến cố cướp vặt ngoài biển (lấy xu hoặc 1 con cá, VI/EN).');
+}
+
+
+{
+  const old=game.prog();
+  const legacy={...old,family:{...old.family,seaHours:2,hour:15,basket:['ca-nuc']}};
+  delete legacy.family.stamina;
+  storage.setItem('wish.progress',JSON.stringify(legacy));
+  const loaded=ctx.CV.logic.save.load(storage).family;
+  assert.equal(loaded.stamina,.75);assert.equal(loaded.hour,15);assert.deepEqual([...loaded.basket],['ca-nuc']);
+  for(const badDay of [true,false]){
+    game.restart();game.depart();
+    const f=game.prog().family, capacity=badDay?30.6:36;
+    Object.assign(f,{badDay,forecastDay:1});
+    game.spendSeaTime(capacity-.1);
+    assert.equal(f.day,2);assert.equal(f.atHome,false);assert.ok(f.stamina>0);
+    game.spendSeaTime(.11);assert.equal(f.atHome,true);assert.equal(f.stamina,0);
+  }
+  game.restart();game.depart();
+  const f=game.prog().family;
+  f.news={day:1,open:'meo'};game.actionDown();assert.equal(game.state.state,'sail');
+  f.news=null;
+  f.basket=['ca-nuc::giant:3'];home.enter();press('Bán ');assert.equal(game.prog().coins,18);
+  press('Ra biển');
+  const r=ctx.TW.tornado;
+  Object.assign(r,{phase:'warn',t:4.99,dur:5,dist01:.65,angle:0,weak:false});
+  vm.runInContext('Math.random=()=>.6',ctx);
+  game.update(.02);assert.equal(r.phase,'chase');assert.ok(r.dur>=10 && r.dur<=24);
+  f.basket=['ca-nuc'];f.news=null;
+  for(let i=0;i<3000 && r.phase==='chase';i++)game.update(.016);
+  assert.equal(r.phase,'lose');assert.equal(f.basket.length,0);assert.ok(f.stamina<.5);
+  Object.assign(r,{phase:'chase',t:11.98,dur:12,dist01:.8,angle:0,weak:false,gust:true});
+  game.update(.03);assert.equal(r.phase,'win');assert.equal(game.prog().escapedTornado,true);
+  Object.assign(r,{phase:'chase',t:11.98,dur:12,dist01:0,angle:0,weak:true,gust:true});
+  vm.runInContext('Math.random=()=>.04',ctx);game.update(.03);
+  assert.equal(f.ending,'lat-thuyen');assert.ok(game.prog().endings.includes('lat-thuyen'));
+  console.log('Đạt: sức 36/30,6 giờ, bản lưu cũ, khóa Thả câu, giá x3 và ba kết quả vòi rồng.');
 }

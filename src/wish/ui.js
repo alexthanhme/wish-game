@@ -133,6 +133,9 @@
     const ui = document.getElementById('tw-ui');
     ui.style.color = PAL.text;
     el.ui = ui;
+    el.race=mk(ui,'w-race');
+    el.raceLabel=mk(el.race,'w-race-label'); el.arrow=mk(el.race,'w-arrow','↑');
+    el.distance=mk(el.race,'w-distance');el.distanceBar=mk(el.distance,'w-distance-bar');
     el.mood = mk(ui, 'w-mood');
     el.hint = mk(ui, 'w-hint');
     el.sub = mk(ui, 'w-sub');
@@ -171,7 +174,11 @@
     lang.onclick = ev => { ev.stopPropagation(); CV.i18n.set(CV.i18n.lang() === 'vi' ? 'en' : 'vi'); };
     const actions = mk(ui, 'w-top-actions');
     const menu = el.menu = button(ui, 'w-menu', '⋯', () => toggleMenu(actions.hidden));
+    const veil=button(ui,'w-sheet-veil','',()=>toggleMenu(false));
+    veil.tabIndex=-1;veil.setAttribute('aria-hidden','true');
     function toggleMenu(open) {
+      TW.game.state.menu=open;veil.hidden=!open;
+      ui.classList.toggle('w-options-open',open);
       actions.hidden = !open;
       menu.setAttribute('aria-expanded', String(open));
     }
@@ -179,9 +186,7 @@
     toggleMenu(false);
     menu.setAttribute('aria-controls', 'tw-top-actions');
     actions.appendChild(document.getElementById('tw-audio-ctl') || document.createElement('div'));
-    window.addEventListener('pointerdown', ev => {
-      if (!actions.hidden && !actions.contains(ev.target) && !menu.contains(ev.target)) toggleMenu(false);
-    }, true);
+
     window.addEventListener('keydown', ev => {
       if (ev.key === 'Escape' && !actions.hidden) { toggleMenu(false); menu.focus(); }
     });
@@ -195,7 +200,9 @@
     el.photo = button(actions, 'w-photo', '', () => {toggleMenu(false); setPhoto(true);});
     el.restore = button(ui, 'w-restore', '', () => setPhoto(false));
     const reset=button(actions, 'w-reset', '', () => { if (window.confirm(t('Bấm lần nữa: xóa tiền, ngày và nhà, làm lại từ ngày 1'))) {TW.game.restart();location.reload();} });
+    const done=button(actions,'w-menu-done','',()=>{toggleMenu(false);menu.focus?.();});
     function photoLabels() {
+      done.textContent=t('Đóng');
       menu.setAttribute('aria-label', CV.i18n.lang()==='vi'?'Tùy chọn':'Options');
       reset.textContent=t('Chơi lại từ đầu');
       el.photo.textContent=CV.i18n.lang()==='vi'?'Chụp ảnh':'Photo mode';
@@ -231,7 +238,7 @@
         if (ev.code === 'Escape') { ev.preventDefault(); setPhoto(false); }
         return;
       }
-      if (!G || g.prog?.()?.family?.atHome || G.state === 'wish' || G.state === 'show') return;
+      if (!G || g.blocked() || g.prog?.()?.family?.atHome || G.state === 'wish' || G.state === 'show') return;
       if (ev.code === 'Escape' && G.panel) { ev.preventDefault(); g.panel(false); }
       else if (ev.code === 'KeyU' && G.state === 'sail') { ev.preventDefault(); g.panel(G.panel === 'shop' ? false : 'shop'); }
       else if (ev.code === 'KeyJ' && G.state === 'sail') { ev.preventDefault(); g.panel(G.panel === true ? false : true); }
@@ -240,12 +247,17 @@
     showFps = TW.q.get('fps') === '1';
     if (showFps) el.fps = mk(ui, 'w-fps');
     TW.on('mood', (m) => { el.moodWish = false; el.mood.textContent = t('Thời tiết: ') + t(m.name); el.mood.classList.add('w-show'); moodT = 5.5; });
+    TW.on('sea-warning',()=>{el.mood.textContent=CV.i18n.lang()==='vi'?'Sóng tạt qua mạn, cuốn mất một con cá.':'A wave swept a fish overboard.';el.mood.classList.add('w-show');moodT=4;});
     TW.on('panel', (on) => { if (on) renderPanel(); el.panel.classList.toggle('w-show', !!on); });
     TW.on('wish', (d) => { el.moodWish = true; el.mood.textContent = t('Điều ước thành sự thật. Biển dữ thêm một bậc.'); el.mood.classList.add('w-show'); moodT = 7; });
     if (TW.weather && TW.weather.mood) { el.mood.textContent = t('Thời tiết: ') + t(TW.weather.mood.name); el.mood.classList.add('w-show'); moodT = 5.5; }
   }
 
   // ---- sổ cá
+  function variant(id){
+    const labels={albino:['Bạch tạng ánh ngọc','Pearl albino'],giant:['Khổng lồ','Giant'],iridescent:['Ánh kim bảy màu','Iridescent'],glow:['Dạ quang','Luminous']};
+    return labels[id]?.[CV.i18n.lang()==='en'?1:0] || String(id).replace(/-/g,' ');
+  }
   function renderPanel() {
     const g = TW.game, P = g.prog(), pack = g.pack(), j = (P.journal[P.packId] || {}), p = el.panel;
     p.textContent = '';
@@ -273,6 +285,7 @@
       });
       return;
     }
+    if(P.escapedTornado)mk(p,'w-pstat',CV.i18n.lang()==='vi'?'✦ Thoát vòi rồng':'✦ Waterspout survivor');
     const got = pack.fish.filter((f) => j[f.id]).length;
     mk(p, 'w-pstat', P.coins + t(' xu · ') + got + '/' + pack.fish.length + t(' loài · ') + P.wishes + t(' điều ước đã nhận'));
     const list = mk(p, 'w-plist');
@@ -281,6 +294,7 @@
       const a = mk(r, 'w-rmain');
       mk(a, 'w-rname', e ? t(f.name) : '???');
       mk(a, 'w-rsub', e ? t(RARE[f.rarity]) + t(' · đã câu ') + e.count + t(' · nặng nhất ') + kg(e.bestKg) : f.rarity === 'golden' ? t('Chỉ gặp trong quầng sáng vàng') : t(RARE[f.rarity]) + t(' · chưa câu được'));
+      for(const [id,n] of Object.entries(e?.variants||{}))mk(a,'w-rsub',variant(id)+' ×'+n);
       mk(r, 'w-rprice', e ? (f.rarity === 'golden' ? t('xem ›') : f.sellPrice + t(' xu ›')) : '');
     });
     mk(p, 'w-pnote', t('Cá nằm trong giỏ. Về nhà để bán hoặc nấu bữa tối. Chạm vào một loài để ngắm lại con nặng nhất.'));
@@ -297,6 +311,18 @@
     const G = TW.game.state, T = CV.logic.reel.TUNE, halo = TW.game.halo;
     TW.home.update();
     TW.seaNews.update(dt);
+    const race=TW.tornado, racing=race.phase!=='off', question=!!TW.game.prog().family.news?.open;
+    el.ui.classList.toggle('w-question',question);
+    el.ui.classList.toggle('w-racing',racing);
+    el.race.hidden=!racing;
+    if(racing){
+      const en=CV.i18n.lang()==='en';
+      const labels={warn:en?'Waterspout approaching':'Vòi rồng đang tới',chase:en?'Hold the paddle in the arrow direction':'Giữ cần chèo theo mũi tên',win:en?'Waterspout escaped!':'Thoát vòi rồng!',lose:en?'Catch lost · half stamina left':'Mất giỏ cá · sức còn một nửa'};
+      el.raceLabel.textContent=labels[race.phase];
+      el.arrow.hidden=el.distance.hidden=race.phase!=='chase';
+      el.arrow.style.transform='rotate('+race.arrow+'deg)';
+      el.distanceBar.style.transform='scaleX('+race.dist01+')';
+    }
     const sail = G.state === 'sail';
     const lesson = controlHint(G, sail);
     const mins = Math.floor(S.hour * 60);
@@ -315,7 +341,7 @@
     const fighting = G.state === 'fight' && G.fight;
     const co = fighting && G.coach && !(G.fight.graceMs > 0) ? 0.25 + 0.75 * G.coachK : 1;
     if (co !== lastCoach) { lastCoach = co; el.hint.style.opacity = co; }
-    const sub = sail && !G.panel ? [S.hour >= 17 && t('Sắp tối · Về nhà'), TW.home.reminder()].filter(Boolean).join(' · ') : '';
+    const sub = sail && !G.panel ? TW.home.reminder() : '';
     if (el.sub.textContent !== sub) el.sub.textContent = sub;
     const P = TW.game.prog(), atHome = !!(P && P.family && P.family.atHome), modal = atHome || !!G.panel || G.state === 'wish';
     el.menu.hidden = modal || G.state === 'show';
@@ -324,7 +350,7 @@
     el.count.hidden = modal;
     if (el.lang) el.lang.hidden = modal;
     if (atHome) { el.stick.hidden = true; el.action.hidden = true; el.book.classList.remove('w-show'); el.shop.hidden = true; el.dial.hidden = true; return; }
-    const strength=Math.ceil(100*(1-P.family.seaHours/8));
+    const strength=Math.ceil(100*TW.game.strength());
     const count = (CV.i18n.lang()==='en'?'Stamina ':'Sức ')+strength+'% · '+P.coins + t(' xu · ') + t('Giỏ cá') + ' ' + P.family.basket.length;
     if (count !== lastCount) { lastCount = count; el.count.textContent = count; el.count.style.setProperty('--strength',strength+'%'); }
     el.book.classList.toggle('w-show', sail && !G.panel);
@@ -351,7 +377,7 @@
       if (s) {
         const f = s.fish;
         el.card.className = 'w-card w-show w-r-' + f.rarity;
-        el.cTag.textContent = t(RARE[f.rarity]) || '';
+        el.cTag.textContent = [t(RARE[f.rarity]),s.mutant && variant(s.mutant)].filter(Boolean).join(' · ');
         el.cName.textContent = t(f.name);
         el.cSci.textContent = f.scientificName || '';
         const length = TW.game.catchLength(f, s.weightKg, s.lengthCm);

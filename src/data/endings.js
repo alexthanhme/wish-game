@@ -91,5 +91,10 @@ TW.data.endings = {
     "text": {"vi":"“Đổi gì nữa?” Cá vàng lặn mất. Nhã vòng tay ôm ông từ phía sau.","en":"“Trade for what?” The goldfish dives away. Nhã wraps her arms around him from behind."},
     "img": "",
     "win": true
+  },
+  "lat-thuyen": {
+    "title":{"vi":"Lật thuyền","en":"Lost at Sea"},
+    "text":{"vi":"Sau cơn lốc, chiếc thúng trống dạt vào bến. Nhã đứng đợi đến lúc đèn bão tắt.","en":"After the storm, an empty coracle washes ashore. Nhã waits until the lantern goes dark."},
+    "win":false
   }
 };

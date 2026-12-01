@@ -74,7 +74,7 @@
     if (c.coin && p.coins + c.coin < 0) return;
     p.coins += c.coin || 0;
     if (c.fish < 0) h.basket.splice(0, Math.min(h.basket.length, -c.fish));
-    if (c.hours) h.hour = Math.min(19, h.hour + c.hours);
+    if (c.hours) game().spendSeaTime(c.hours);
     if (c.flag) (h.flags ||= {})[c.flag] = true;
     s.open = null; shown = null;
     const reply = say(c.reply) || (c.love ? (c.love > 0 ? t('Nhã vui hẳn lên.') : t('Ngoài bờ, Nhã chau mày.')) : '');
@@ -86,7 +86,7 @@
   function update(dt) {
     const g = game().state, h = family();
     const atSea = !h.atHome && !h.ending;
-    const busy = !atSea || g.panel || ['fight', 'show', 'wish'].includes(g.state);
+    const busy = !atSea || g.menu || ['warn','chase'].includes(TW.tornado?.phase) || g.panel || ['fight', 'show', 'wish'].includes(g.state);
     badge.hidden = !atSea || !!g.panel || g.state === 'wish';
     if (!badge.hidden) {
       const m = TW.home.mood(), cap = TW.home.cap();

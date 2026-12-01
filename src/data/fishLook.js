@@ -1021,27 +1021,197 @@
         specular: '#ffffff',
         gloss: 0.96
       }
+    },
+
+    // =========================================================================
+    // 8 LOÀI MỚI — dáng riêng nhận ra ngay (5 ban ngày + 3 ban đêm)
+    // =========================================================================
+    'ca-noc': {
+      id: 'ca-noc',
+      body: {
+        form: 'puffer', aspect: 1.55, thickness: 0.96, headRatio: 0.34, snoutSharpness: 0.32, peduncleHeight: 0.11,
+        profileCurve: [
+          [0.00, 0.00, 0.00, 0.00], [0.12, 0.62, 0.58, 0.66], [0.30, 0.96, 0.98, 0.98],
+          [0.52, 1.00, 1.04, 1.00], [0.74, 0.72, 0.72, 0.74], [0.90, 0.28, 0.26, 0.30], [1.00, 0.16, 0.15, 0.16]
+        ]
+      },
+      gradient: { dorsal: '#5b4c1c', upperFlank: '#b99d3b', lateral: '#e8d06c', lowerFlank: '#f8ecc2', belly: '#fffaf0', stops: [0.0, 0.26, 0.50, 0.74, 1.0] },
+      iridescence: { strength: 0.45, fresnelPower: 2.3, wetness: 0.92, roughness: 0.24, tintPrimary: '#ffe38c', tintSecondary: '#9fe2c8' },
+      scales: { size: 0.062, relief: 0.18, rimTint: '#fff2cc' },
+      markings: {
+        spots: { color: '#2e2412', zone: 'dorsal-base', count: 14, size: 0.036, alpha: 0.82 },
+        patches: [
+          { color: '#2b2210', x: 0.42, y: 0.80, rx: 0.16, ry: 0.16, softness: 0.42, alpha: 0.72 },
+          { color: '#382a12', x: 0.70, y: 0.76, rx: 0.12, ry: 0.14, softness: 0.45, alpha: 0.65 }
+        ],
+        cheekGlow: { color: '#ffdf88', x: 0.24, y: 0.50, rx: 0.07, ry: 0.08, metallic: 0.4 },
+        bars: null, gillSpot: null
+      },
+      fins: { baseColor: '#e6c660', tipColor: '#fff0b8', rimColor: '#8f6b22', rayColor: '#fff5d0', pectoralColor: '#f5dc82', opacityBase: 0.76, opacityTip: 0.32, lengthScale: 0.78, finlets: 0 },
+      tail: { shape: 'emarginate', lengthRatio: 0.20, spread: 0.46, notchDepth: 0.06, flowWave: 0.35 },
+      eye: { pos: [0.16, 0.64], sizeRatio: 0.088, irisInner: '#ffde59', irisOuter: '#42b8a6', pupil: '#06080a', specular: '#ffffff', gloss: 0.98 }
+    },
+
+    'ca-duoi': {
+      id: 'ca-duoi',
+      body: {
+        form: 'ray', aspect: 1.85, thickness: 1.55, headRatio: 0.24, snoutSharpness: 0.48, peduncleHeight: 0.06,
+        profileCurve: [
+          [0.00, 0.00, 0.00, 0.00], [0.15, 0.32, 0.18, 0.56], [0.42, 0.46, 0.22, 1.00],
+          [0.68, 0.38, 0.18, 0.84], [0.88, 0.18, 0.10, 0.28], [1.00, 0.10, 0.08, 0.10]
+        ]
+      },
+      gradient: { dorsal: '#6c5a2c', upperFlank: '#a48d48', lateral: '#c7b068', lowerFlank: '#e4dec4', belly: '#f7f4ea', stops: [0.0, 0.28, 0.54, 0.76, 1.0] },
+      iridescence: { strength: 0.68, fresnelPower: 2.0, wetness: 0.95, roughness: 0.16, tintPrimary: '#38e8ff', tintSecondary: '#ffe082' },
+      scales: { size: 0.075, relief: 0.10, rimTint: '#8bf4ff' },
+      markings: {
+        spots: { color: '#24e2ff', zone: 'flank-sparkle', count: 44, size: 0.032, alpha: 0.96 },
+        patches: [
+          { color: '#18c2e8', x: 0.38, y: 0.72, rx: 0.055, ry: 0.065, softness: 0.35, alpha: 0.85 },
+          { color: '#18c2e8', x: 0.58, y: 0.68, rx: 0.055, ry: 0.065, softness: 0.35, alpha: 0.85 }
+        ],
+        bars: null, gillSpot: null
+      },
+      fins: { baseColor: '#7a6936', tipColor: '#25d4ee', rimColor: '#1a6e82', rayColor: '#9cf7ff', pectoralColor: '#9c8646', opacityBase: 0.88, opacityTip: 0.52, lengthScale: 0.95, finlets: 0 },
+      tail: { shape: 'emarginate', lengthRatio: 0.14, spread: 0.22, notchDepth: 0.0, flowWave: 0.45 },
+      eye: { pos: [0.21, 0.62], sizeRatio: 0.036, irisInner: '#ffe074', irisOuter: '#2d7a78', pupil: '#05080a', specular: '#ffffff', gloss: 0.96 }
+    },
+
+    'ca-co': {
+      id: 'ca-co',
+      body: {
+        form: 'sailfish', aspect: 4.35, thickness: 0.48, headRatio: 0.24, snoutSharpness: 0.95, peduncleHeight: 0.075,
+        profileCurve: [
+          [0.00, 0.00, 0.00, 0.00], [0.12, 0.42, 0.34, 0.40], [0.28, 0.94, 0.78, 0.88],
+          [0.48, 1.00, 0.88, 1.00], [0.70, 0.74, 0.66, 0.72], [0.88, 0.34, 0.32, 0.34], [1.00, 0.18, 0.18, 0.18]
+        ]
+      },
+      gradient: { dorsal: '#0a1f66', upperFlank: '#1854b8', lateral: '#5ea4e8', lowerFlank: '#c6e2f8', belly: '#f2f9ff', stops: [0.0, 0.26, 0.50, 0.74, 1.0] },
+      iridescence: { strength: 0.94, fresnelPower: 1.9, wetness: 0.97, roughness: 0.11, tintPrimary: '#30d4ff', tintSecondary: '#a078ff' },
+      scales: { size: 0.026, relief: 0.32, rimTint: '#8ce2ff' },
+      markings: {
+        bars: { type: 'vertical', color: '#8ae8ff', count: 14, width: 0.015, tilt: 0.08, xMin: 0.24, xMax: 0.82, yMin: 0.38, yMax: 0.84, alpha: 0.56 },
+        lateralStripe: { color: '#7ee4ff', y: 0.58, width: 0.024, alpha: 0.55, metallic: 0.9 },
+        spots: null, gillSpot: null
+      },
+      fins: { baseColor: '#123896', tipColor: '#2284e8', rimColor: '#061238', rayColor: '#8ad8ff', pectoralColor: '#1b4fb0', opacityBase: 0.92, opacityTip: 0.58, lengthScale: 1.45, finlets: 0 },
+      tail: { shape: 'lunate', lengthRatio: 0.30, spread: 0.72, notchDepth: 0.68, flowWave: 0.22 },
+      eye: { pos: [0.13, 0.58], sizeRatio: 0.048, irisInner: '#9ce6ff', irisOuter: '#144296', pupil: '#030610', specular: '#ffffff', gloss: 0.98 }
+    },
+
+    'ca-ngua': {
+      id: 'ca-ngua',
+      body: {
+        form: 'seahorse', aspect: 1.65, thickness: 0.62, headRatio: 0.26, snoutSharpness: 0.65, peduncleHeight: 0.10,
+        profileCurve: [
+          [0.00, 0.00, 0.00, 0.00], [0.15, 0.56, 0.44, 0.52], [0.35, 0.82, 0.86, 0.80],
+          [0.58, 0.76, 0.94, 0.82], [0.80, 0.46, 0.48, 0.48], [1.00, 0.18, 0.18, 0.18]
+        ]
+      },
+      gradient: { dorsal: '#b84214', upperFlank: '#e87a24', lateral: '#f7b238', lowerFlank: '#ffdb78', belly: '#fff2bf', stops: [0.0, 0.25, 0.52, 0.78, 1.0] },
+      iridescence: { strength: 0.62, fresnelPower: 2.2, wetness: 0.90, roughness: 0.22, tintPrimary: '#ffd25a', tintSecondary: '#ff7a45' },
+      scales: { size: 0.048, relief: 0.62, rimTint: '#ffe89c' },
+      markings: {
+        bars: { type: 'vertical', color: '#7a2508', count: 16, width: 0.016, tilt: 0.0, xMin: 0.18, xMax: 0.92, yMin: 0.10, yMax: 0.95, alpha: 0.52 },
+        spots: { color: '#fff3c4', zone: 'flank-sparkle', count: 28, size: 0.022, alpha: 0.68 },
+        gillSpot: null
+      },
+      fins: { baseColor: '#f7b63a', tipColor: '#ffe994', rimColor: '#9c3e10', rayColor: '#fff4c2', pectoralColor: '#ffca54', opacityBase: 0.78, opacityTip: 0.30, lengthScale: 0.85, finlets: 0 },
+      tail: { shape: 'emarginate', lengthRatio: 0.08, spread: 0.18, notchDepth: 0.0, flowWave: 0.42 },
+      eye: { pos: [0.18, 0.66], sizeRatio: 0.064, irisInner: '#ffcf48', irisOuter: '#8a2b0c', pupil: '#080402', specular: '#ffffff', gloss: 0.97 }
+    },
+
+    'ca-buom': {
+      id: 'ca-buom',
+      body: {
+        form: 'butterfly', aspect: 1.38, thickness: 0.26, headRatio: 0.24, snoutSharpness: 0.86, peduncleHeight: 0.10,
+        profileCurve: [
+          [0.00, 0.00, 0.00, 0.00], [0.10, 0.34, 0.28, 0.36], [0.26, 0.86, 0.78, 0.86],
+          [0.48, 1.08, 1.02, 1.00], [0.72, 0.94, 0.90, 0.84], [0.88, 0.46, 0.44, 0.42], [1.00, 0.18, 0.18, 0.18]
+        ]
+      },
+      gradient: { dorsal: '#f5b812', upperFlank: '#ffd930', lateral: '#fff4d4', lowerFlank: '#ffea94', belly: '#ffffff', stops: [0.0, 0.26, 0.52, 0.76, 1.0] },
+      iridescence: { strength: 0.72, fresnelPower: 2.0, wetness: 0.95, roughness: 0.14, tintPrimary: '#fff078', tintSecondary: '#8ceeff' },
+      scales: { size: 0.036, relief: 0.40, rimTint: '#fff8d4' },
+      markings: {
+        bars: { type: 'vertical', color: '#14161c', count: 5, width: 0.048, tilt: -0.22, xMin: 0.12, xMax: 0.86, yMin: 0.04, yMax: 0.96, alpha: 0.92 },
+        patches: [
+          { color: '#11141a', x: 0.74, y: 0.74, rx: 0.075, ry: 0.088, softness: 0.22, alpha: 0.95 },
+          { color: '#ffffff', x: 0.74, y: 0.74, rx: 0.095, ry: 0.108, softness: 0.30, alpha: 0.32 }
+        ],
+        spots: null, gillSpot: null
+      },
+      fins: { baseColor: '#ffc818', tipColor: '#ff960c', rimColor: '#161820', rayColor: '#fff6b8', pectoralColor: '#ffe878', opacityBase: 0.88, opacityTip: 0.42, lengthScale: 1.24, finlets: 0 },
+      tail: { shape: 'emarginate', lengthRatio: 0.21, spread: 0.52, notchDepth: 0.12, flowWave: 0.36 },
+      eye: { pos: [0.16, 0.58], sizeRatio: 0.068, irisInner: '#ffe040', irisOuter: '#1c1814', pupil: '#050506', specular: '#ffffff', gloss: 0.98 }
+    },
+
+    'muc-ong': {
+      id: 'muc-ong',
+      body: {
+        form: 'squid', aspect: 3.15, thickness: 0.66, headRatio: 0.68, snoutSharpness: 0.88, peduncleHeight: 0.16, translucency: 0.52,
+        profileCurve: [
+          [0.00, 0.00, 0.00, 0.00], [0.16, 0.46, 0.46, 0.46], [0.40, 0.84, 0.84, 0.84],
+          [0.64, 0.92, 0.92, 0.92], [0.78, 0.70, 0.70, 0.70], [1.00, 0.56, 0.56, 0.56]
+        ]
+      },
+      gradient: { dorsal: '#8e285c', upperFlank: '#cf528c', lateral: '#f29bc4', lowerFlank: '#fad2e6', belly: '#fff2f8', stops: [0.0, 0.26, 0.54, 0.78, 1.0] },
+      iridescence: { strength: 0.92, fresnelPower: 1.8, wetness: 0.98, roughness: 0.10, tintPrimary: '#ff8ce6', tintSecondary: '#70e8ff' },
+      scales: { size: 0.072, relief: 0.08, rimTint: '#ffd6f2' },
+      markings: {
+        spots: { color: '#9c2058', zone: 'flank-sparkle', count: 42, size: 0.022, alpha: 0.72 },
+        bars: null, gillSpot: null
+      },
+      fins: { baseColor: '#e06aa4', tipColor: '#ffa8d8', rimColor: '#7a1c4c', rayColor: '#ffd4ee', pectoralColor: '#f598c8', opacityBase: 0.80, opacityTip: 0.36, lengthScale: 1.0, finlets: 0 },
+      tail: { shape: 'emarginate', lengthRatio: 0.12, spread: 0.30, notchDepth: 0.0, flowWave: 0.52 },
+      eye: { pos: [0.64, 0.54], sizeRatio: 0.076, irisInner: '#7ce8ff', irisOuter: '#281842', pupil: '#040208', specular: '#ffffff', gloss: 0.99 }
+    },
+
+    'bach-tuoc': {
+      id: 'bach-tuoc',
+      body: {
+        form: 'octopus', aspect: 2.05, thickness: 0.84, headRatio: 0.44, snoutSharpness: 0.30, peduncleHeight: 0.20,
+        profileCurve: [
+          [0.00, 0.00, 0.00, 0.00], [0.14, 0.74, 0.66, 0.76], [0.32, 1.00, 0.92, 1.00],
+          [0.50, 0.72, 0.68, 0.74], [0.76, 0.48, 0.48, 0.48], [1.00, 0.24, 0.24, 0.24]
+        ]
+      },
+      gradient: { dorsal: '#6b182c', upperFlank: '#a82c3e', lateral: '#d45258', lowerFlank: '#ec8c82', belly: '#ffd2c4', stops: [0.0, 0.26, 0.54, 0.78, 1.0] },
+      iridescence: { strength: 0.68, fresnelPower: 2.1, wetness: 0.96, roughness: 0.15, tintPrimary: '#ff8a66', tintSecondary: '#c468ff' },
+      scales: { size: 0.068, relief: 0.12, rimTint: '#ffbca8' },
+      markings: {
+        spots: { color: '#ffbfa0', zone: 'flank-sparkle', count: 36, size: 0.030, alpha: 0.76 },
+        patches: [
+          { color: '#450d1c', x: 0.24, y: 0.70, rx: 0.14, ry: 0.14, softness: 0.48, alpha: 0.66 }
+        ],
+        bars: null, gillSpot: null
+      },
+      fins: { baseColor: '#c43e4c', tipColor: '#ff9c88', rimColor: '#5c1220', rayColor: '#ffd8cc', pectoralColor: '#e0686c', opacityBase: 0.92, opacityTip: 0.68, lengthScale: 1.0, finlets: 0 },
+      tail: { shape: 'emarginate', lengthRatio: 0.10, spread: 0.20, notchDepth: 0.0, flowWave: 0.55 },
+      eye: { pos: [0.40, 0.62], sizeRatio: 0.072, irisInner: '#ffbe38', irisOuter: '#6e1c14', pupil: '#080404', specular: '#ffffff', gloss: 0.98 }
+    },
+
+    'ca-den-long': {
+      id: 'ca-den-long',
+      body: {
+        form: 'angler', aspect: 1.58, thickness: 0.92, headRatio: 0.44, snoutSharpness: 0.26, peduncleHeight: 0.14,
+        profileCurve: [
+          [0.00, 0.00, 0.00, 0.00], [0.12, 0.70, 0.74, 0.76], [0.30, 1.02, 1.00, 1.00],
+          [0.54, 0.94, 0.92, 0.92], [0.76, 0.60, 0.56, 0.58], [0.92, 0.26, 0.24, 0.26], [1.00, 0.16, 0.16, 0.16]
+        ]
+      },
+      gradient: { dorsal: '#0a0f1f', upperFlank: '#182442', lateral: '#28385e', lowerFlank: '#1c2640', belly: '#111728', stops: [0.0, 0.28, 0.54, 0.78, 1.0] },
+      iridescence: { strength: 0.85, fresnelPower: 2.0, wetness: 0.94, roughness: 0.20, tintPrimary: '#20f5ff', tintSecondary: '#7e62ff' },
+      scales: { size: 0.058, relief: 0.24, rimTint: '#4ef8ff' },
+      markings: {
+        spots: { color: '#38f8ff', zone: 'flank-sparkle', count: 32, size: 0.024, alpha: 0.92 },
+        bars: null, gillSpot: null
+      },
+      fins: { baseColor: '#1b2c4e', tipColor: '#2cf2ff', rimColor: '#091224', rayColor: '#88fbff', pectoralColor: '#243c66', opacityBase: 0.88, opacityTip: 0.48, lengthScale: 1.12, finlets: 0 },
+      tail: { shape: 'emarginate', lengthRatio: 0.26, spread: 0.58, notchDepth: 0.18, flowWave: 0.34 },
+      eye: { pos: [0.18, 0.66], sizeRatio: 0.068, irisInner: '#54ffff', irisOuter: '#145878', pupil: '#02060c', specular: '#ffffff', gloss: 0.99 }
     }
   };
-
-  // The pomfret already has a sculpted profile above. Each other new species
-  // inherits fin and tail geometry, with its own silhouette and colouring.
-  const variants = [
-    ['ca-moi','ca-nuc',4.1,'#264b69','#88adc2','#c8d9ca','#bdc8ad'],
-    ['ca-doi','ca-bop',3.8,'#474e43','#899482','#c0c6a9','#8b875f'],
-    ['ca-trich','ca-com',4.6,'#244559','#74a7ba','#c7e8ea','#849faf'],
-    ['ca-phen','ca-bac-ma',3.7,'#a5514c','#dd9480','#e5b95c','#ed964e'],
-    ['ca-mu','ca-bop',2.7,'#574932','#898061','#b5a177','#996933'],
-    ['ca-hong','ca-bac-ma',2.8,'#a83c48','#df707b','#f5afb0','#b64053']
-  ];
-  for (const [id, baseId, aspect, dorsal, upperFlank, lateral, fin] of variants) {
-    const base = LOOKS[baseId];
-    const markings = { ...base.markings, bars: null, gillSpot: null };
-    if (id === 'ca-mu') markings.spots = { color:'#da823b', zone:'flank-sparkle', count:38, size:.028, alpha:.92 };
-    LOOKS[id] = { ...base, id, body: { ...base.body, aspect },
-      gradient: { ...base.gradient, dorsal, upperFlank, lateral }, markings,
-      fins: { ...base.fins, baseColor:fin, finlets:0 } };
-  }
 
   // Tính sẵn mảng màu tuyến tính [r, g, b] để shader WebGL của Fable dùng thẳng không tốn phép mũ mỗi khung hình
   Object.keys(LOOKS).forEach(function (id) {

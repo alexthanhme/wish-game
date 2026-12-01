@@ -114,3 +114,116 @@ for (const [id, name, rarity, min, max, short, long, description, scientificName
   CV.data.fish.push({ ...base, id, name, scientificName, description, weightKg: [min, max],
     lengthCm: [short, long], lengthAtKg });
 }
+
+// 8 loài mới (Neon): 5 loài ban ngày dáng độc đáo + 3 loài biển đêm (chỉ cắn khi trời tối, giá cao đáng tiền)
+(function () {
+  function r(ms, pull) { return { ms, pull, tell: null }; }
+  function s(ms, pull, tell, tellMs) { return { ms, pull, tell, tellMs }; }
+  const extra = [
+    // Ban ngày (5 loài)
+    {
+      id: 'ca-noc', name: 'Cá nóc', scientificName: 'Takifugu rubripes',
+      rarity: 'uncommon', weightKg: [0.25, 1.4], lengthCm: [15, 32],
+      strength: 0.98, stamina: 5.5, sellPrice: 14, biteTime: 'day',
+      description: 'Hễ nhấc khỏi nước là phồng tròn căng như quả bóng gai đầy cá tính.',
+      patterns: [{ id: 'phong-tron', segments: [r(1100, 0.26), s(380, 0.82, 'bob', 420), r(900, 0.30), s(420, 0.78, 'line', 400)] }]
+    },
+    {
+      id: 'ca-duoi', name: 'Cá đuối', scientificName: 'Neotrygon orientalis',
+      rarity: 'rare', weightKg: [1.8, 11.0], lengthCm: [36, 88],
+      strength: 1.14, stamina: 7.5, sellPrice: 34, biteTime: 'day',
+      description: 'Đôi cánh dẹt lượn êm như diều biển, kéo theo chiếc đuôi roi chấm xanh ngọc.',
+      patterns: [{ id: 'luon-day', segments: [r(1550, 0.28), s(1050, 0.86, 'line', 620), r(950, 0.34), s(580, 0.88, 'bob', 480)] }]
+    },
+    {
+      id: 'ca-co', name: 'Cá cờ mũi kiếm', scientificName: 'Istiophorus platypterus',
+      rarity: 'rare', weightKg: [6.0, 28.0], lengthCm: [75, 155],
+      strength: 1.18, stamina: 8.5, sellPrice: 46, biteTime: 'day',
+      description: 'Mũi kiếm sắc lẹm và vây lưng xanh biếc dựng cao như cánh buồm lướt sóng.',
+      patterns: [{ id: 'xe-song', segments: [r(1500, 0.25), s(900, 0.94, 'line', 600), r(900, 0.32), s(650, 0.90, 'bob', 520)] }]
+    },
+    {
+      id: 'ca-ngua', name: 'Cá ngựa', scientificName: 'Hippocampus kuda',
+      rarity: 'uncommon', weightKg: [0.015, 0.08], lengthCm: [9, 20],
+      strength: 0.92, stamina: 4.5, sellPrice: 18, biteTime: 'day',
+      description: 'Thân cong chữ S cùng đuôi cuộn tròn, lững lờ trôi theo cành rong biển.',
+      patterns: [{ id: 'nhap-nho', segments: [r(1050, 0.24), s(300, 0.76, 'bob', 380), r(850, 0.28), s(320, 0.78, 'bob', 380)] }]
+    },
+    {
+      id: 'ca-buom', name: 'Cá bướm sọc', scientificName: 'Chaetodon auriga',
+      rarity: 'common', weightKg: [0.06, 0.32], lengthCm: [11, 22],
+      strength: 0.94, stamina: 4.5, sellPrice: 8, biteTime: 'day',
+      description: 'Thân dẹt vàng rực khoác sọc đen trắng nổi bật như cánh bướm rạn san hô.',
+      patterns: [{ id: 'vo-canh', segments: [r(1000, 0.28), s(280, 0.79, 'bob', 380), r(800, 0.26), s(310, 0.81, 'bob', 380)] }]
+    },
+    // Ban đêm (3 loài — chỉ cắn khi trời tối, giá cao)
+    {
+      id: 'muc-ong', name: 'Mực ống', scientificName: 'Uroteuthis duvaucelii',
+      rarity: 'uncommon', weightKg: [0.20, 1.2], lengthCm: [18, 42],
+      strength: 1.02, stamina: 6.0, sellPrice: 24, biteTime: 'night', nightOnly: true,
+      description: 'Thân ống hồng trong mờ ánh tím, phụt nước lao vút về phía ánh đèn đêm.',
+      patterns: [{ id: 'phut-nuoc', segments: [r(1150, 0.26), s(450, 0.86, 'line', 460), r(850, 0.32), s(380, 0.82, 'bob', 420)] }]
+    },
+    {
+      id: 'bach-tuoc', name: 'Bạch tuộc', scientificName: 'Octopus cyanea',
+      rarity: 'rare', weightKg: [0.80, 4.8], lengthCm: [28, 68],
+      strength: 1.15, stamina: 8.0, sellPrice: 52, biteTime: 'night', nightOnly: true,
+      description: 'Tám xúc tu uốn lượn ghì chắc tay câu, chỉ rời hang đá khi màn đêm buông.',
+      patterns: [{ id: 'bam-chat', segments: [r(1500, 0.32), s(820, 0.92, 'bob', 540), r(980, 0.36), s(860, 0.85, 'line', 520)] }]
+    },
+    {
+      id: 'ca-den-long', name: 'Cá đèn lồng', scientificName: 'Himantolophus groenlandicus',
+      rarity: 'rare', weightKg: [1.2, 7.5], lengthCm: [26, 62],
+      strength: 1.18, stamina: 8.5, sellPrice: 64, biteTime: 'night', nightOnly: true,
+      description: 'Sinh vật biển sâu treo ngọn đèn xanh lân tinh lơ lửng trước hàm răng nhọn.',
+      patterns: [{ id: 'den-bien-sau', segments: [r(1600, 0.28), s(780, 0.94, 'bob', 560), r(950, 0.34), s(920, 0.88, 'line', 540)] }]
+    }
+  ];
+  for (const f of extra) {
+    const [min, max] = f.weightKg, [short, long] = f.lengthCm;
+    f.lengthAtKg = kg => Math.round(10 * (short + (long - short) *
+      (Math.cbrt(kg) - Math.cbrt(min)) / (Math.cbrt(max) - Math.cbrt(min)))) / 10;
+    CV.data.fish.push(f);
+  }
+
+  CV.data.mutants = {
+    albino:     { id: 'albino',     name: 'Bạch tạng ánh ngọc', mult: 3, nightOnly: false },
+    giant:      { id: 'giant',      name: 'Khổng lồ',           mult: 3, nightOnly: false },
+    iridescent: { id: 'iridescent', name: 'Ánh kim bảy màu',    mult: 3, nightOnly: false },
+    glow:       { id: 'glow',       name: 'Dạ quang',           mult: 3, nightOnly: true  }
+  };
+
+  // Bản dịch tiếng Anh đặt ngay trong fish.js (không sửa i18n.js của Sol)
+  const enMap = {
+    'Cá nóc': 'Pufferfish',
+    'Hễ nhấc khỏi nước là phồng tròn căng như quả bóng gai đầy cá tính.': 'Puffs straight into a cheeky spiky sphere the moment it leaves the water.',
+    'Cá đuối': 'Blue-spotted Stingray',
+    'Đôi cánh dẹt lượn êm như diều biển, kéo theo chiếc đuôi roi chấm xanh ngọc.': 'Flat wings glide like a sea kite, trailing a turquoise-spotted whip tail.',
+    'Cá cờ mũi kiếm': 'Sailfish',
+    'Mũi kiếm sắc lẹm và vây lưng xanh biếc dựng cao như cánh buồm lướt sóng.': 'A razor-sharp bill and towering cobalt dorsal sail built to slice the swell.',
+    'Cá ngựa': 'Seahorse',
+    'Thân cong chữ S cùng đuôi cuộn tròn, lững lờ trôi theo cành rong biển.': 'An S-curved armored body and curled tail drifting gently with the kelp.',
+    'Cá bướm sọc': 'Striped Butterflyfish',
+    'Thân dẹt vàng rực khoác sọc đen trắng nổi bật như cánh bướm rạn san hô.': 'A bright golden disc striped in black and white like a reef butterfly.',
+    'Mực ống': 'Arrow Squid',
+    'Thân ống hồng trong mờ ánh tím, phụt nước lao vút về phía ánh đèn đêm.': 'Translucent rose-violet mantle jetting silently toward the lantern at night.',
+    'Bạch tuộc': 'Night Octopus',
+    'Tám xúc tu uốn lượn ghì chắc tay câu, chỉ rời hang đá khi màn đêm buông.': 'Eight curling arms tug fiercely once darkness draws it from rocky crevices.',
+    'Cá đèn lồng': 'Abyssal Anglerfish',
+    'Sinh vật biển sâu treo ngọn đèn xanh lân tinh lơ lửng trước hàm răng nhọn.': 'A deep-sea marvel dangling a glowing cyan lantern ahead of jagged fangs.',
+    'Bạch tạng ánh ngọc': 'Pearl Albino',
+    'Khổng lồ': 'Giant',
+    'Ánh kim bảy màu': 'Iridescent',
+    'Dạ quang': 'Bioluminescent'
+  };
+  if (CV.i18n && CV.i18n.t) {
+    const origT = CV.i18n.t;
+    CV.i18n.t = function (key, vars) {
+      if (CV.i18n.lang() === 'en' && Object.prototype.hasOwnProperty.call(enMap, key)) {
+        const val = enMap[key];
+        return vars ? val.replace(/\{(\w+)\}/g, (m, n) => vars[n] ?? m) : val;
+      }
+      return origT(key, vars);
+    };
+  }
+})();
