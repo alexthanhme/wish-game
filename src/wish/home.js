@@ -209,7 +209,8 @@
       node(caption,'strong',local('Nhã có áo mới!','Nhã has a new outfit!'));
     }
   }
-  function render() { draw(); if (foot && !sheet.hidden) {footReset.hidden=!!family().ending; content.appendChild(foot);} }
+  let boardRow;
+  function render() { boardRow=null; draw(); if (boardRow && !sheet.hidden) content.appendChild(boardRow); if (foot && !sheet.hidden) {footReset.hidden=!!family().ending; content.appendChild(foot);} }
   let packRequest, packReady=false;
   function loadStories() {
     if (packReady || packRequest || typeof fetch!=='function') return;
@@ -241,10 +242,6 @@
     footLang.setAttribute('aria-label',CV.i18n.lang()==='vi'?'Switch to English':'Chuyển sang tiếng Việt');
     TW.brand(content);
     node(content,'h2',message(endingData(h.ending)?.title || h.ending || houses[h.house])+t(' · Ngày ')+h.day);
-    if(!h.ending && !h.meal && !h.giftScene) {
-      button(content,t('Ra biển'),depart,!game().strength()).className='primary';
-      if(!game().strength()) node(content,'p',local('Ông Tư kiệt sức. Dùng bữa rồi nghỉ qua đêm.','Tư is exhausted. Have supper and rest overnight.'));
-    }
     if(!h.ending)node(content,'h3',t(['','Nợ','Điều ước','Mùa bão'][TW.story.act(p)])+' · '+t(h.meal?'Buổi tối':h.scene==='morning'?'Buổi sáng':'Về bến'));
     room(content,h);
     node(content,'p',t('Tâm tình của Nhã ')+h.love+'/'+caps[h.house]+' · '+p.coins+t(' xu · Giỏ ')+h.basket.length+t(' cá'));
@@ -287,18 +284,22 @@
       const found=p.endings.includes(id);
       node(records,'p',found ? message(e.title) : local('Chưa mở · ','Locked · ')+({doi:local('Giữ gạo trong nhà.','Keep some food in reserve.'),'ca-xom':local('Nhớ mái đình.','Remember the village hall.'),'choi-la':local('Cá vàng cũng có giới hạn.','Even the Goldfish has limits.')}[id]||message(e.title))).className=found?'':'locked';
     });
-    const shareRow=node(content,'nav');
-    button(shareRow,local('Bảng xếp hạng','Leaderboard'),()=>TW.rankings.open(p));
+    boardRow=document.createElement('nav');boardRow.className='w-home-board';
+    button(boardRow,local('Bảng xếp hạng','Leaderboard'),()=>TW.rankings.open(p));
     if(h.ending) {
       const stats=TW.rankings;node(content,'p',stats.duration(stats.seconds(h))+' · '+(p.runGrams||0)+' g · '+(p.runCatches||0)+t(' cá'));
       node(content,'p',message(endingData(h.ending)?.text || h.ending));
       node(content,'p',t('Kỷ lục ')+p.bestDays+t(' ngày · Kết cục đã gặp: ')+p.endings.length+'/'+catalogue.length+' · '+p.endings.map(k=>message(endingData(k)?.title || k)).join(', '));
-      button(shareRow,t('Chơi lại'),()=>{game().restart();render();});return;
+      button(node(content,'nav'),t('Chơi lại'),()=>{game().restart();render();});return;
     }
     node(content,'p','Nhã · '+t(lines[h.scene]||lines.visit));
     if (!h.meal) node(content,'p',reminder());
     if (h.reply) node(content,'p',h.reply);
     const nav=node(content,'nav');
+    if(!h.meal) {
+      button(nav,t('Ra biển'),depart,!game().strength()).className='primary';
+      if(!game().strength()) node(content,'p',local('Ông Tư kiệt sức. Dùng bữa rồi nghỉ qua đêm.','Tư is exhausted. Have supper and rest overnight.'));
+    }
     if(h.meal){
       if(h.storyPending)return;
       if (!packReady && packRequest && h.pendingEvent) return;
