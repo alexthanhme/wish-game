@@ -341,7 +341,7 @@
     return (en?'Mutant '+kind[1]:kind[0]+' biến dị')+' · '+variant(id);
   }
   function rarityLabel(f) {
-    return (f.rarity === 'golden' || f.legendary || f.blackSeaOnly) ? t('Huyền thoại') : t(RARE[f.rarity]);
+    return t(RARE[f.rarity]);
   }
   const SILH_PATHS = {
     'ca-nuc': 'M6,21 C13,15 24,14 37,15 L44,12 L48,16 L54,18 L63,11 L58,21 L63,31 L54,24 L42,26 L26,27 C15,27 9,24 6,21 Z M24,14 L30,9 L34,14',
@@ -388,7 +388,7 @@
       const fin = ` M${(x0 + w * 0.34).toFixed(1)},${(yc - H * 0.86).toFixed(1)} L${(x0 + w * 0.56).toFixed(1)},${(yc - H * 1.38).toFixed(1)} L${(x0 + w * 0.72).toFixed(1)},${(yc - H * 0.68).toFixed(1)}`;
       d = 'M' + ptsT.join(' L') + tail + ' L' + ptsB.join(' L') + ' Z' + fin;
     }
-    const isLeg = f.rarity === 'golden' || f.legendary || f.blackSeaOnly;
+    const isLeg = f.rarity === 'golden';
     if (!caught) {
       const stroke = isLeg ? 'rgba(248,208,120,.65)' : 'rgba(170,210,235,.42)';
       const dot = f.id === 'ca-den-long' ? '<circle cx="9" cy="14" r="2.1" fill="rgba(110,245,255,.55)"/>' : '';
@@ -448,9 +448,9 @@
       icon.innerHTML = codexSvg(f, !!e);
       const a = mk(r, 'w-rmain');
       mk(a, 'w-rname', e ? t(f.name) : '???');
-      mk(a, 'w-rsub', e ? rarityLabel(f) + t(' · đã câu ') + e.count + t(' · nặng nhất ') + kg(e.bestKg) : f.rarity === 'golden' ? t('Chỉ gặp trong quầng sáng vàng') : rarityLabel(f) + t(' · chưa câu được'));
+      mk(a, 'w-rsub', e ? rarityLabel(f) + t(' · đã câu ') + e.count + t(' · nặng nhất ') + kg(e.bestKg) : f.id === 'ca-vang' ? t('Chỉ gặp trong quầng sáng vàng') : rarityLabel(f) + t(' · chưa câu được'));
       for(const [id,n] of Object.entries(e?.variants||{}))mk(a,'w-rsub',variant(id)+' ×'+n);
-      mk(r, 'w-rprice', e ? (f.rarity === 'golden' ? t('xem ›') : f.sellPrice + t(' xu ›')) : '');
+      mk(r, 'w-rprice', e ? (f.id === 'ca-vang' ? t('xem ›') : f.sellPrice + t(' xu ›')) : '');
     });
     mk(p, 'w-pnote', t('Cá nằm trong giỏ. Về nhà để bán hoặc nấu bữa tối. Chạm vào một loài để ngắm lại con nặng nhất.'));
 
@@ -534,8 +534,8 @@
       el.card.classList.toggle('w-show', !!s); el.ui.classList.toggle('w-showing', !!s);
       if (s) {
         const f = s.fish;
-        el.card.className = 'w-card w-show w-r-' + (f.legendary || f.blackSeaOnly ? 'golden' : f.rarity);
-        el.cTag.textContent = s.mutant ? mutantTag(f, s.mutant) : rarityLabel(f);
+        el.card.className = 'w-card w-show w-r-' + f.rarity;
+        el.cTag.textContent = s.mutant ? (f.rarity === 'golden' ? rarityLabel(f) + ' · ' : '') + mutantTag(f, s.mutant) : rarityLabel(f);
         el.cName.textContent = t(f.name);
         el.cSci.textContent = f.scientificName || '';
         const length = TW.game.catchLength(f, s.weightKg, s.lengthCm);
@@ -547,7 +547,7 @@
         el.marker.style.left = (length / meters) + '%';
         el.cBadge.textContent = s.view ? t('Con nặng nhất · đã câu ') + s.count : [s.perfect ? t('Quăng câu hoàn hảo') : '', s.isNew ? t('Loài mới vào sổ') : s.record ? t('Kỷ lục mới') : '', s.coins ? t('Trong giỏ · giá ') + s.coins + t(' xu') : ''].filter(Boolean).join(' · ');
         el.cDesc.textContent = t(f.description) || '';
-        el.cTap.textContent = s.view ? t('Chạm để về sổ cá · kéo ngang để xoay') : f.rarity === 'golden' ? t('Chạm để nghe cá vàng nói') : t('Chạm để về thuyền · kéo ngang để xoay');
+        el.cTap.textContent = s.view ? t('Chạm để về sổ cá · kéo ngang để xoay') : f.id === 'ca-vang' ? t('Chạm để nghe cá vàng nói') : t('Chạm để về thuyền · kéo ngang để xoay');
       }
     }
     el.cTap.style.opacity = G.state === 'show' && G.t > 0.9 ? 0.85 : 0;

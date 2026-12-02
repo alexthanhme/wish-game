@@ -37,9 +37,10 @@
       : false;
 
     // Cá vàng được xử lý ở điểm may mắn, ngoài bảng cá cắn câu thông thường.
-    const black=input.fishTable.find(f=>f.id==='hac-ngu');
+    let black, sword;
     for (var fish of input.fishTable) {
-      if(fish===black)continue;
+      if (fish.id === 'hac-ngu') { black = fish; continue; }
+      if (fish.id === 'ca-kiem-anh-kim') { sword = fish; continue; }
       if (fish.retired && qFish !== fish.id) continue;
       if (hasTime && fish.nightOnly && !isNight && qFish !== fish.id) continue;
       pools[fish.rarity].push(fish);
@@ -53,10 +54,14 @@
     );
 
     var pool;
+    const blackChance = black ? (input.blackChance || 0) : 0;
+    const draw = !(input.inHalo && pools.golden.length) && (sword || blackChance) ? rand() : 1;
     if (input.inHalo && pools.golden.length) {
       pool = pools.golden;
-    } else if(black && (input.fishTable.length===1||(input.blackChance>0&&rand()<input.blackChance))){
-      pool=[black];
+    } else if (black && (input.fishTable.length === 1 || draw < blackChance)) {
+      pool = [black];
+    } else if (sword && (input.fishTable.length === 1 || draw < blackChance + 0.005)) {
+      pool = [sword];
     } else if (isRare) {
       pool = pools.rare;
     } else if (!pools.common.length || (pools.uncommon.length && rand() < UNCOMMON_SHARE * (weather ? weather.uncommonFactor : 1))) {
@@ -86,7 +91,7 @@
       pattern: pattern,
       weightKg: weightKg,
       lengthCm: caughtFish.lengthAtKg ? caughtFish.lengthAtKg(weightKg) : undefined,
-      dryStreak: caughtFish.rarity === 'golden' ? input.dryStreak : (isRare ? 0 : input.dryStreak + 1),
+      dryStreak: caughtFish.rarity === 'golden' ? input.dryStreak : (caughtFish.rarity === 'rare' ? 0 : input.dryStreak + 1),
       mult: mutant ? 3 : 1
     };
     if (mutant) res.mutant = mutant;

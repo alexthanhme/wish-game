@@ -164,7 +164,7 @@
   function closeShow() {
     const info = G.show; G.show = null; TW.show.close();
     if (info && info.view) { reelIn(); G.panel = true; TW.emit('panel', true); return; }
-    const next = info && info.fish.rarity === 'golden' && prog ? homeWish(prog.wishes) : null;
+    const next = info && info.fish.id === 'ca-vang' && prog ? homeWish(prog.wishes) : null;
     if (next) { reelIn(); G.wish = next; go('wish'); return; }
     reelIn();
   }
@@ -339,7 +339,7 @@
         const mood = TW.weather && TW.weather.mood;
         G.cast = CV.logic.roll({ spot: 'vinh', bait: 'co-ban', rareRule:{chance:(h.baitActive||h.nightLamp&&S.night)?.09:.05,guaranteeAt:Infinity}, blackChance:prog.wishes>=4 ? .02 : (prog.wishes>0 || badDay(h) ? .005 : 0), hour:S.hour, night:S.night, dryStreak: G.dry, rand: Math.random, fishTable: fishTable(), weather: mood || undefined, inHalo: !!G.inHalo });
         G.dry = G.cast.dryStreak;
-        if(G.cast.fish.rarity==='golden'){h.goldMet=true;h.goldMisses=0;}
+        if(G.cast.fish.id==='ca-vang'){h.goldMet=true;h.goldMisses=0;}
         { const fam = prog.family; if (fam.bitesDay !== fam.day) { fam.bitesDay = fam.day; fam.bites = 0; } fam.bites++; }
         G.fight = reel.timing(G.cast.fish, prog.rod, prog.line, G.tutStep === 3, ['squall','storm'].includes(mood?.id), Math.random, reel.comfort(h.day,h.stamina));
         if (TW.fx && TW.fx.emit) TW.safe('fx.splash', () => {
@@ -383,10 +383,10 @@
           G.cast.lengthCm = 0;
         }
         const fish = G.cast.fish, cmVal = catchLength(fish, G.cast.weightKg, G.cast.lengthCm);
-        rig.landed = f.done === 'landed' ? { len: sd.len, lengthCm: cmVal, rarity: fish.rarity, golden: fish.rarity === 'golden', t: 0, id: fish.id } : null;
+        rig.landed = f.done === 'landed' ? { len: sd.len, lengthCm: cmVal, rarity: fish.rarity, golden: fish.id === 'ca-vang', t: 0, id: fish.id } : null;
         G.last = { result: f.done, fish, weightKg: G.cast.weightKg };
         if (f.done === 'landed') {
-          const old = prog && (prog.journal[prog.packId] || {})[fish.id], golden = fish.rarity === 'golden';
+          const old = prog && (prog.journal[prog.packId] || {})[fish.id], golden = fish.id === 'ca-vang';
           const mutant=G.cast.mutant||fish.mutant, mult=G.cast.mult||fish.mult||1;
           const coins = golden ? 0 : Math.max(1, Math.round((fish.sellPrice || 1) * mult * (f.perfect ? 1.5 : 1)));
           G.pending = { fish, mutant, perfect: f.perfect, weightKg: G.cast.weightKg, lengthCm: cmVal, isNew: !old, record: !!old && G.cast.weightKg > old.bestKg, coins: coins * TW.seaEvents.price(h) };
@@ -397,7 +397,7 @@
             if (TW.fx && TW.fx.emit) {
               TW.fx.emit('splash', bx, by, bz, { n: Math.round(28 + szK * 38), up: 3.1 + szK * 2.5, spread: 2.1 + szK * 1.4, size: 1.15 });
               TW.fx.emit('spray', bx, by + 0.08, bz, { n: Math.round(24 + szK * 30), up: 2.2 + szK * 1.8, spread: 2.5, size: 1.05 });
-              if (fish.rarity === 'rare' || golden) {
+              if (fish.rarity === 'rare' || fish.rarity === 'golden') {
                 TW.fx.emit('sparkle', bx, by + 0.25, bz, { n: golden ? 42 : 24, up: 2.5, spread: 2.3 });
               }
             }

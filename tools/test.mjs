@@ -23,6 +23,8 @@ for (const row of [...CV.data.fish,...CV.data.weather,...CV.data.wishes]) {
   }
 }
 const RARITY = ['common', 'uncommon', 'rare', 'golden'];
+const legendaryIds = ['ca-kiem-anh-kim', 'ca-vang', 'hac-ngu'];
+check(CV.data.fish.filter(f => f.rarity === 'golden').map(f => f.id).sort().join() === legendaryIds.join(), 'Đúng ba loài huyền thoại');
 const ids = new Set();
 for (const fish of CV.data.fish) {
   const n = fish.id;
@@ -108,7 +110,17 @@ function sample(table) {
   return counts;
 }
 const before = sample(CV.data.fish.filter(f => originalIds.includes(f.id)));
-const after = sample(CV.data.fish);
+const after = sample(CV.data.fish.filter(f => f.id !== 'ca-kiem-anh-kim'));
+seed = 20261202;
+const encounters = { 'hac-ngu': 0, 'ca-kiem-anh-kim': 0 };
+for (let i = 0; i < 1000; i++) {
+  const { fish } = CV.logic.roll({fishTable: CV.data.fish, blackChance: .005, hour: 12, dryStreak: 0, rand});
+  if (Object.hasOwn(encounters, fish.id)) encounters[fish.id]++;
+}
+for (const [id, count] of Object.entries(encounters)) {
+  console.log(`${id}: ${count}/1000 (${(count / 10).toFixed(1)}%)`);
+  check(count > 0 && count < 20, 'Tỷ lệ gặp ' + id);
+}
 check(CV.logic.roll({fishTable:CV.data.fish,blackChance:1,dryStreak:0,rand:()=>.4}).fish.id==='hac-ngu','Biển đen có Hắc Ngư');
 console.table({before, after});
 for (const tier of RARITY) check(Math.abs(before[tier] - after[tier]) === 0, 'Tỷ lệ hạng ' + tier);
