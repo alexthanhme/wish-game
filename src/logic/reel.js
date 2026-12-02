@@ -91,11 +91,11 @@
   function timing(fish, rod, line, novice, rough, random = Math.random, scale = 1) {
     const tier = { common: 0, uncommon: 1, rare: 2, golden: 3 }[fish.rarity];
     // 02/12: giảm độ khó thêm ~5% cho toàn game (hệ số vùng xanh 1.06 -> 1.11, tốc độ kim giảm ~5%).
-    const width = (novice ? .42 : [.141, .145, .132, .15][tier] * 1.11) * (1 + .10 * rod) * scale * (tier === 3 ? 1.25 : 1);
-    const s = { tier, width, novice, random, weather: rough && !novice ? 1.15 : 1,
+    const width = (novice ? .42 : [.141, .145, .132, .15][tier] * 1.11) * (1 + .10 * rod) * scale * (tier === 3 ? 1.015 : 1.04) * (tier === 3 ? 1.25 : 1);
+    const s = { tier, width, novice, random, lineSpeed: 1 - .05 * line, weather: rough && !novice ? 1.15 : 1,
       position: 0, direction: 1, speed: .5, changeIn: 0, pause: 0, elapsed: 0,
       needed: novice ? 1 : [2, 3, 3, 3][tier], hits: 0, perfect: true,
-      retries: Math.floor(line / 2) + (tier === 3 ? 1 : 0), done: null, feedback: '' };
+      retries: Math.ceil(line / 2) + (tier === 3 ? 1 : 0), done: null, feedback: '' };
     if(fish.id==='hac-ngu'){s.black=true;s.warning=.6;s.needed=5;s.width*=.75;}
     else if(fish.id==='ca-kiem-anh-kim'){s.needed=4;s.width*=.88;}
     setZone(s, .56);
@@ -143,7 +143,7 @@
     const moving = Math.max(0, dt - s.pause);
     s.pause = Math.max(0, s.pause - dt);
     // Cap visible displacement even if the next frame arrives late.
-    const delta = Math.min(moving * s.speed * s.weather, (s.hi - s.lo) * .85);
+    const delta = Math.min(moving * s.speed * s.weather * s.lineSpeed, (s.hi - s.lo) * .85);
     s.position += s.direction * delta;
     if (s.position > 1 || s.position < 0) {
       s.position = s.position > 1 ? 2 - s.position : -s.position;

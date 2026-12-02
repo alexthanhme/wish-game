@@ -129,7 +129,7 @@ for (const [id,night,mood,afterDolphins] of [
     if(fish.rarity==='golden'){check(fish.id===id,'Sai điều kiện huyền thoại');count++;}
   }
   console.log(mood,night?'đêm':'ngày',id,count+'/1000');
-  check(id ? count>0 && count<80 : count===0,'Tần suất huyền thoại');
+  check(id ? count>=35 && count<=70 : count===0,'Tần suất huyền thoại');
 }
 console.table({before, after});
 for (const tier of RARITY) check(Math.abs(before[tier] - after[tier]) === 0, 'Tỷ lệ hạng ' + tier);
@@ -142,6 +142,11 @@ for (const fish of CV.data.fish) {
     reel.judge(f, false);
   }
   check(f.done === 'landed', 'Giật đúng nhịp: ' + fish.id);
+  for (let level=0;level<=5;level++) {
+    const rig=reel.timing(fish,level,level,false);
+    check(rig.retries===Math.ceil(level/2)+(fish.rarity==='golden'?1:0),'Lượt bấm lệch');
+    check(rig.lineSpeed===1-.05*level,'Tốc độ kim');
+  }
   const better = reel.timing(fish, 1, 2, false);
   check(better.hi - better.lo > f.hi - f.lo, 'Nâng cần');
   reel.judge(better, false);
@@ -180,8 +185,8 @@ for (const rarity of ['common','uncommon','rare','golden']) {
     const score = simulateFight(rarity, gear);
     console.log(rarity, gear, score);
     // 02/12: giảm độ khó thêm ~5% (vùng xanh *1.11, tốc độ kim giảm ~5%)
-    const target = rarity === 'rare' ? (gear ? [685,755] : [380,440]) :
-      rarity === 'common' && !gear ? [800,870] : rarity === 'golden' ? (gear ? [920,985] : [620,695]) : null;
+    const target = rarity === 'rare' ? (gear ? [920,960] : [380,440]) :
+      rarity === 'common' && !gear ? [800,870] : rarity === 'golden' ? (gear ? [985,1000] : [620,695]) : null;
     if (target) check(score >= target[0] && score <= target[1], 'Độ khó ' + rarity + ' bậc ' + gear);
   }
 }

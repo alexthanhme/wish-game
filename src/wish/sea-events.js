@@ -26,7 +26,7 @@
   };
   const danger=['shark','siren','fog','net'];
   const local=(a,b)=>CV.i18n.lang()==='en'?b:a;
-  const delay=(first,r=Math.random)=>first?45+45*r():120+120*r();
+  const delay=(first,r=Math.random)=>first?45+45*r():90+90*r();
   let card, choices, forced=TW.q.get('event'), current=null;
   function hide(){
     current=null; Object.assign(visual,{phase:'off',type:null,t:0});
@@ -57,10 +57,10 @@
       finish(id==='boat'?local('“Cảm ơn bác!” +5 xu.','“Thanks, skipper!” +5 coins.'):local('Cái vây quay đi. −1 cá.','The fin turns away. −1 fish.'));
     });
     const coins=['buoy','net','fog','boat'].includes(id);
-    const reward=coins?local('+6 xu','+6 coins'):id==='rainbow'?local('giá cá ×2','double prices'):local('dễ kéo cá 30 giây','easier fishing for 30s');
+    const reward=coins?local('+8 xu','+8 coins'):id==='rainbow'?local('giá cá ×2','double prices'):local('dễ kéo cá 30 giây','easier fishing for 30s');
     choice(local(data[2],data[3])+' · '+reward+local(' / rủi ro −5% sức',' / risk −5% stamina'),()=>{
-      if(Math.random()<.35){h.stamina=Math.max(0,h.stamina-.05);finish(local('Ông Tư chống chèo ngược sóng. −5% sức.','You paddle against the swell. −5% stamina.'));}
-      else{if(coins)p.coins+=6;else if(id==='rainbow')s.doublePrice=true;else s.blessing=30;finish(local('Thuận dòng! ','Fair current! ')+reward);}
+      if(Math.random()<.25){h.stamina=Math.max(0,h.stamina-.05);finish(local('Ông Tư chống chèo ngược sóng. −5% sức.','You paddle against the swell. −5% stamina.'));}
+      else{if(coins)p.coins+=8;else if(id==='rainbow')s.doublePrice=true;else s.blessing=30;finish(local('Thuận dòng! ','Fair current! ')+reward);}
     });
     choice(local('Chèo tránh · an toàn','Paddle clear · safe'),()=>finish(local('Thuyền đã qua an toàn.','Your boat passes safely.')));
   }

@@ -145,7 +145,7 @@
     arrow.style.top=(50+100*dy*scale)+'%';
     arrow.style.transform='translate(-50%,-50%) rotate('+Math.atan2(dy*innerHeight,dx*innerWidth)+'rad)';
   }
-  const tips=['Cá Vàng sẽ ban cho ông một điều ước','Đêm có bão, Hắc Ngư mới xuất hiện','Theo dấu cá heo, biết đâu gặp điều kỳ diệu','Nhớ trả nợ trước 7 ngày'];
+  const tips=['Cá Vàng sẽ ban cho ông một điều ước','Đêm có bão, Hắc Ngư mới xuất hiện','Thả câu lúc gặp đàn cá heo, biết đâu gặp điều kỳ diệu','Nhớ trả nợ trước 7 ngày','Nâng cấp đồ nghề sẽ câu cá hiệu quả hơn'];
   let tipUntil=0;
   function legendTip(family,eligible) {
     if(!eligible){tipUntil=0;return '';}
@@ -456,7 +456,13 @@
           if(P.coins<cost)return;P.coins-=cost;P.boat='thuyen-go';P.family.boatLevel=boatLevel+1;g.persist();renderPanel();
         });buyBoat.disabled=P.coins<cost;
       }
-      [['rod', t('Cần câu'), t('Vùng xanh rộng thêm 10% mỗi bậc')], ['line', t('Dây câu'), t('Chịu thêm lần bấm lệch')]].forEach((it) => {
+      // 02/12: mỗi dòng ghi đúng tác dụng của bậc kế tiếp
+      const vi = CV.i18n.lang() === 'vi';
+      const nextRod = n => vi ? 'Bậc ' + n + ': vùng xanh rộng thêm 10%, cá nặng thêm 4%' : 'Level ' + n + ': green zone +10%, fish 4% heavier';
+      const nextLine = n => (vi ? 'Bậc ' + n + ': kim chậm hơn 5%' : 'Level ' + n + ': needle 5% slower') +
+        (Math.ceil(n / 2) > Math.ceil((n - 1) / 2) ? (vi ? ', thêm 1 lượt bấm lệch' : ', +1 miss allowed') : '');
+      const maxed = vi ? 'Đã nâng tối đa' : 'Fully upgraded';
+      [['rod', t('Cần câu'), P.rod < 5 ? nextRod(P.rod + 1) : maxed], ['line', t('Dây câu'), P.line < 5 ? nextLine(P.line + 1) : maxed]].forEach((it) => {
         const lvl = P[it[0]], cost = g.price(it[0]), can = cost && P.coins >= cost;
         const r = button(shop, 'w-row' + (can ? ' w-can' : ' w-cannot'), '', () => { if (g.buy(it[0])) renderPanel(); });
         const a = mk(r, 'w-rmain');

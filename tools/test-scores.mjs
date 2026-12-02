@@ -24,6 +24,8 @@ const fishData={CV:{data:{}}};
 runInNewContext(readFileSync(new URL('../src/data/fish.js',import.meta.url),'utf8'),fishData);
 assert.equal(JSON.stringify([...ranges]),JSON.stringify(fishData.CV.data.fish.map(f=>[f.id,f.weightKg])));
 for(const [id,range] of legendLengths)assert.deepEqual(range,[...fishData.CV.data.fish.find(f=>f.id===id).lengthCm]);
+fishData.CV.logic={};
+runInNewContext(readFileSync(new URL('../src/logic/roll.js',import.meta.url),'utf8'),fishData);
 const values=new Map();
 const BOARD={get:(k,type)=>type==='json'?JSON.parse(values.get(k)||'null'):values.get(k),put:(k,v)=>values.set(k,v)};
 const entry={seconds:64000,skipped:20000,grams:900,catches:12,fish:'ca-vang',mutant:null,perfect:false};
@@ -60,6 +62,17 @@ for(const storage of [{DB},{BOARD}]){
   assert.equal((await send({...replay,fish:'ca-mat-trang',grams:300000,mutant:'giant',perfect:true,check:true})).status,200);
   assert.equal((await send({...replay,fish:'cua-bien',grams:1800,perfect:false,check:true})).status,200);
   assert.equal((await send({...replay,fish:'luon-bien',grams:6500,perfect:false,check:true})).status,200);
+  for(const id of legendLengths.keys()){
+    const fish=fishData.CV.data.fish.find(f=>f.id===id);
+    for(const mutant of [null,'giant']){
+      const roll=rod=>fishData.CV.logic.roll({fishTable:[fish],rod,mutant,rand:()=>.5,dryStreak:0});
+      const cast=roll(5);
+      assert.equal(cast.weightKg,Math.min(fish.weightKg[1],roll(0).weightKg*1.2));
+      const result=await send({...replay,kind:'legend',fish:id,grams:Math.round(cast.weightKg*1000),
+        cm:Math.round(cast.lengthCm),mutant,check:true},'gear');
+      assert.equal(result.status,200);
+    }
+  }
   const own=async(extra,ip)=>{const token=await getToken();now+=180000;return send({...entry,token,...extra},ip);};
   for(let i=0;i<10;i++)assert.deepEqual(await (await own({seconds:70000,skipped:30000,name:'Tu '+i},String(i))).json(),{accepted:true});
   const rows=await (await send()).json();

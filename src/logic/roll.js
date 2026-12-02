@@ -55,8 +55,8 @@
 
     var pool;
     const night = input.night ?? isNight;
-    const blackChance = black && night && ['storm','squall'].includes(weather?.id) ? .03 : 0;
-    const swordChance = sword && input.afterDolphins ? .03 : 0;
+    const blackChance = black && night && ['storm','squall'].includes(weather?.id) ? .05 : 0;
+    const swordChance = sword && input.afterDolphins ? .05 : 0;
     const draw = !(input.inHalo && pools.golden.length) && (swordChance || blackChance) ? rand() : 1;
     if (input.inHalo && pools.golden.length) {
       pool = pools.golden;
@@ -88,6 +88,7 @@
       weightKg = weight[0] + (weight[1] - weight[0]) * (0.94 + 0.06 * rand());
     }
 
+    weightKg = Math.min(weight[1], weightKg * (1 + .04 * (input.rod || 0)));
     var res = {
       fish: weather ? Object.assign({}, caughtFish, { strength: caughtFish.strength * weather.reelFactor }) : caughtFish,
       pattern: pattern,

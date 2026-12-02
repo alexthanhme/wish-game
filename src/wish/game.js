@@ -198,7 +198,7 @@
   }
   // ---- mua bậc cần, bậc dây bằng xu
   const COST = { rod: 60, line: 40 };
-  function price(k) { return prog && prog[k] < 5 ? (k==='rod'&&prog[k]===1?180:COST[k] * (prog[k] + 1)) : 0; }
+  function price(k) { return prog && prog[k] < 5 ? COST[k] * (prog[k] + 1) : 0; }
   function buy(k) {
     const c = price(k); if (!c || prog.coins < c) return false;
     prog.coins -= c; prog[k]++; persist(); play('landed'); return true;
@@ -338,7 +338,7 @@
       sd.a = 0.5 * near;
       if (left <= 0) {
         const mood = TW.weather && TW.weather.mood;
-        G.cast = CV.logic.roll({ spot: 'vinh', bait: 'co-ban', rareRule:{chance:(h.baitActive||h.nightLamp&&S.night)?.09:.05,guaranteeAt:Infinity}, afterDolphins:CV.logic.afterDolphins(h), hour:S.hour, night:S.night, dryStreak: G.dry, rand: Math.random, fishTable: fishTable(), weather: mood || undefined, inHalo: !!G.inHalo });
+        G.cast = CV.logic.roll({ rod: prog.rod, spot: 'vinh', bait: 'co-ban', rareRule:{chance:(h.baitActive||h.nightLamp&&S.night)?.09:.05,guaranteeAt:Infinity}, afterDolphins:CV.logic.afterDolphins(h), hour:S.hour, night:S.night, dryStreak: G.dry, rand: Math.random, fishTable: fishTable(), weather: mood || undefined, inHalo: !!G.inHalo });
         G.dry = G.cast.dryStreak;
         if(G.cast.fish.id==='ca-vang'){h.goldMet=true;h.goldMisses=0;}
         { const fam = prog.family; if (fam.bitesDay !== fam.day) { fam.bitesDay = fam.day; fam.bites = 0; } fam.bites++; }
