@@ -34,7 +34,7 @@ TW.data.endings = {
       "vi": "Theo lái buôn",
       "en": "Nhã Sails Away with the Trader"
     },
-    "text": {"vi":"Ghe đi lúc nước ròng. Ông Tư cầm đôi guốc Nhã quên trên bến.","en":"The boat leaves at low tide. Tư stands on the pier holding the clogs Nhã left behind."},
+    "text": {"vi":"Bảy ngày trôi qua mà nợ vẫn chưa trả hết. Nhã bỏ đi theo gã lái buôn. Ghe đi lúc nước ròng, ông Tư cầm đôi guốc Nhã quên trên bến.","en":"Seven days passed and the debt was still not paid off. Nhã left with the trader. The boat leaves at low tide; Tư stands on the pier holding the clogs Nhã left behind."},
     "img": "",
     "win": false
   },

@@ -52,7 +52,7 @@ for (const name of ['events','endings']) {
 const catalogue=Object.keys(ctx.TW.data.endings).filter(id=>!['theo-cau-bay','Lời ước lọt tai Nhã'].includes(id));
 assert.equal(catalogue.length,13);
 for(const [over,id] of [
-  [{love:0},'Chiếc ghế trống'],[{lastCalendar:7,debt:30,love:25},'lai-buon'],
+  [{love:0},'Chiếc ghế trống'],[{lastCalendar:7,debt:30,love:25},'lai-buon'],[{lastCalendar:7,debt:1,love:90},'lai-buon'],
   [{love:15,coldDays:2},'ve-ngoai'],[{scene:'hungry',hungryDays:1},'doi']
 ]){
   const p=ctx.CV.logic.save.fresh();p.coins=0;Object.assign(p.family,over);assert.equal(ctx.TW.story.dayEnd(p),id);
@@ -310,6 +310,8 @@ for(const attentive of [true,false]){
         const catchInfo=ctx.CV.logic.roll({fishTable:game.fishTable(),dryStreak:0,rand:()=>vm.runInContext('Math.random()',ctx)});
         h.basket.push(catchInfo.fish.id);
       }
+      // 02/12: nợ quá ngày 7 là thua, người chơi chăm trả dần mỗi ngày
+      if(h.debt && day>=4){const amount=Math.min(p.coins,h.debt);p.coins-=amount;h.debt-=amount;}
       press('Ra biển');home.enter();
       const portions=[2,3,4,5][h.house];
       const targetUpgrade=([5,12,20][h.house]??Infinity)<=day;

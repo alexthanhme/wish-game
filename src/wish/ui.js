@@ -532,6 +532,7 @@
       const now = performance.now();
       if (!G.loveTipAt) G.loveTipAt = now;
       if (now - G.loveTipAt < 7000) loveTip = '♥ ' + t('Tâm tình của Nhã về 0 thì Nhã sẽ giận bỏ nhà đi');
+      else if (now - G.loveTipAt < 14000 && TW.game.prog()?.family?.debt) loveTip = '⚠ ' + t('Nợ 7 ngày không trả hết, Nhã sẽ bỏ đi theo gã lái buôn');
       else G.loveTip = false;
     }
     const hint = lesson || loveTip || (G.panel ? '' : G.state === 'result' ? t(G.msg) :

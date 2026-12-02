@@ -20,7 +20,7 @@
   }
   const scenes={
     roof:['lo-lang','Nhã: Ông coi nè, nồi cơm thành nồi canh rồi.\nÔng Tư: Mai tui câu được thì vá.\nNhã: Ông nói câu đó ba năm rồi.',[['Vá mái ngay',8,50,'roof'],['Hứa mai vá',-5,0]]],
-    trader:['lo-lang','Lái buôn: Còn bốn ngày nha ông Tư. Không có tiền thì… thuyền, hoặc thứ khác.\nNhã (khoanh tay): Thứ khác là thứ gì?',[['Trả trước tiền nợ',6,60,'pay'],['Đuổi gã đi · nợ thêm 20 xu',3,0,'interest']]],
+    trader:['lo-lang','Lái buôn: Còn bốn ngày nha ông Tư. Hết ngày thứ bảy mà chưa trả hết nợ thì cô Nhã theo tôi.\nNhã (khoanh tay): Ông Tư, lo mà câu cá đi!',[['Trả trước tiền nợ',6,60,'pay'],['Đuổi gã đi · nợ thêm 20 xu',3,0,'interest']]],
     fish:['ngoi-hien','Nhã: Cá biết nói? Ông uống rượu với ai ngoài biển?\nÔng Tư: Nó cho tui ước một điều.\nNhã (đặt đũa xuống): …Vậy sao ông không ước?',[['Kể chuyện ngoài biển',5,0],['Giữ kín điều ước',-10,0]]],
     pin:['thu-thai','Nhã: Vợ ông Bảy có cái trâm bạc. Tui thì có cọng rơm.',[['Mua trâm bạc',12,40,'pin'],['Ra biển xin cá vàng',0,0,'promise'],['Cọng rơm cũng đẹp',-8,0]]],
     meal:['gian-doi','Nhã: Ông đi từ sáng tới tối. Tui nói chuyện với con mèo.',[['Ngồi xuống ăn cơm với Nhã',10,20],['Đưa tiền cho Nhã đi chợ chơi',6,25],['Ông Tư: Tui rửa chén cho mình.',2,0]]],
@@ -42,10 +42,8 @@
     h.hungryDays=!p.coins&&!h.basket.length&&h.scene==='hungry'?(h.hungryDays||0)+1:0;
     h.coldDays=h.love<20?(h.coldDays||0)+1:0;
     if(!h.love && !h.skippedMeals)return 'Chiếc ghế trống';
-    if(h.lastCalendar>=7&&h.debt&&!h.seized){
-      if(h.love<30)return 'lai-buon';
-      h.seized=true;p.boat='thuyen-thung';h.boatLevel=0;h.love=Math.max(0,h.love-30);
-    }
+    // 02/12: hết ngày 7 mà nợ chưa trả hết thì Nhã bỏ đi theo gã lái buôn (thua)
+    if(h.lastCalendar>=7&&h.debt&&!h.seized)return 'lai-buon';
     if(!h.love && !h.skippedMeals)return 'Chiếc ghế trống';
     if(h.coldDays>=3 && !h.skippedMeals)return 've-ngoai';
     if(h.hungryDays>=2 && !h.skippedMeals)return 'doi';
