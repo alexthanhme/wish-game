@@ -3,7 +3,7 @@
   const t = CV.i18n.t;
   const NHA = 'assets/nha.webp';
   const houses = ['Chòi lá','Vá mái','Nhà gạch','Nhà ngói'];
-  const meals = [12,18,24,36], portions = [2,3,4,5], caps = [80,90,100,100], decay = [4,5,6,8], chances = [10,12,15,20];
+  const meals = [12,18,24,36], portions = [2,3,4,5], caps = [80,90,100,100], decay = [4,5,6,8], chances = [1,3,5,7];
   const prices = [50,250,600];
   const lines = {
     morning:'“Dậy rồi hả ông? Hôm nay nhớ mang cá to về nghe.”',
@@ -16,7 +16,7 @@
     late:'“Đi đâu giờ này? Đèn dầu cháy gần hết rồi.”'
   };
   const game = () => TW.game, progress = () => game().prog(), family = () => progress().family;
-  let sheet, dock, wishButton, content, lastRankRun;
+  let sheet, dock, wishOverlay, wishButton, content, lastRankRun;
   function node(parent, tag, label) {
     const el = document.createElement(tag); parent.appendChild(el);
     if (label) el.textContent = label;
@@ -152,8 +152,9 @@
     if (won) finish('Duyên mới bên bến nước');
     else if (angry) { h.love=0; finish('mat-bong'); }
     else {
-      feelings(-60); h.scene='miss'; h.atHome=true; game().dock();
+      feelings(-60); h.scene='miss';
       if (!h.love && !h.skippedMeals) finish('Chiếc ghế trống');
+      else { h.atHome=true; game().dock(); }
     }
     commit();
   }
@@ -232,6 +233,7 @@
   function draw() {
     const p=progress(),h=p.family;
     sheet.hidden=!h.atHome;
+    wishOverlay.hidden=h.atHome || game().state.state!=='wish';
     if (!h.atHome) return;
     loadStories();
     content.replaceChildren();
@@ -393,7 +395,8 @@
     if(h.day>=15)buy(village,'Góp sửa đình',100,0,()=>{h.flags.temple=true;},h.flags.temple);
   }
   let foot,footLang,footReset;
-  function init(ui,row) {
+  function init(ui,row,overlay) {
+    wishOverlay=overlay;
     dock=button(ui,t('Về nhà'),requestVisit); dock.className='w-housebtn';dock.setAttribute('aria-label',t('Về nhà'));
     sheet=node(ui,'section');sheet.className='w-home';content=node(sheet,'article');
     // chân trang nhỏ: đổi ngôn ngữ + chơi lại từ đầu (ít dùng nên để nhỏ, cuối trang)
@@ -409,12 +412,15 @@
   function update() {
     const g=game().state, atHome=!!family().atHome;
     if(sheet && sheet.hidden!==!atHome)render();
+    wishOverlay.hidden=atHome || g.state!=='wish';
     dock.classList.toggle('w-ready', family().basket.length > 0 || family().hour >= 17);
     dock.hidden=atHome||g.panel||!['sail','cast','wait'].includes(g.state);
     if (!family().request && !family().meal && !family().ending) ensureRequest();
     if(g.state==='wish'){
       wishButton.hidden=!game().canWishFamily();
-      const label=t('Ước đổi vợ · thắng ')+chances[family().house]+t('% · hụt −60 Tâm tình');
+      const h=family();
+      const loss=h.love<30?'Nhã bỏ đi':h.love<=60 && !h.skippedMeals?'−60 Tâm tình, Nhã bỏ đi':'−60 Tâm tình';
+      const label=t('Ước đổi vợ · ')+chances[h.house]+t('% có vợ mới · thua: ')+t(loss);
       if(wishButton.textContent!==label)wishButton.textContent=label;
     }
   }

@@ -70,7 +70,7 @@ TW.data.endings = {
       "vi": "Vợ mới",
       "en": "Tư Meets His New Wife"
     },
-    "text": {"vi":"Một cô gái váy đỏ bước xuống bến: “Ông là chồng em hả?”","en":"A girl in a red dress steps onto the pier: “Are you my husband?”"},
+    "text": {"vi":"Một cô gái váy đỏ bước xuống bến: “Ông là chồng em hả?” Ông Tư có một người vợ mới hiền lành, tử tế, sống hạnh phúc trọn đời bên ông.","en":"A girl in a red dress steps onto the pier: “Are you my husband?” Tư now has a gentle, kind new wife who stays happily by his side for the rest of his life."},
     "img": "",
     "win": true
   },

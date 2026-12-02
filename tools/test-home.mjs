@@ -79,7 +79,8 @@ saved.clear();
 ctx.TW.data.events=[];
 game.init();
 const ui=new Element(), wish=new Element();
-home.init(ui,wish);
+const overlay=new Element();
+home.init(ui,wish,overlay);
 let currentUI=ui;
 const press = prefix => {
   if(prefix==='Sang ngày' && game.prog().family.storyPending){
@@ -113,13 +114,26 @@ game.state.state='wish';vm.runInContext('Math.random=()=>0',ctx);
 game.prog().goldenCaught=1;
 wish.children[0].onclick();assert.equal(game.prog().family.ending,null);
 game.prog().goldenCaught=2;
-wish.children[0].onclick();assert.equal(game.prog().family.ending,'Duyên mới bên bến nước');
+function useFamilyWish(){
+  const g=game.state,h=game.prog().family;
+  h.atHome=false;g.state='wish';g.wish={name:'Chuỗi ngọc trai'};
+  home.update();
+  assert.equal(overlay.hidden,false);
+  const loss=h.love<30?'Nhã bỏ đi':h.love<=60?'−60 Tâm tình, Nhã bỏ đi':'−60 Tâm tình';
+  assert.equal(wish.children[0].textContent,'Ước đổi vợ · '+[1,3,5,7][h.house]+'% có vợ mới · thua: '+loss);
+  wish.children[0].onclick();
+  assert.equal(overlay.hidden,true);
+  assert.equal(g.wish,null);
+  assert.equal(g.state,'home');
+  assert.equal(h.atHome,true);
+}
+useFamilyWish();assert.equal(game.prog().family.ending,'Duyên mới bên bến nước');
 press('Chơi lại');game.prog().goldenCaught=2;game.state.state='wish';vm.runInContext('Math.random=()=>0.99',ctx);
-wish.children[0].onclick();assert.equal(game.prog().family.love,10);
-press('Ra biển');game.state.state='wish';wish.children[0].onclick();
+useFamilyWish();assert.equal(game.prog().family.love,10);
+press('Ra biển');useFamilyWish();
 assert.equal(game.prog().family.ending,'mat-bong');
 press('Chơi lại');game.prog().goldenCaught=2;game.prog().family.love=50;game.state.state='wish';
-wish.children[0].onclick();assert.equal(game.prog().family.ending,'Chiếc ghế trống');
+useFamilyWish();assert.equal(game.prog().family.ending,'Chiếc ghế trống');
 const keepBest=game.prog().bestDays;
 const refresh=()=>{const f=game.prog().family;f.pendingEvent=null;f.atHome=false;home.update();f.atHome=true;home.update();};
 // At low affection the unspent penalty becomes fatigue. A meal breaks the streak.
@@ -171,7 +185,8 @@ console.log('Đạt: chọn và lưu ngôn ngữ, đổi tại Nhà, bảng xế
 
 const hud = new Element();
 ctx.document.getElementById = id => ['tw-ui','tw-root'].includes(id) ? hud : hud.all().find(el=>el.id===id);
-ctx.TW.on = () => {};
+const listeners=new Map();
+ctx.TW.on=(name,listener)=>listeners.set(name,listener);
 ctx.TW.boat.rest = {px:0,pz:0};
 ctx.TW.state.hour = 6;
 ctx.TW.state.day = 1;
@@ -183,6 +198,21 @@ game.restart();
 game.state.tutStep = 1;
 ctx.TW.ui.init();
 ctx.TW.ui.update(0);
+// Weather and fatigue can arrive together. Each message gets its own reading time.
+const clock=ctx.performance;
+let now=0;
+ctx.performance={now:()=>now};
+const mood=hud.querySelector('.w-mood');
+listeners.get('mood')({id:'storm'});
+listeners.get('mood')({id:'storm'});
+game.prog().family.stamina=.19;
+ctx.TW.ui.update(0);
+assert.match(mood.textContent,/Bão tới/);
+now=2999;ctx.TW.ui.update(0);assert.match(mood.textContent,/Bão tới/);
+now=3000;ctx.TW.ui.update(0);
+now=3221;ctx.TW.ui.update(0);assert.match(mood.textContent,/Sức ông Tư/);
+game.prog().family.stamina=1;
+ctx.performance=clock;
 const label = cls => hud.all().find(el=>el.className===cls)?.textContent;
 assert.equal(label('w-action'),'Thả câu');
 hud.all().find(el=>el.className==='w-lang').onclick({stopPropagation(){}});

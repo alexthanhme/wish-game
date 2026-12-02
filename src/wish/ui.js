@@ -7,7 +7,7 @@
   const TW = window.TW, S = TW.state;
   const PAL = CV.data.palette;
   const RARE = { common: 'Thường gặp', uncommon: 'Ít gặp', rare: 'Hiếm', golden: 'Huyền thoại' };
-  let el = {}, lastHint = '', lastCount = '', moodT = 0, showFps = false, fpsT = 0, lastShow = null, lastWish = null, lastCoach = -1;
+  let el = {}, lastHint = '', lastCount = '', showFps = false, fpsT = 0, lastShow = null, lastWish = null, lastCoach = -1;
 
   function mk(parent, cls, text) { const d = document.createElement('div'); d.className = cls; if (text) d.textContent = text; parent.appendChild(d); return d; }
   // Cá dưới 1 kg ghi theo gam để con cá cơm không thành "0,02 kg".
@@ -137,7 +137,7 @@
     el.race=mk(ui,'w-race');
     el.raceLabel=mk(el.race,'w-race-label'); el.arrow=mk(el.race,'w-arrow','↑');
     el.distance=mk(el.race,'w-distance');el.distanceBar=mk(el.distance,'w-distance-bar');
-    el.mood = mk(ui, 'w-mood');
+    el.mood = mk(ui, 'w-mood'); el.mood.setAttribute('role','status');
     el.hint = mk(ui, 'w-hint');
     el.sub = mk(ui, 'w-sub');
     
@@ -169,7 +169,7 @@
     el.normalWish = button(row, 'w-btn w-gold', t('Ước'), () => TW.game.answerWish(true));
     el.release = button(row, 'w-btn', t('Thả cá, không ước'), () => TW.game.answerWish(false));
 
-    TW.home.init(ui, row);
+    TW.home.init(ui, row, el.wish);
     TW.cleanHUD.init(ui);
     TW.seaNews.init(ui);
     const lang = el.lang = document.createElement('button');
@@ -259,7 +259,7 @@
       el.wLead.textContent = t('Cá vàng cất tiếng: “Thả ta về biển, ta cho ông một điều ước.”');
       el.normalWish.textContent = t('Ước');
       el.release.textContent = t('Thả cá, không ước');
-      el.mood.textContent = el.moodWish ? t('Điều ước thành sự thật. Biển dữ thêm một bậc.') : t('Thời tiết: ') + t(TW.weather?.mood?.name || '');
+      if(currentNotice) el.mood.textContent=t(currentNotice);
       el.minute = -1;
       lastShow = lastWish = undefined;
       lastHint = lastCount = null;
@@ -284,11 +284,49 @@
     });
     showFps = TW.q.get('fps') === '1';
     if (showFps) el.fps = mk(ui, 'w-fps');
-    TW.on('mood', (m) => { el.moodWish = false; el.mood.textContent = t('Thời tiết: ') + t(m.name); el.mood.classList.add('w-show'); moodT = 5.5; });
-    TW.on('sea-warning',()=>{el.mood.textContent=CV.i18n.lang()==='vi'?'Sóng tạt qua mạn, cuốn mất một con cá.':'A wave swept a fish overboard.';el.mood.classList.add('w-show');moodT=4;});
+    TW.on('mood', weatherNotice);
+    TW.on('sea-warning',()=>queueNotice('Sóng tạt qua mạn, cuốn mất một con cá.'));
     TW.on('panel', (on) => { if (on) renderPanel(); el.panel.classList.toggle('w-show', !!on); });
-    TW.on('wish', (d) => { el.moodWish = true; el.mood.textContent = t('Điều ước thành sự thật. Biển dữ thêm một bậc.'); el.mood.classList.add('w-show'); moodT = 7; });
-    if (TW.weather && TW.weather.mood) { el.mood.textContent = t('Thời tiết: ') + t(TW.weather.mood.name); el.mood.classList.add('w-show'); moodT = 5.5; }
+    TW.on('wish',()=>queueNotice('Điều ước thành sự thật. Biển dữ thêm một bậc.'));
+    if (TW.weather?.mood) weatherNotice(TW.weather.mood);
+  }
+
+  const notices=[];
+  let currentNotice='', noticeUntil=0, lowStamina=false;
+  function queueNotice(key) {
+    if (key!==currentNotice && !notices.includes(key)) notices.push(key);
+  }
+  function weatherNotice(mood) {
+    queueNotice(['storm','squall'].includes(mood.id)?'Bão tới. Thu dây sớm hoặc về nhà trú bão.':mood.name);
+  }
+  function updateNotices(hidden,atHome,stamina) {
+    if(atHome) {
+      notices.length=0;
+      currentNotice=''; lowStamina=false;
+    } else if(!hidden) {
+      const low=stamina<=.2;
+      if(low && !lowStamina) queueNotice('Sức ông Tư sắp hết. Chèo về nhà nghỉ nhé.');
+      lowStamina=low;
+    }
+    el.mood.hidden=hidden;
+    if(hidden){
+      if(currentNotice) notices.unshift(currentNotice);
+      currentNotice=''; noticeUntil=0;
+      el.mood.classList.remove('w-show');
+      return;
+    }
+    const now=performance.now();
+    if(now<noticeUntil)return;
+    if(currentNotice){
+      currentNotice=''; el.mood.classList.remove('w-show');
+      noticeUntil=now+220;
+    } else if(notices.length){
+      currentNotice=notices.shift();
+      const text=t(currentNotice);
+      el.mood.textContent=text;
+      el.mood.classList.add('w-show');
+      noticeUntil=now+Math.min(3000,2000+40*text.length);
+    }
   }
 
   // ---- sổ cá
@@ -461,6 +499,7 @@
     const sub = '';
     if (el.sub.textContent !== sub) el.sub.textContent = sub;
     const P = TW.game.prog(), atHome = !!(P && P.family && P.family.atHome), modal = atHome || !!G.panel || G.state === 'wish';
+    updateNotices(modal || racing || question || G.menu || G.photo || G.state==='show' || TW.awaitStart,atHome,P.family.stamina);
     el.menu.hidden = modal || G.state === 'show';
     if (el.menu.hidden && !document.getElementById('tw-top-actions').hidden) el.closeMenu();
     const free=!modal&&!racing&&!question&&!G.tutStep&&!G.menu&&['sail','wait'].includes(G.state)&&!TW.game.rig.tell;
@@ -513,7 +552,7 @@
     }
     el.cTap.style.opacity = G.state === 'show' && G.t > 0.9 ? 0.85 : 0;
     if (G.wish !== lastWish) {
-      lastWish = G.wish; el.wish.classList.toggle('w-show', !!G.wish);
+      lastWish = G.wish;
       if (G.wish) {
         const n=Math.max(1,P.goldenCaught), i=n<=3?n-1:3+(n-4)%2;
         const speech=[
@@ -527,7 +566,6 @@
         el.normalWish.hidden = false; el.wName.textContent = t(G.wish.name); el.wReward.textContent = t(G.wish.reward); el.wCost.textContent = t('Cái giá: ') + t(G.wish.cost); }
     }
 
-    if (moodT > 0) { moodT -= dt; if (moodT <= 0) el.mood.classList.remove('w-show'); }
     if (showFps) { fpsT -= dt; if (fpsT <= 0) { fpsT = 0.5; el.fps.textContent = TW.stats.fps + ' fps · q' + TW.quality.level + ' · ' + TW.canvas.width + '×' + TW.canvas.height + ' · ×' + TW.quality.scale.toFixed(2); } }
   }
   TW.ui = { init, update };

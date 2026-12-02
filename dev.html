@@ -106,13 +106,13 @@ html,body{margin:0;height:100%;background:#0a1424;overflow:hidden;overscroll-beh
 .w-mini,#tw-root .w-home .w-home-foot button{all:unset;cursor:pointer;pointer-events:auto;font:600 11px/1 "Be Vietnam Pro",sans-serif;color:#d8cdb8;padding:10px 4px;text-decoration:underline;text-underline-offset:3px}
 .w-mini.w-reset,#tw-root .w-home .w-home-foot button+button{color:#e9b4a6}
 .w-wish{position:absolute;inset:0;z-index:25;pointer-events:auto;display:none;align-items:center;justify-content:center;background:rgba(10,6,2,.72);text-shadow:none;padding:20px}
-.w-wish.w-show{display:flex}
+.w-wish:not([hidden]){display:flex}
 .w-wbox{max-width:420px;text-align:center;border:1px solid rgba(255,215,120,.5);border-radius:18px;padding:22px 20px;background:rgba(24,14,4,.88)}
 .w-wlead{font:italic 17px/1.45 "Times New Roman",serif;opacity:.9}
 .w-wname{font:700 30px "Times New Roman",Times,serif;color:#ffe29a;margin-top:14px}
 .w-wline{font-size:16px;margin-top:6px}
 .w-wcost{font-size:14px;color:#ff9f8a;margin-top:8px}
-.w-wrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-top:18px}.w-wrow button{width:100%;min-height:44px;box-sizing:border-box}
+.w-wrow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr;gap:10px;margin-top:18px}.w-wrow button{width:100%;min-height:44px;box-sizing:border-box}
 .w-fps{position:absolute;left:50%;top:calc(56px + env(safe-area-inset-top,0px));transform:translateX(-50%);opacity:.75;font:11px ui-monospace,Menlo,Consolas,monospace;white-space:nowrap}
 .w-probe{position:absolute;left:50%;bottom:calc(62px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:70;pointer-events:none;font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;color:#f0e6d2;background:rgba(3,6,12,.72);padding:6px 10px;border-radius:4px;white-space:pre;text-align:center;max-width:94%;overflow:hidden}
 .w-action.w-retract{border-color:#abb8bb}
@@ -242,6 +242,13 @@ html,body{margin:0;height:100%;background:#0a1424;overflow:hidden;overscroll-beh
 #tw-ui :is(.w-menu,.w-photo){display:grid;place-items:center;padding:0}#tw-ui :is(.w-menu,.w-photo)>svg{display:block;width:18px;height:18px}
 #tw-ui.w-options-open .w-menu,#tw-ui.w-options-open .w-photo{visibility:visible;z-index:9}
 #tw-ui .w-action.w-hooked:not(.w-alert){background:#12464de8;border-color:#ffe3a4;color:#fff;box-shadow:0 0 9px #ffe5b352;font-weight:600}
+.w-wrow button:nth-child(3){grid-column:1/-1}
+#tw-ui button,#tw-top-actions summary,.w-home article,.w-news,.w-hint,.w-comic-answer,.w-wlead{text-align:center}
+#tw-top-actions button,#tw-ui .w-row,.w-home-mood{justify-content:center}
+#tw-top-actions summary{padding-inline:0}.w-home .w-home-mood strong{margin-left:0}
+#tw-ui .w-home .w-home-foot button,#tw-ui .w-pfoot button{flex:1;min-height:44px;text-align:center;box-sizing:border-box}
+#tw-ui .w-mood{inset:calc(var(--head) + 72px) 0 auto;width:fit-content;max-width:calc(100% - 128px);margin:auto;padding:6px 10px;border-radius:10px;background:#112e36ed;pointer-events:none;transition:opacity .22s;z-index:3;text-shadow:none}
+#tw-ui .w-hint{left:0;right:0;margin-inline:auto}
 </style>
 </head>
 <body>
