@@ -299,8 +299,55 @@
   // Cá biến dị không ghi "Thường gặp": ghi "Cá/Mực/Bạch tuộc biến dị · kiểu biến dị".
   function mutantTag(f, id){
     const en=CV.i18n.lang()==='en', n=f.name||'';
-    const kind=/^Mực/.test(n)?['Mực','squid']:/^Bạch tuộc/.test(n)?['Bạch tuộc','octopus']:['Cá','fish'];
+    const kind=/^Mực/.test(n)?['Mực','squid']:/^Bạch tuộc/.test(n)?['Bạch tuộc','octopus']:/^Cua/.test(n)?['Cua','crab']:/^Lươn/.test(n)?['Lươn','eel']:['Cá','fish'];
     return (en?'Mutant '+kind[1]:kind[0]+' biến dị')+' · '+variant(id);
+  }
+  function rarityLabel(f) {
+    return (f.rarity === 'golden' || f.legendary || f.blackSeaOnly) ? t('Huyền thoại') : t(RARE[f.rarity]);
+  }
+  const SILH_PATHS = {
+    'cua-bien': 'M23,21 C23,13 30,10 37,10 C44,10 51,13 51,21 C51,28 45,32 37,32 C29,32 23,28 23,21 Z M24,15 L17,11 L10,13 L14,17 L18,16 L24,19 M24,26 L16,30 L8,27 L12,23 L17,24 L23,23 M48,14 L58,10 L62,12 M50,18 L61,17 L64,19 M50,23 L60,25 L63,28 M47,28 L55,34 L62,36 L58,31 Z M26,13 L23,9 M48,13 L51,9',
+    'luon-bien': 'M6,16 C12,13 18,16 25,19 C33,22 41,17 49,21 C55,24 60,26 64,25 C61,28 54,28 47,25 C39,21 31,26 23,23 C16,20 11,18 6,16 Z',
+    'muc-ong': 'M7,21 L18,11 L24,16 L40,17 L44,18 L62,14 L54,19 L61,21 L53,23 L62,27 L44,24 L40,25 L24,26 L18,31 Z',
+    'bach-tuoc': 'M11,18 C11,10 18,7 25,10 C30,12 31,17 31,20 C38,16 48,12 58,15 C51,18 44,19 36,21 C46,21 56,22 62,26 C52,26 44,24 35,24 C43,27 50,31 55,35 C45,33 38,29 31,26 C34,31 37,35 39,38 C32,35 27,30 24,25 C17,27 11,24 11,18 Z',
+    'ca-duoi': 'M8,21 L26,7 L40,18 L64,21 L40,24 L26,35 Z',
+    'ca-ngua': 'M24,12 L17,13 L18,15 L25,15 C28,17 29,21 26,25 C24,29 26,34 31,36 C36,37 39,34 38,30 C36,28 33,29 33,31 C35,33 33,34 31,33 C29,31 29,28 32,24 C36,19 36,12 31,8 L29,5 L26,8 Z',
+    'ca-noc': 'M12,21 C12,11 22,8 33,9 C42,10 47,15 51,19 L60,14 L58,21 L60,28 L51,23 C47,27 42,32 33,33 C22,34 12,31 12,21 Z',
+    'ca-buom': 'M9,21 L19,16 C23,9 33,6 44,11 L51,18 L60,15 L58,21 L60,27 L51,24 L44,31 C33,36 23,33 19,26 Z',
+    'ca-co': 'M4,22 L19,20 C24,11 33,5 45,8 L48,17 L56,18 L64,10 L59,21 L64,32 L56,24 L42,26 L24,25 L19,23 Z',
+    'ca-kiem-anh-kim': 'M2,21 L22,19 L27,16 L31,7 L35,16 L51,18 L54,16 L55,19 L65,9 L59,21 L65,33 L55,23 L48,26 L44,24 L27,25 L22,22 Z',
+    'ca-den-long': 'M14,22 C14,13 22,9 34,11 C42,12 48,16 52,19 L61,13 L59,21 L61,29 L52,23 C48,27 41,31 31,31 C20,31 14,27 14,22 Z M23,12 C18,6 11,8 9,14',
+    'ca-vang': 'M11,21 C14,14 23,11 34,12 L41,9 L45,15 C51,11 58,9 63,13 C59,17 57,19 63,21 C57,23 59,25 63,29 C58,33 51,31 45,27 L38,31 L34,29 C23,31 14,28 11,21 Z',
+    'hac-ngu': 'M6,21 C13,15 24,13 38,14 L46,11 L52,16 L64,10 L58,21 L64,32 L52,26 L44,29 L38,27 C24,28 13,26 6,21 Z'
+  };
+  function codexSvg(f, caught) {
+    const look = CV.data.fishLookFor ? CV.data.fishLookFor(f.id) : null;
+    let d = SILH_PATHS[f.id];
+    if (!d && look && look.body && look.body.profileCurve) {
+      const B = look.body, H = Math.min(13.5, Math.max(5.5, 42 / (B.aspect || 3.4)));
+      const x0 = 9, w = 42, yc = 21, ptsT = [], ptsB = [];
+      for (const [u, top, bot] of B.profileCurve) {
+        ptsT.push((x0 + u * w).toFixed(1) + ',' + (yc - top * H).toFixed(1));
+        ptsB.unshift((x0 + u * w).toFixed(1) + ',' + (yc + bot * H).toFixed(1));
+      }
+      const sh = look.tail?.shape, tx = x0 + w;
+      const tail = sh === 'rounded'
+        ? ` L${(tx + 10).toFixed(1)},${(yc - H * 0.72).toFixed(1)} Q${(tx + 14).toFixed(1)},${yc} ${(tx + 10).toFixed(1)},${(yc + H * 0.72).toFixed(1)}`
+        : sh === 'lunate'
+        ? ` L${(tx + 12).toFixed(1)},${(yc - H * 1.05).toFixed(1)} L${(tx + 5).toFixed(1)},${yc} L${(tx + 12).toFixed(1)},${(yc + H * 1.05).toFixed(1)}`
+        : ` L${(tx + 11).toFixed(1)},${(yc - H * 0.85).toFixed(1)} L${(tx + 5).toFixed(1)},${yc} L${(tx + 11).toFixed(1)},${(yc + H * 0.85).toFixed(1)}`;
+      const fin = ` M${(x0 + w * 0.34).toFixed(1)},${(yc - H * 0.86).toFixed(1)} L${(x0 + w * 0.56).toFixed(1)},${(yc - H * 1.38).toFixed(1)} L${(x0 + w * 0.72).toFixed(1)},${(yc - H * 0.68).toFixed(1)}`;
+      d = 'M' + ptsT.join(' L') + tail + ' L' + ptsB.join(' L') + ' Z' + fin;
+    }
+    const isLeg = f.rarity === 'golden' || f.legendary || f.blackSeaOnly;
+    if (!caught) {
+      const stroke = isLeg ? 'rgba(248,208,120,.65)' : 'rgba(170,210,235,.42)';
+      const dot = f.id === 'ca-den-long' ? '<circle cx="9" cy="14" r="2.1" fill="rgba(110,245,255,.55)"/>' : '';
+      return '<svg class="w-silh w-silh-off" viewBox="0 0 68 42" width="56" height="34" aria-hidden="true"><path d="' + (d || 'M10,21 Q32,10 56,21 Q32,32 10,21 Z') + '" fill="#060c14" stroke="' + stroke + '" stroke-width="1.35" stroke-linejoin="round" stroke-linecap="round"/>' + dot + '</svg>';
+    }
+    const cTop = look?.gradient?.dorsal || '#4b8ca8', cMid = look?.gradient?.lateral || '#9ac6d6';
+    const gid = 'g_' + f.id.replace(/[^a-z0-9]/g, '');
+    return '<svg class="w-silh" viewBox="0 0 68 42" width="56" height="34" aria-hidden="true"><defs><linearGradient id="' + gid + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="' + cTop + '"/><stop offset="100%" stop-color="' + cMid + '"/></linearGradient></defs><path d="' + (d || 'M10,21 Q32,10 56,21 Q32,32 10,21 Z') + '" fill="url(#' + gid + ')" stroke="rgba(255,255,255,.35)" stroke-width="1" stroke-linejoin="round"/></svg>';
   }
   function renderPanel() {
     const g = TW.game, P = g.prog(), pack = g.pack(), j = (P.journal[P.packId] || {}), p = el.panel;
@@ -341,14 +388,18 @@
       return;
     }
     if(P.escapedTornado)mk(p,'w-pstat',CV.i18n.lang()==='vi'?'✦ Thoát vòi rồng':'✦ Waterspout survivor');
-    const got = pack.fish.filter((f) => j[f.id]).length;
-    mk(p, 'w-pstat', P.coins + t(' xu · ') + got + '/' + pack.fish.length + t(' loài · ') + P.wishes + t(' điều ước đã nhận'));
+    const activeFish = pack.fish.filter((f) => !f.retired);
+    const visibleFish = pack.fish.filter((f) => !f.retired || j[f.id]);
+    const got = activeFish.filter((f) => j[f.id]).length;
+    mk(p, 'w-pstat', P.coins + t(' xu · ') + got + '/' + activeFish.length + t(' loài · ') + P.wishes + t(' điều ước đã nhận'));
     const list = mk(p, 'w-plist');
-    pack.fish.forEach((f) => {
+    visibleFish.forEach((f) => {
       const e = j[f.id], r = e ? button(list, 'w-row w-r-' + f.rarity, '', () => g.view(f.id)) : mk(list, 'w-row w-unknown');
+      const icon = mk(r, 'w-rico');
+      icon.innerHTML = codexSvg(f, !!e);
       const a = mk(r, 'w-rmain');
       mk(a, 'w-rname', e ? t(f.name) : '???');
-      mk(a, 'w-rsub', e ? t(RARE[f.rarity]) + t(' · đã câu ') + e.count + t(' · nặng nhất ') + kg(e.bestKg) : f.rarity === 'golden' ? t('Chỉ gặp trong quầng sáng vàng') : t(RARE[f.rarity]) + t(' · chưa câu được'));
+      mk(a, 'w-rsub', e ? rarityLabel(f) + t(' · đã câu ') + e.count + t(' · nặng nhất ') + kg(e.bestKg) : f.rarity === 'golden' ? t('Chỉ gặp trong quầng sáng vàng') : rarityLabel(f) + t(' · chưa câu được'));
       for(const [id,n] of Object.entries(e?.variants||{}))mk(a,'w-rsub',variant(id)+' ×'+n);
       mk(r, 'w-rprice', e ? (f.rarity === 'golden' ? t('xem ›') : f.sellPrice + t(' xu ›')) : '');
     });
@@ -433,8 +484,8 @@
       el.card.classList.toggle('w-show', !!s); el.ui.classList.toggle('w-showing', !!s);
       if (s) {
         const f = s.fish;
-        el.card.className = 'w-card w-show w-r-' + f.rarity;
-        el.cTag.textContent = s.mutant ? mutantTag(f, s.mutant) : t(RARE[f.rarity]);
+        el.card.className = 'w-card w-show w-r-' + (f.legendary || f.blackSeaOnly ? 'golden' : f.rarity);
+        el.cTag.textContent = s.mutant ? mutantTag(f, s.mutant) : rarityLabel(f);
         el.cName.textContent = t(f.name);
         el.cSci.textContent = f.scientificName || '';
         const length = TW.game.catchLength(f, s.weightKg, s.lengthCm);

@@ -26,82 +26,83 @@
   // Đường cong mặt cắt dọc thân chuẩn hóa: [x01 (0=mũi..1=gốc đuôi), caoLưng 0..1, sâuBụng 0..1, dàyNgang 0..1]
   // Giúp lõi dựng lưới 3D tròn lẳn tự nhiên thay vì dẹt phẳng.
   var LOOKS = {
-    // 1. CÁ NỤC SUÔN (Decapterus maruadsi) — thân thoi tròn săn chắc, sọc vàng đồng dọc đường bên, đốm đen nắp mang
+    // 1. CÁ NỤC SUÔN (Decapterus macarellus) — thân thoi dẹp, sọc vàng dọc thân, đốm đen mép nắp mang, hàng vảy cứng đuôi (scute), đuôi chẻ sâu
     'ca-nuc': {
       id: 'ca-nuc',
       commonName: 'Cá nục suôn',
       body: {
-        aspect: 3.9,          // dài / cao thân (không tính vây đuôi)
-        thickness: 0.62,      // độ dày ngang / chiều cao thân (mình tròn thoi)
-        headRatio: 0.24,      // tỷ lệ đầu / chiều dài thân
-        snoutSharpness: 0.68,
-        peduncleHeight: 0.085,// cuống đuôi thon gọn có vảy gờ cứng
+        form: 'scad',
+        aspect: 4.15,         // thân thoi dài gọn, dẹp hai bên
+        thickness: 0.48,      // dẹp ngang hơn bản cũ để khác rõ cá cơm/cá mòi
+        headRatio: 0.245,
+        snoutSharpness: 0.74,
+        peduncleHeight: 0.068,// cuống đuôi rất mảnh có hàng vảy cứng (scute)
         profileCurve: [
           [0.00, 0.00, 0.00, 0.00],
-          [0.08, 0.34, 0.28, 0.36],
-          [0.22, 0.76, 0.70, 0.78],
-          [0.38, 0.98, 0.96, 1.00],
-          [0.55, 0.92, 0.90, 0.92],
-          [0.72, 0.66, 0.62, 0.68],
-          [0.86, 0.32, 0.30, 0.38],
-          [0.95, 0.16, 0.16, 0.22],
-          [1.00, 0.14, 0.14, 0.16]
+          [0.08, 0.34, 0.28, 0.34],
+          [0.22, 0.78, 0.70, 0.76],
+          [0.38, 1.00, 0.94, 0.98],
+          [0.56, 0.90, 0.86, 0.88],
+          [0.74, 0.58, 0.54, 0.60],
+          [0.88, 0.24, 0.22, 0.30],
+          [0.95, 0.12, 0.12, 0.19],
+          [1.00, 0.10, 0.10, 0.14]
         ]
       },
       gradient: {
-        dorsal: '#163d52',     // lưng xanh lam lục biển sâu
-        upperFlank: '#3b738c', // hông trên xanh ngọc thép
-        lateral: '#8fb2c2',    // trục giữa ánh bạc lam
-        lowerFlank: '#d2e0e8', // hông dưới bạc sáng
-        belly: '#f2f6f8',      // bụng trắng xà cừ
-        stops: [0.0, 0.28, 0.52, 0.74, 1.0]
+        dorsal: '#0e354d',     // lưng xanh biển sâu ánh lam lục
+        upperFlank: '#2b6a86', // hông trên xanh thép óng
+        lateral: '#9bc0cf',    // trục giữa ánh bạc sáng
+        lowerFlank: '#d7e5ec', // hông dưới bạc mượt
+        belly: '#f4f8fa',      // bụng trắng xà cừ
+        stops: [0.0, 0.27, 0.50, 0.74, 1.0]
       },
       iridescence: {
-        strength: 0.72,
-        fresnelPower: 2.4,
-        wetness: 0.90,
-        roughness: 0.18,
-        tintPrimary: '#63d4c6',   // ánh xanh ngọc lục bảo khi nghiêng nắng
-        tintSecondary: '#c8a2e8'  // ánh hồng tím nhẹ dọc bụng bạc
+        strength: 0.78,
+        fresnelPower: 2.3,
+        wetness: 0.93,
+        roughness: 0.16,
+        tintPrimary: '#5cdcc8',
+        tintSecondary: '#d6b6f0'
       },
       scales: {
-        size: 0.026,          // vảy nhỏ mịn ánh bạc
-        relief: 0.32,
-        rimTint: '#e3f0f5'
+        size: 0.025,
+        relief: 0.34,
+        rimTint: '#e6f3f8'
       },
       markings: {
-        lateralStripe: { color: '#d4b257', y: 0.53, width: 0.048, alpha: 0.82, scutesFrom: 0.62 }, // sọc vàng đồng + gờ vảy đuôi
-        gillSpot: { color: '#101820', x: 0.23, y: 0.60, radius: 0.024, alpha: 0.92 },              // chấm đen đặc trưng mép nắp mang
+        lateralStripe: { color: '#ebc546', y: 0.53, width: 0.056, alpha: 0.92, metallic: 0.62, scutesFrom: 0.58 },
+        gillSpot: { color: '#080e14', x: 0.235, y: 0.60, radius: 0.028, alpha: 0.96 },
         bars: null,
         spots: null,
         patches: null
       },
       fins: {
-        baseColor: '#b9c9b8',
-        tipColor: '#d9c97e',  // vây đuôi và vây lưng phớt vàng lục nhạt đặc trưng cá nục tươi
-        rimColor: '#52635c',
-        rayColor: '#e8efe6',
-        pectoralColor: '#dce6ea',
-        opacityBase: 0.76,
-        opacityTip: 0.32,
-        lengthScale: 1.0,
-        finlets: 1            // 1 vây phụ nhỏ sát gốc đuôi
+        baseColor: '#b5c8b4',
+        tipColor: '#decb6c',
+        rimColor: '#3f524c',
+        rayColor: '#eef4ea',
+        pectoralColor: '#d9e7ec',
+        opacityBase: 0.78,
+        opacityTip: 0.34,
+        lengthScale: 1.02,
+        finlets: 1
       },
       tail: {
-        shape: 'forked-deep', // đuôi chẻ chữ V sâu, hai thùy nhọn gọn
-        lengthRatio: 0.22,
-        spread: 0.48,
-        notchDepth: 0.62,
+        shape: 'forked-deep',
+        lengthRatio: 0.25,
+        spread: 0.55,
+        notchDepth: 0.72,
         flowWave: 0.28
       },
       eye: {
-        pos: [0.11, 0.58],
-        sizeRatio: 0.058,     // mắt cá nục to trong
-        irisInner: '#e6d39c',
-        irisOuter: '#8c99a6',
-        pupil: '#070a0f',
+        pos: [0.105, 0.58],
+        sizeRatio: 0.060,
+        irisInner: '#ebd89a',
+        irisOuter: '#7c8f9e',
+        pupil: '#06090e',
         specular: '#ffffff',
-        gloss: 0.95
+        gloss: 0.96
       }
     },
 
@@ -873,82 +874,83 @@
       }
     },
 
-    // 12. CÁ MÚ ĐỐM CAM (Epinephelus coioides) — thân vạm vỡ nâu đồng rạn đá, đai vằn sẫm & đốm cam cháy nổi bật
+    // 12. CÁ MÚ ĐỎ CHẤM (Epinephelus / Cephalopholis) — thân dày vạm vỡ, miệng rộng hàm dưới nhô, chấm tròn khắp thân & vây, đuôi tròn
     'ca-mu': {
       id: 'ca-mu',
       commonName: 'Cá mú',
       body: {
-        aspect: 2.75,
-        thickness: 0.66,
-        headRatio: 0.30,
-        snoutSharpness: 0.46,
-        peduncleHeight: 0.155,
+        form: 'grouper',
+        aspect: 2.52,
+        thickness: 0.72,
+        headRatio: 0.34,
+        snoutSharpness: 0.44,
+        peduncleHeight: 0.18,
         profileCurve: [
           [0.00, 0.00, 0.00, 0.00],
-          [0.09, 0.46, 0.42, 0.50],
-          [0.24, 0.86, 0.82, 0.88],
-          [0.44, 1.00, 0.98, 1.00],
-          [0.64, 0.90, 0.88, 0.90],
-          [0.82, 0.64, 0.62, 0.66],
-          [0.94, 0.42, 0.42, 0.44],
-          [1.00, 0.32, 0.32, 0.34]
+          [0.08, 0.44, 0.48, 0.52],
+          [0.24, 0.88, 0.86, 0.90],
+          [0.44, 1.02, 1.00, 1.00],
+          [0.64, 0.92, 0.88, 0.90],
+          [0.82, 0.68, 0.64, 0.68],
+          [0.94, 0.48, 0.46, 0.48],
+          [1.00, 0.38, 0.38, 0.40]
         ]
       },
       gradient: {
-        dorsal: '#3b3022',
-        upperFlank: '#6e5a3e',
-        lateral: '#a8916d',
-        lowerFlank: '#cfbda0',
-        belly: '#ebe0ce',
-        stops: [0.0, 0.30, 0.55, 0.78, 1.0]
+        dorsal: '#7a1c14',
+        upperFlank: '#b83522',
+        lateral: '#d95838',
+        lowerFlank: '#eb8b66',
+        belly: '#f6dac8',
+        stops: [0.0, 0.28, 0.54, 0.78, 1.0]
       },
       iridescence: {
-        strength: 0.58,
-        fresnelPower: 2.6,
-        wetness: 0.92,
-        roughness: 0.20,
-        tintPrimary: '#ff9d4d',
-        tintSecondary: '#a3d9b8'
+        strength: 0.56,
+        fresnelPower: 2.4,
+        wetness: 0.94,
+        roughness: 0.19,
+        tintPrimary: '#ff8a48',
+        tintSecondary: '#ffd28c'
       },
-      scales: { size: 0.024, relief: 0.34, rimTint: '#e3d2b6' },
+      scales: { size: 0.023, relief: 0.36, rimTint: '#f5b89a' },
       markings: {
         lateralStripe: null,
-        gillSpot: { color: '#d94e14', x: 0.22, y: 0.52, radius: 0.032, alpha: 0.72 },
+        gillSpot: null,
         bars: {
           type: 'vertical',
-          color: '#261d12',
+          color: '#4f0e0a',
           count: 5,
-          xMin: 0.28,
-          xMax: 0.88,
-          yMin: 0.28,
+          xMin: 0.26,
+          xMax: 0.86,
+          yMin: 0.34,
           yMax: 0.96,
-          tilt: 0.18,
-          width: 0.048,
-          alpha: 0.52
+          tilt: 0.14,
+          width: 0.052,
+          alpha: 0.28
         },
-        spots: { color: '#f05416', zone: 'flank-sparkle', count: 22, size: 0.015, alpha: 0.95 },
+        spots: { color: '#590d0a', zone: 'all-over', count: 36, size: 0.017, alpha: 0.88 },
         patches: null
       },
       fins: {
-        baseColor: '#695339',
-        tipColor: '#bf5624',
-        rimColor: '#e89d54',
-        rayColor: '#bfa47e',
-        pectoralColor: '#ab6938',
-        opacityBase: 0.88,
-        opacityTip: 0.48,
-        lengthScale: 1.15,
+        baseColor: '#a82c1d',
+        tipColor: '#d95432',
+        rimColor: '#f7c288',
+        rayColor: '#e88b68',
+        pectoralColor: '#cf482b',
+        opacityBase: 0.90,
+        opacityTip: 0.54,
+        lengthScale: 1.12,
         finlets: 0
       },
-      tail: { shape: 'emarginate', lengthRatio: 0.23, spread: 0.48, notchDepth: 0.08, flowWave: 0.22 },
+      tail: { shape: 'rounded', lengthRatio: 0.24, spread: 0.56, notchDepth: 0.0, flowWave: 0.22 },
       eye: {
-        pos: [0.11, 0.62],
-        sizeRatio: 0.052,
-        irisInner: '#f29f3d',
-        irisOuter: '#4f351c',
-        pupil: '#070605',
+        pos: [0.135, 0.65],
+        sizeRatio: 0.056,
+        irisInner: '#ffba42',
+        irisOuter: '#8c2214',
+        pupil: '#070505',
         specular: '#ffffff',
-        gloss: 0.95
+        gloss: 0.96
       }
     },
 
@@ -1146,22 +1148,22 @@
     'muc-ong': {
       id: 'muc-ong',
       body: {
-        form: 'squid', aspect: 3.15, thickness: 0.66, headRatio: 0.68, snoutSharpness: 0.88, peduncleHeight: 0.16, translucency: 0.52,
+        form: 'squid', aspect: 3.45, thickness: 0.64, headRatio: 0.68, snoutSharpness: 0.90, peduncleHeight: 0.14, translucency: 0.46,
         profileCurve: [
-          [0.00, 0.00, 0.00, 0.00], [0.16, 0.46, 0.46, 0.46], [0.40, 0.84, 0.84, 0.84],
-          [0.64, 0.92, 0.92, 0.92], [0.78, 0.70, 0.70, 0.70], [1.00, 0.56, 0.56, 0.56]
+          [0.00, 0.00, 0.00, 0.00], [0.16, 0.44, 0.44, 0.44], [0.40, 0.84, 0.84, 0.84],
+          [0.64, 0.90, 0.90, 0.90], [0.78, 0.68, 0.68, 0.68], [1.00, 0.54, 0.54, 0.54]
         ]
       },
-      gradient: { dorsal: '#8e285c', upperFlank: '#cf528c', lateral: '#f29bc4', lowerFlank: '#fad2e6', belly: '#fff2f8', stops: [0.0, 0.26, 0.54, 0.78, 1.0] },
-      iridescence: { strength: 0.92, fresnelPower: 1.8, wetness: 0.98, roughness: 0.10, tintPrimary: '#ff8ce6', tintSecondary: '#70e8ff' },
-      scales: { size: 0.072, relief: 0.08, rimTint: '#ffd6f2' },
+      gradient: { dorsal: '#8c2d34', upperFlank: '#c76868', lateral: '#e8b6b0', lowerFlank: '#f7e4df', belly: '#fff6f4', stops: [0.0, 0.26, 0.52, 0.78, 1.0] },
+      iridescence: { strength: 0.78, fresnelPower: 1.9, wetness: 0.97, roughness: 0.12, tintPrimary: '#ffb4c8', tintSecondary: '#a8e6ff' },
+      scales: { size: 0.072, relief: 0.0, rimTint: '#ffe2e0' },
       markings: {
-        spots: { color: '#9c2058', zone: 'flank-sparkle', count: 42, size: 0.022, alpha: 0.72 },
+        spots: { color: '#7a1c1e', zone: 'all-over', count: 48, size: 0.013, alpha: 0.82 },
         bars: null, gillSpot: null
       },
-      fins: { baseColor: '#e06aa4', tipColor: '#ffa8d8', rimColor: '#7a1c4c', rayColor: '#ffd4ee', pectoralColor: '#f598c8', opacityBase: 0.80, opacityTip: 0.36, lengthScale: 1.0, finlets: 0 },
-      tail: { shape: 'emarginate', lengthRatio: 0.12, spread: 0.30, notchDepth: 0.0, flowWave: 0.52 },
-      eye: { pos: [0.64, 0.54], sizeRatio: 0.076, irisInner: '#7ce8ff', irisOuter: '#281842', pupil: '#040208', specular: '#ffffff', gloss: 0.99 }
+      fins: { baseColor: '#d98a8a', tipColor: '#f5cdc8', rimColor: '#7a252a', rayColor: '#ffe4e0', pectoralColor: '#ebaba6', opacityBase: 0.78, opacityTip: 0.34, lengthScale: 1.0, finlets: 0 },
+      tail: { shape: 'emarginate', lengthRatio: 0.12, spread: 0.30, notchDepth: 0.0, flowWave: 0.46 },
+      eye: { pos: [0.70, 0.54], sizeRatio: 0.088, irisInner: '#80d8f0', irisOuter: '#1c1428', pupil: '#040206', specular: '#ffffff', gloss: 0.99 }
     },
 
     'bach-tuoc': {
@@ -1267,6 +1269,72 @@
       },
       tail: { shape: 'lunate', lengthRatio: 0.28, spread: 0.64, notchDepth: 0.78, flowWave: 0.26 },
       eye: { pos: [0.095, 0.58], sizeRatio: 0.048, irisInner: '#ffb732', irisOuter: '#b81d0a', pupil: '#050202', specular: '#fff2c2', gloss: 1.0 }
+    },
+
+    // =========================================================================
+    // PREVIEW LOÀI MỚI — Cua biển (Scylla serrata) & Lươn biển (Conger cinereus)
+    // =========================================================================
+    'cua-bien': {
+      id: 'cua-bien',
+      commonName: 'Cua biển',
+      body: {
+        form: 'crab', aspect: 1.45, thickness: 1.35, headRatio: 0.28, snoutSharpness: 0.35, peduncleHeight: 0.14,
+        profileCurve: [
+          [0.00, 0.00, 0.00, 0.00], [0.25, 0.55, 0.45, 0.75], [0.55, 0.82, 0.60, 1.00], [1.00, 0.40, 0.32, 0.60]
+        ]
+      },
+      gradient: { dorsal: '#23351d', upperFlank: '#3d522a', lateral: '#5e6b36', lowerFlank: '#9a8e56', belly: '#dfd4ad', stops: [0.0, 0.28, 0.54, 0.78, 1.0] },
+      iridescence: { strength: 0.22, fresnelPower: 2.8, wetness: 0.44, roughness: 0.48, tintPrimary: '#7ec472', tintSecondary: '#c48e44' },
+      scales: { size: 0.068, relief: 0.0, rimTint: '#c8cf9c' },
+      markings: { spots: null, bars: null, gillSpot: null, patches: null },
+      fins: { baseColor: '#3a4c28', tipColor: '#b56c32', rimColor: '#1f2b16', rayColor: '#d9c58e', pectoralColor: '#566434', opacityBase: 0.96, opacityTip: 0.92, lengthScale: 1.0, finlets: 0 },
+      tail: { shape: 'emarginate', lengthRatio: 0.08, spread: 0.20, notchDepth: 0.0, flowWave: 0.12 },
+      eye: { pos: [0.25, 0.60], sizeRatio: 0.042, irisInner: '#2e3824', irisOuter: '#14180e', pupil: '#050604', specular: '#ffffff', gloss: 0.99 }
+    },
+
+    'ca-kiem-anh-kim': {
+      id: 'ca-kiem-anh-kim',
+      commonName: 'Cá Kiếm Ánh Kim',
+      body: {
+        form: 'swordfish', aspect: 4.05, thickness: 0.64, headRatio: 0.25, snoutSharpness: 0.92, peduncleHeight: 0.072,
+        profileCurve: [
+          [0.00, 0.00, 0.00, 0.00], [0.10, 0.46, 0.36, 0.44], [0.24, 0.94, 0.80, 0.88],
+          [0.42, 1.00, 0.92, 1.00], [0.64, 0.74, 0.68, 0.76], [0.84, 0.32, 0.30, 0.38],
+          [0.94, 0.15, 0.15, 0.24], [1.00, 0.12, 0.12, 0.18]
+        ]
+      },
+      gradient: { dorsal: '#121648', upperFlank: '#2c3ca8', lateral: '#7a8ce8', lowerFlank: '#c2ccf8', belly: '#eef4ff', stops: [0.0, 0.27, 0.52, 0.76, 1.0] },
+      iridescence: { strength: 1.08, fresnelPower: 1.85, wetness: 0.97, roughness: 0.10, tintPrimary: '#6c98ff', tintSecondary: '#dc72ff' },
+      scales: { size: 0.032, relief: 0.16, rimTint: '#c2d8ff' },
+      markings: {
+        lateralStripe: { color: '#9ab4ff', y: 0.54, width: 0.036, alpha: 0.62, metallic: 0.98 },
+        spots: null, bars: null, gillSpot: null, patches: null
+      },
+      fins: { baseColor: '#1d2778', tipColor: '#6d5ce8', rimColor: '#0c1036', rayColor: '#b8c8ff', pectoralColor: '#28368f', opacityBase: 0.92, opacityTip: 0.58, lengthScale: 1.22, finlets: 0 },
+      tail: { shape: 'lunate', lengthRatio: 0.30, spread: 0.82, notchDepth: 0.78, flowWave: 0.20 },
+      eye: { pos: [0.11, 0.56], sizeRatio: 0.056, irisInner: '#9ed8ff', irisOuter: '#282680', pupil: '#040410', specular: '#ffffff', gloss: 0.99 }
+    },
+
+    'luon-bien': {
+      id: 'luon-bien',
+      commonName: 'Lươn biển',
+      body: {
+        form: 'eel', aspect: 9.2, thickness: 0.92, headRatio: 0.15, snoutSharpness: 0.78, peduncleHeight: 0.04,
+        profileCurve: [
+          [0.00, 0.00, 0.00, 0.00], [0.12, 0.78, 0.72, 0.78], [0.42, 1.00, 0.96, 0.96],
+          [0.75, 0.62, 0.58, 0.50], [1.00, 0.16, 0.16, 0.10]
+        ]
+      },
+      gradient: { dorsal: '#223036', upperFlank: '#44585e', lateral: '#829599', lowerFlank: '#c5d2d6', belly: '#e4ecef', stops: [0.0, 0.28, 0.54, 0.78, 1.0] },
+      iridescence: { strength: 0.62, fresnelPower: 2.2, wetness: 0.97, roughness: 0.12, tintPrimary: '#7ec8c8', tintSecondary: '#c4b8d8' },
+      scales: { size: 0.060, relief: 0.0, rimTint: '#d0e2e6' },
+      markings: {
+        lateralStripe: { color: '#b8ccd0', y: 0.54, width: 0.022, alpha: 0.42 },
+        spots: null, bars: null, gillSpot: null, patches: null
+      },
+      fins: { baseColor: '#56686c', tipColor: '#303c40', rimColor: '#10161a', rayColor: '#98aeb2', pectoralColor: '#6c7e82', opacityBase: 0.86, opacityTip: 0.68, lengthScale: 1.0, finlets: 0 },
+      tail: { shape: 'rounded', lengthRatio: 0.08, spread: 0.24, notchDepth: 0.0, flowWave: 0.42 },
+      eye: { pos: [0.068, 0.62], sizeRatio: 0.026, irisInner: '#e0c678', irisOuter: '#4c5c58', pupil: '#05080a', specular: '#ffffff', gloss: 0.98 }
     }
   };
 

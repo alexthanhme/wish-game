@@ -277,7 +277,7 @@
 
   function fishTable() {
     const want = TW.q.get('fish');   // ?fish=ca-nuc: chỉ để thử một loài
-    return want ? CV.data.fish.filter((f) => f.id === want) : CV.data.fish;
+    return want ? CV.data.fish.filter((f) => f.id === want) : CV.data.fish.filter((f) => !f.retired);
   }
 
   function update(dt) {
@@ -295,7 +295,7 @@
     if(Math.floor(before*6)!==Math.floor(h.hour*6))persist();
     G.t+=dt;if(!reading)haloTick(dt,elapsed*60);
     // ?show=ca-bop: mở thẳng màn khoe cá của một loài, để chỉnh hình và chụp ảnh
-    if (dbgShow && S.time > 0.3 && G.state === 'sail') { const f = CV.data.fish.find((x) => x.id === dbgShow); dbgShow = null; if (f) openShow({ fish: f, weightKg: (f.weightKg[0] + f.weightKg[1]) / 2, lengthCm: 0, isNew: true, coins: Math.round(f.sellPrice || 0), view: false }); }
+    if (dbgShow && S.time > 0.3 && G.state === 'sail') { const f = CV.data.fish.find((x) => x.id === dbgShow) || (CV.data.previewFish || []).find((x) => x.id === dbgShow); dbgShow = null; if (f) openShow({ fish: f, mutant: TW.q.get('mutant') || null, weightKg: (f.weightKg[0] + f.weightKg[1]) / 2, lengthCm: 0, isNew: true, coins: Math.round(f.sellPrice || 0), view: false }); }
     // ---- hướng chèo, tính theo hướng ống kính
     let sx = stick.sx, sy = stick.sy;
     if (keys.ArrowLeft || keys.KeyA) sx -= 1; if (keys.ArrowRight || keys.KeyD) sx += 1;

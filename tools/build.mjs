@@ -114,7 +114,8 @@ html,body{margin:0;height:100%;background:#0a1424;overflow:hidden;overscroll-beh
 .w-pstat{font-size:14px;opacity:.85;margin-top:8px;margin-bottom:12px}
 .w-row{width:100%;box-sizing:border-box;text-align:left;color:inherit;border-top:0;border-right:0;border-bottom:0;pointer-events:auto;display:flex;align-items:center;justify-content:space-between;padding:12px 14px;margin-bottom:8px;border-radius:12px;background:rgba(240,230,210,.08);border-left:3px solid var(--rc,#bfe6f2);cursor:pointer}
 .w-row:hover:not(.w-unknown){background:rgba(240,230,210,.14)}
-.w-unknown{opacity:.45;cursor:default;border-left-color:transparent}
+.w-unknown{opacity:.86;cursor:default;border-left-color:rgba(160,200,225,.24)}.w-unknown .w-rname,.w-unknown .w-rsub{opacity:.66}
+.w-rico{flex:0 0 58px;height:36px;display:flex;align-items:center;justify-content:center;margin-right:10px}.w-silh{display:block;max-width:58px;max-height:36px}.w-silh-off{filter:drop-shadow(0 0 4px rgba(130,205,245,.34))}
 .w-cannot{opacity:.55}
 .w-rname{font-size:16.5px;font-weight:600}
 .w-rsub{font-size:13px;opacity:.78;margin-top:2px}
@@ -218,7 +219,7 @@ html,body{margin:0;height:100%;background:#0a1424;overflow:hidden;overscroll-beh
 #tw-root>[role=status]>svg{display:none}
 .w-race{position:absolute;inset:auto 14px calc(158px + env(safe-area-inset-bottom));margin:auto;width:fit-content;max-width:90%;padding:10px 16px;border-radius:14px;color:#fff6db;background:#102c34e8;text-align:center;font:600 14px system-ui}
 .w-arrow{font-size:26px}.w-distance{height:5px;background:#59696b;border-radius:4px;overflow:hidden}.w-distance-bar{height:100%;background:#acd9ab;transform-origin:left}
-.w-rmain{min-width:0;overflow-wrap:anywhere}.w-rprice{flex-shrink:0}
+.w-rmain{flex:1;min-width:0;overflow-wrap:anywhere}.w-rprice{flex-shrink:0}
 
 #tw-ui.w-dim :is(.w-menu,.w-photo,.w-book,.w-shop,.w-housebtn,.w-stick,.w-action,.w-count,.w-clock){opacity:.3}
 #tw-ui .w-photo{display:grid;place-items:center;right:auto;left:calc(max(12px,env(safe-area-inset-left)) + 6px);top:calc(var(--head) + 6px);z-index:6}

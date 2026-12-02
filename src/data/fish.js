@@ -99,10 +99,10 @@ CV.data.fish = [
 })();
 
 // Chiều dài ước lượng phục vụ trò chơi, nội suy theo căn bậc ba khối lượng.
-for (const [id, name, rarity, min, max, short, long, description, scientificName] of [
-  ["ca-moi","Cá mòi","common",0.04,0.22,12,23,"Một dải bạc lấp lánh theo đàn sát mặt nước.","Sardinella gibbosa"],
+for (const [id, name, rarity, min, max, short, long, description, scientificName, retired] of [
+  ["ca-moi","Cá mòi","common",0.04,0.22,12,23,"Một dải bạc lấp lánh theo đàn sát mặt nước.","Sardinella gibbosa",true],
   ["ca-doi","Cá đối","common",0.15,1.6,20,46,"Chiếc đuôi khỏe quẫy tung nước lợ ngoài cửa vịnh.","Mugil cephalus"],
-  ["ca-trich","Cá trích","common",0.08,0.5,16,33,"Vảy xanh bạc rơi lấp lánh trong lòng thúng.","Clupea pallasii"],
+  ["ca-trich","Cá trích","common",0.08,0.5,16,33,"Vảy xanh bạc rơi lấp lánh trong lòng thúng.","Clupea pallasii",true],
   ["ca-chim","Cá chim trắng","uncommon",0.25,2,17,39,"Thân cá dẹt như chiếc lá bạc giữa làn sóng.","Pampus argenteus"],
   ["ca-phen","Cá phèn","uncommon",0.08,0.65,14,30,"Đôi râu dưới cằm lần tìm mồi dưới đáy cát.","Upeneus moluccensis"],
   ["ca-mu","Cá mú","rare",1,8,34,72,"Những đốm cam nổi bật khi cá rời hốc đá.","Epinephelus coioides"],
@@ -112,7 +112,7 @@ for (const [id, name, rarity, min, max, short, long, description, scientificName
   const lengthAtKg = kg => Math.round(10 * (short + (long - short) *
     (Math.cbrt(kg) - Math.cbrt(min)) / (Math.cbrt(max) - Math.cbrt(min)))) / 10;
   CV.data.fish.push({ ...base, id, name, scientificName, description, weightKg: [min, max],
-    lengthCm: [short, long], lengthAtKg });
+    lengthCm: [short, long], lengthAtKg, ...(retired ? { retired: true } : {}) });
 }
 
 // 8 loài mới (Neon): 5 loài ban ngày dáng độc đáo + 3 loài biển đêm (chỉ cắn khi trời tối, giá cao đáng tiền)
@@ -181,9 +181,30 @@ for (const [id, name, rarity, min, max, short, long, description, scientificName
     {
       id: 'hac-ngu', name: 'Hắc Ngư', scientificName: 'Umbra abyssalis',
       rarity: 'rare', weightKg: [38, 120], lengthCm: [210, 340],
-      strength: 1.32, stamina: 11.5, sellPrice: 120, blackSeaOnly: true,
+      strength: 1.32, stamina: 11.5, sellPrice: 120, blackSeaOnly: true, legendary: true,
       description: 'Quái ngư biển đen dài quá hai mét, vảy than ánh lửa ngọc cùng hào quang u tối chỉ hiện khi biển nổi giận.',
       patterns: [{ id: 'bi-an-bien-den', segments: [r(1400, 0.32), s(650, 0.95, 'bob', 520), r(900, 0.38), s(980, 0.96, 'line', 580)] }]
+    },
+    {
+      id: 'cua-bien', name: 'Cua biển', scientificName: 'Scylla serrata',
+      rarity: 'uncommon', weightKg: [0.45, 1.8], lengthCm: [14, 24],
+      strength: 1.06, stamina: 6.5, sellPrice: 28,
+      description: 'Mai xanh rêu có hàng răng cưa hai bên, đôi càng lệch chắc khỏe và cặp chân bơi dẹt.',
+      patterns: [{ id: 'kep-cang', segments: [r(1100, 0.28), s(420, 0.84, 'bob', 440), r(900, 0.30), s(460, 0.80, 'line', 420)] }]
+    },
+    {
+      id: 'luon-bien', name: 'Lươn biển', scientificName: 'Conger cinereus',
+      rarity: 'rare', weightKg: [1.2, 6.5], lengthCm: [68, 138],
+      strength: 1.14, stamina: 7.5, sellPrice: 38,
+      description: 'Thân trụ dài uốn lượn mềm dẻo, vây lưng và vây hậu môn chạy liền một dải tới tận chóp đuôi.',
+      patterns: [{ id: 'uon-song', segments: [r(1350, 0.26), s(680, 0.88, 'line', 500), r(920, 0.32), s(540, 0.85, 'bob', 460)] }]
+    },
+    {
+      id: 'ca-kiem-anh-kim', name: 'Cá Kiếm Ánh Kim', scientificName: 'Xiphias gladius',
+      rarity: 'rare', weightKg: [60, 250], lengthCm: [165, 310],
+      strength: 1.28, stamina: 10.5, sellPrice: 115, legendary: true,
+      description: 'Thanh kiếm dẹt dài bằng một phần ba thân mình, vây lưng lưỡi liềm dựng sắc và lớp vảy ánh kim xanh tím rực sáng giữa khơi xa.',
+      patterns: [{ id: 'luoi-kiem-khơi-xa', segments: [r(1450, 0.30), s(680, 0.94, 'line', 520), r(950, 0.36), s(880, 0.95, 'bob', 560)] }]
     }
   ];
   for (const f of extra) {
@@ -193,6 +214,7 @@ for (const [id, name, rarity, min, max, short, long, description, scientificName
       (Math.cbrt(kg) - Math.cbrt(min)) / (Math.cbrt(max) - Math.cbrt(min)))) / 10;
     CV.data.fish.push(f);
   }
+  CV.data.previewFish = [];
 
   CV.data.mutants = {
     albino:     { id: 'albino',     name: 'Bạch tạng ánh ngọc', mult: 3, nightOnly: false },
@@ -224,7 +246,13 @@ for (const [id, name, rarity, min, max, short, long, description, scientificName
     'Bạch tạng ánh ngọc': 'Pearl Albino',
     'Khổng lồ': 'Giant',
     'Ánh kim bảy màu': 'Iridescent',
-    'Dạ quang': 'Bioluminescent'
+    'Dạ quang': 'Bioluminescent',
+    'Cua biển': 'Mud Crab',
+    'Mai xanh rêu có hàng răng cưa hai bên, đôi càng lệch chắc khỏe và cặp chân bơi dẹt.': 'Olive-moss serrated carapace, powerful asymmetrical claws, and flat rear swimming paddles.',
+    'Lươn biển': 'Conger Eel',
+    'Thân trụ dài uốn lượn mềm dẻo, vây lưng và vây hậu môn chạy liền một dải tới tận chóp đuôi.': 'Long sinuous cylindrical body with continuous dorsal and anal fins wrapping to the tail tip.',
+    'Cá Kiếm Ánh Kim': 'Gleaming Swordfish',
+    'Thanh kiếm dẹt dài bằng một phần ba thân mình, vây lưng lưỡi liềm dựng sắc và lớp vảy ánh kim xanh tím rực sáng giữa khơi xa.': 'A flat bill a third of its length, a rigid sickle dorsal fin, and shimmering violet-blue metallic flanks.'
   };
   if (CV.i18n && CV.i18n.t) {
     const origT = CV.i18n.t;

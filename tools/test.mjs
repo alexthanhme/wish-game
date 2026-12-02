@@ -91,6 +91,7 @@ for (const fish of CV.data.fish) for (const p of fish.patterns) {
   }
 }
 
+check(CV.data.fish.filter(f => !f.retired).length === 23, 'Phải có đúng 23 loài câu được');
 const originalIds = ['ca-nuc','ca-com','ca-bac-ma','ca-thu','ca-bop','ca-vang'];
 function sample(table) {
   seed = 12345;
@@ -103,7 +104,7 @@ function sample(table) {
     counts[fish.rarity]++;
     seen.add(fish.id);
   }
-  check(seen.size === table.filter(f=>f.id!=='hac-ngu').length - 1 && !seen.has('ca-vang'), 'Phân bố loài ngoài quầng');
+  check(seen.size === table.filter(f=>!f.retired && f.id!=='hac-ngu').length - 1 && !seen.has('ca-vang') && !seen.has('ca-moi') && !seen.has('ca-trich'), 'Phân bố loài ngoài quầng');
   return counts;
 }
 const before = sample(CV.data.fish.filter(f => originalIds.includes(f.id)));
@@ -157,9 +158,9 @@ for (const rarity of ['common','uncommon','rare','golden']) {
   for (const gear of [0,5]) {
     const score = simulateFight(rarity, gear);
     console.log(rarity, gear, score);
-    // 01/12 tối: dễ hơn ~10%; cá vàng nương tay để tuần đầu ai cũng có dịp câu được
-    const target = rarity === 'rare' ? (gear ? [620,700] : [340,390]) :
-      rarity === 'common' && !gear ? [740,800] : rarity === 'golden' ? (gear ? [880,950] : [540,610]) : null;
+    // 02/12: giảm độ khó thêm ~5% (vùng xanh *1.11, tốc độ kim giảm ~5%)
+    const target = rarity === 'rare' ? (gear ? [685,755] : [380,440]) :
+      rarity === 'common' && !gear ? [800,870] : rarity === 'golden' ? (gear ? [920,985] : [620,695]) : null;
     if (target) check(score >= target[0] && score <= target[1], 'Độ khó ' + rarity + ' bậc ' + gear);
   }
 }

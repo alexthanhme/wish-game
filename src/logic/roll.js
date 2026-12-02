@@ -40,6 +40,7 @@
     const black=input.fishTable.find(f=>f.id==='hac-ngu');
     for (var fish of input.fishTable) {
       if(fish===black)continue;
+      if (fish.retired && qFish !== fish.id) continue;
       if (hasTime && fish.nightOnly && !isNight && qFish !== fish.id) continue;
       pools[fish.rarity].push(fish);
       // Ban đêm ưu tiên tăng nhẹ tỷ lệ gặp loài biển đêm để thưởng công ở lại

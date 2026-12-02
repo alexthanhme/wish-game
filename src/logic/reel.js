@@ -12,11 +12,11 @@
     SAFE_LO: 0.35,
     SAFE_HI: 0.8,
     REEL_RATE: 0.3,    // căng thêm mỗi giây khi giữ, cá đang nghỉ
-    PULL_RATE: 1.2,    // căng thêm mỗi giây khi giữ, nhân với lực cá kéo
+    PULL_RATE: 1.14,   // 02/12: giảm 5% (1.2 -> 1.14)
     PULL_IDLE: 0.25,   // cá kéo vẫn làm căng dây một chút dù đã nhả tay
     SLACK_RATE: 0.6,   // chùng đi mỗi giây khi nhả
-    SNAP_MS: 500,
-    SLACK_MS: 1200,
+    SNAP_MS: 525,      // 02/12: tăng 5% (500 -> 525)
+    SLACK_MS: 1260,    // 02/12: tăng 5% (1200 -> 1260)
     START: 0.45,
     GRACE_MS: 700,     // sau khi cá cắn: dây đứng yên chừng này để người chơi kịp đặt tay
     // Nương tay cho người mới (ease 0..1, lõi game tự giảm dần theo số cá đã kéo lên):
@@ -90,14 +90,14 @@
   }
   function timing(fish, rod, line, novice, rough, random = Math.random, scale = 1) {
     const tier = { common: 0, uncommon: 1, rare: 2, golden: 3 }[fish.rarity];
-    // 01/12 tối: dễ hơn 10% cho mọi loài (vùng xanh rộng hơn, kim chậm hơn); cá vàng nương tay thêm
-    // (vùng rộng, 3 nhịp thay vì 4, luôn có ít nhất một lần cứu) để tuần đầu ai cũng có dịp câu được.
-    const width = (novice ? .42 : [.141, .145, .132, .15][tier] * 1.06) * (1 + .10 * rod) * scale * (tier === 3 ? 1.25 : 1);
+    // 02/12: giảm độ khó thêm ~5% cho toàn game (hệ số vùng xanh 1.06 -> 1.11, tốc độ kim giảm ~5%).
+    const width = (novice ? .42 : [.141, .145, .132, .15][tier] * 1.11) * (1 + .10 * rod) * scale * (tier === 3 ? 1.25 : 1);
     const s = { tier, width, novice, random, weather: rough && !novice ? 1.15 : 1,
       position: 0, direction: 1, speed: .5, changeIn: 0, pause: 0, elapsed: 0,
       needed: novice ? 1 : [2, 3, 3, 3][tier], hits: 0, perfect: true,
       retries: Math.floor(line / 2) + (tier === 3 ? 1 : 0), done: null, feedback: '' };
     if(fish.id==='hac-ngu'){s.black=true;s.warning=.6;s.needed=5;s.width*=.75;}
+    else if(fish.id==='ca-kiem-anh-kim'){s.needed=4;s.width*=.88;}
     setZone(s, .56);
     return s;
   }
@@ -136,7 +136,7 @@
     if (!s.novice && s.elapsed >= 7) { judge(s, true); return; }
     if (!s.novice && (s.changeIn -= dt) <= 0) {
       s.changeIn = .2 + .7 * s.random();
-      s.speed = [.96, 1.12, 1.18, 1.18][s.tier] + (.5 + .15 * Math.min(s.tier, 2)) * s.random();
+      s.speed = [.91, 1.06, 1.12, 1.12][s.tier] + (.5 + .15 * Math.min(s.tier, 2)) * s.random();
       if (s.random() < .08 + .09 * s.tier) s.direction *= -1;
       s.pause = s.random() < .08 + .04 * s.tier ? .035 + .06 * s.random() : 0;
     }
