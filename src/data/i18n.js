@@ -4,6 +4,7 @@
     "Cá Vàng sẽ ban cho ông một điều ước": "The Goldfish will grant you one wish.",
     "Đêm có bão, Hắc Ngư mới xuất hiện": "The Dark Fish appears only on stormy nights.",
     "Theo dấu cá heo, biết đâu gặp điều kỳ diệu": "Follow the dolphins. A little wonder may be waiting.",
+    "Nhớ trả nợ trước 7 ngày": "Remember to pay off the debt within 7 days.",
     "Chòi lá": "Thatched hut",
     "Vá mái": "Patched roof",
     "Nhà gạch": "Brick house",

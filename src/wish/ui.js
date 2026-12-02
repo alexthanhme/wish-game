@@ -145,17 +145,20 @@
     arrow.style.top=(50+100*dy*scale)+'%';
     arrow.style.transform='translate(-50%,-50%) rotate('+Math.atan2(dy*innerHeight,dx*innerWidth)+'rad)';
   }
-  const tips=['Cá Vàng sẽ ban cho ông một điều ước','Đêm có bão, Hắc Ngư mới xuất hiện','Theo dấu cá heo, biết đâu gặp điều kỳ diệu'];
+  const tips=['Cá Vàng sẽ ban cho ông một điều ước','Đêm có bão, Hắc Ngư mới xuất hiện','Theo dấu cá heo, biết đâu gặp điều kỳ diệu','Nhớ trả nợ trước 7 ngày'];
   let tipUntil=0;
   function legendTip(family,eligible) {
     if(!eligible){tipUntil=0;return '';}
     let plan=family.legendTips;
     if(plan?.day!==family.day){
-      plan=family.legendTips={day:family.day,left:2+Math.floor(Math.random()*2),next:family.hour+Math.random()*.5,index:plan?.index??Math.floor(Math.random()*3)};
+      plan=family.legendTips={day:family.day,left:2+Math.floor(Math.random()*2),next:family.hour+Math.random()*.5,index:plan?.index??Math.floor(Math.random()*tips.length)};
     }
     if(plan.left && family.hour>=plan.next){
       plan.left--;plan.next=family.hour+1+3*Math.random();
-      plan.index=(plan.index+1)%tips.length;tipUntil=performance.now()+4000;
+      plan.index=(plan.index+1)%tips.length;
+      // Mẹo trả nợ chỉ hiện khi còn nợ và chưa qua ngày 7
+      if(tips[plan.index]==='Nhớ trả nợ trước 7 ngày'&&(!family.debt||family.day>7))plan.index=(plan.index+1)%tips.length;
+      tipUntil=performance.now()+4000;
       TW.game.persist();
     }
     return performance.now()<tipUntil ? t(tips[plan.index]) : '';
