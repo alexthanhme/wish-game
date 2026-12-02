@@ -99,7 +99,7 @@
     const floorScale = 0.55;
     function frame(now) {
       requestAnimationFrame(frame);
-      if (lost) { last = now; return; }
+      if (lost || TW.rankings?.active) { last = now; return; }
       let rdt = (now - last) / 1000; last = now;
       if (!(rdt > 0)) rdt = 1 / 60;
       const dt = fixdt > 0 ? fixdt : Math.min(rdt, 0.05);

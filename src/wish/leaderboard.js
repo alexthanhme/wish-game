@@ -27,41 +27,76 @@
     }
     return r.json();
   }
-  async function open(parent,p){
-    const box=document.createElement('section');box.className='w-leaders';parent.replaceChildren(box);
-    const add=(tag,label)=>{const el=document.createElement(tag);el.textContent=label;box.appendChild(el);return el;};
-    add('h3',lang('Bảng xếp hạng','Leaderboard'));
+  function add(parent,tag,label,cls){
+    const el=document.createElement(tag);el.textContent=label||'';if(cls)el.className=cls;
+    parent.appendChild(el);return el;
+  }
+  const titles=()=>({seconds:lang('Trụ lâu nhất','Longest run'),grams:lang('Cá nặng nhất','Heaviest fish'),catches:lang('Tổng số cá','Most fish'),'hac-ngu':lang('Hắc Ngư','Blackfish'),'ca-kiem-anh-kim':lang('Cá Kiếm','Swordfish')});
+  const kg=g=>(g/1000).toLocaleString(CV.i18n.lang(),{maximumFractionDigits:3})+' kg';
+  async function entry(parent,p,fish,onSuccess){
+    if(isTest() || !p.rankToken || p.rankEligible===false)return;
+    if(fish ? fish.view || !['hac-ngu','ca-kiem-anh-kim'].includes(fish.fish.id) : !p.family.ending || p.rankSent)return;
     const own={...scores(p),token:p.rankToken,fish:p.rankFish,mutant:p.rankMutant||null,perfect:!!p.rankPerfect,skipped:Math.ceil(p.rankSkipped||0)};
-    const testRun=isTest();
-    add('p',lang('Ván này: ','This run: ')+duration(own.seconds)+' · '+own.grams+' g · '+own.catches+lang(' cá',' fish'));
-    function rejected(err){
-      if(!box.isConnected || testRun || p.rankEligible===false || err.status!==422 || err.reason!=='implausible')return;
-      const notice=add('p',lang('Hãy chơi vui vẻ, tận hưởng game. Đừng ăn gian nhé 😊','Play for fun and enjoy the game. No cheating, please 😊'));
-      notice.setAttribute('role','status');
-      notice.style.cssText='position:fixed;z-index:100;bottom:calc(24px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:max-content;max-width:min(86vw,390px);box-sizing:border-box;padding:10px 16px;border-radius:14px;background:#203e42;color:#fff;text-align:center;pointer-events:none';
-      setTimeout(()=>notice.remove(),4000);
-    }
-    let boards;
-    try{boards=await fetchScores();}catch{
-      add('p',lang('Chưa kết nối được bảng xếp hạng.','Rankings are currently offline.'));
-      return;
+    if(fish)Object.assign(own,{kind:'legend',fish:fish.fish.id,grams:Math.round(fish.weightKg*1000),cm:fish.lengthCm,perfect:!!fish.perfect,mutant:fish.mutant||null});
+    function error(err){
+      if(!parent.isConnected)return;
+      if(err.status===422 && err.reason==='implausible'){
+        const note=add(parent,'p',lang('Hãy chơi vui vẻ, tận hưởng game. Đừng ăn gian nhé 😊','Play for fun and enjoy the game. No cheating, please 😊'));
+        note.setAttribute('role','status');setTimeout(()=>note.remove(),4000);
+      }else add(parent,'p',err.status===429?lang('Đã đạt giới hạn gửi trong giờ.','Hourly limit reached.'):lang('Chưa thể ghi tên.','Could not submit.'));
     }
     try{
-      for(const [k,title] of [['seconds',lang('Trụ lâu nhất','Longest run')],['grams',lang('Cá nặng nhất','Heaviest fish')],['catches',lang('Tổng số cá','Most fish')]]){
-        add('h4',title);
-        if(!boards[k].length)add('p',lang('Chưa có kỷ lục','No records yet'));
-        boards[k].forEach((r,i)=>add('p',(i<3?'♛ ':'')+(i+1)+'. '+r.name+' · '+(k==='seconds'?duration(r.value):r.value+(k==='grams'?' g':''))));
-      }
-      if(!box.isConnected || testRun || p.rankEligible===false || !p.rankToken || !p.family.ending||p.rankSent||!(await fetchScores({...own,check:true})).eligible)return;
-      const field=add('input','');field.placeholder=lang('Tên trên bảng','Display name');field.maxLength=20;
-      const submit=add('button',lang('Ghi tên','Submit'));const skip=add('button',lang('Bỏ qua','Skip'));
-      skip.onclick=()=>{field.remove();submit.remove();skip.remove();};
-      submit.onclick=async()=>{submit.disabled=true;try{
-        const result=await fetchScores({...own,name:field.value});
-        if(result.accepted){p.rankSent=true;TW.game.persist();}
-        open(parent,p);
-      }catch(err){submit.disabled=false;if(err.field==='name')field.focus();else rejected(err);}};
-    }catch(err){rejected(err);}
+      if(!(await fetchScores({...own,check:true})).eligible || !parent.isConnected)return;
+      add(parent,'strong',lang('Lọt top 10','Top 10 catch'));
+      const field=add(parent,'input');field.maxLength=20;field.placeholder=lang('Tên trên bảng','Display name');
+      field.setAttribute('aria-label',field.placeholder);
+      const submit=add(parent,'button',lang('Ghi tên','Submit')),skip=add(parent,'button',lang('Bỏ qua','Skip'));
+      skip.onclick=()=>parent.replaceChildren();
+      submit.onclick=async()=>{
+        submit.disabled=true;
+        try{
+          const result=await fetchScores({...own,name:field.value});
+          if(result.accepted && !fish){p.rankSent=true;TW.game.persist();}
+          parent.replaceChildren();
+          add(parent,'p',result.accepted?lang('Đã ghi tên','Record saved'):lang('Bảng vừa có kỷ lục mới.','The standings have changed.'));
+          if(result.accepted && onSuccess)await onSuccess();
+        }catch(err){submit.disabled=false;if(err.field==='name')field.focus();else error(err);}
+      };
+    }catch(err){error(err);}
   }
-  TW.rankings={begin,open,seconds,duration};
+  let dialog;
+  async function open(p){
+    if(dialog)return;
+    const d=dialog=add(document.body,'dialog','','w-rank');
+    const wrap=add(d,'article'),head=add(wrap,'header');
+    add(head,'h2',lang('Bảng xếp hạng','Leaderboard'));
+    const close=add(head,'button','×');close.setAttribute('aria-label',lang('Đóng','Close'));close.onclick=()=>d.close();
+    d.onclose=()=>{dialog=null;d.remove();};
+    d.onkeydown=d.onkeyup=e=>e.stopPropagation();
+    d.showModal();
+    const tabs=add(wrap,'nav'),sub=add(wrap,'nav'),list=add(wrap,'ol'),form=add(wrap,'div','','w-entry');
+    const labels=titles(), buttons={};
+    let tab='seconds',metric='grams',boards=null;
+    function render(){
+      for(const [key,button] of Object.entries(buttons))button.setAttribute('aria-pressed',String(key===tab));
+      const legend=tab.includes('-');sub.replaceChildren();list.replaceChildren();
+      if(legend)for(const [id,title] of [['grams',lang('Nặng nhất','Heaviest')],['cm',lang('Dài nhất','Longest')]]){
+        const button=add(sub,'button',title);button.setAttribute('aria-pressed',String(id===metric));button.onclick=()=>{metric=id;render();};
+      }
+      const rows=boards?.[legend?tab+':'+metric:tab]||[];
+      if(!rows.length)add(list,'li',boards?lang('Chưa có kỷ lục','No records yet'):lang('Đang tải…','Loading…'),'w-empty');
+      rows.forEach((r,i)=>{const row=add(list,'li');add(row,'b',i+1);add(row,'span',r.name);
+        add(row,'strong',legend?kg(r.grams)+' · '+r.cm+' cm':tab==='seconds'?duration(r.value):tab==='grams'?kg(r.value):String(r.value));});
+    }
+    for(const [id,title] of Object.entries(labels)){
+      const button=buttons[id]=add(tabs,'button',title);button.onclick=()=>{tab=id;metric='grams';render();};
+    }
+    add(wrap,'h3',lang('Cách lên bảng','How to qualify'));
+    add(wrap,'p',lang('Bắt đầu ván mới khi có mạng. Tới kết cục và lọt top 10 để ghi tên vào ba bảng chung. Với Hắc Ngư và Cá Kiếm, ghi tên ngay khi cá vừa câu lọt top 10 cân nặng hoặc chiều dài.','Start a new run online. Reach an ending and place in the top 10 to enter the three overall boards. Enter a Blackfish or Swordfish on the catch screen if its weight or length makes the top 10.'));
+    async function refresh(){boards=await fetchScores();render();}
+    render();
+    try{await refresh();if(d.isConnected)await entry(form,p,null,refresh);}
+    catch{list.replaceChildren();add(list,'li',lang('Chưa kết nối được bảng xếp hạng.','Rankings are currently offline.'),'w-empty');}
+  }
+  TW.rankings={begin,open,entry,seconds,duration,get active(){return !!dialog;}};
 })();

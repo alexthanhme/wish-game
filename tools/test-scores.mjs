@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 import {onRequest} from '../functions/api/scores.js';
 import {onRequest as start} from '../functions/api/run.js';
-import {ranges} from '../functions/lib/fish.js';
+import {ranges,legendLengths} from '../functions/lib/fish.js';
 const sqlite=new DatabaseSync(':memory:');
 sqlite.exec(readFileSync(new URL('../schema.sql',import.meta.url),'utf8'));
 const DB={prepare(sql){
@@ -23,6 +23,7 @@ Date.now=()=>now;
 const fishData={CV:{data:{}}};
 runInNewContext(readFileSync(new URL('../src/data/fish.js',import.meta.url),'utf8'),fishData);
 assert.equal(JSON.stringify([...ranges]),JSON.stringify(fishData.CV.data.fish.map(f=>[f.id,f.weightKg])));
+for(const [id,range] of legendLengths)assert.deepEqual(range,[...fishData.CV.data.fish.find(f=>f.id===id).lengthCm]);
 const values=new Map();
 const BOARD={get:(k,type)=>type==='json'?JSON.parse(values.get(k)||'null'):values.get(k),put:(k,v)=>values.set(k,v)};
 const entry={seconds:64000,skipped:20000,grams:900,catches:12,fish:'ca-vang',mutant:null,perfect:false};
@@ -58,6 +59,22 @@ for(const storage of [{DB},{BOARD}]){
   now=Math.ceil(now/3600000)*3600000;
   for(let i=0;i<8;i++)assert.equal((await own({seconds:80000+i,skipped:40000,name:'Tu'},'quota')).status,200);
   assert.equal((await own({seconds:80010,skipped:40000,name:'Tu'},'quota')).status,429);
+  const legend={...entry,kind:'legend',fish:'ca-kiem-anh-kim',grams:120000,cm:230,token:await getToken(),name:'Mai'};
+  now+=180000;
+  for(const bad of [{fish:'ca-vang',grams:1400},{grams:260000},{cm:166},{cm:311},{cm:230.2},{token:'bad'}])
+    assert.equal((await send({...legend,...bad},'legend')).status,422);
+  assert.deepEqual(await (await send(legend,'legend')).json(),{accepted:true});
+  assert.equal((await send(legend,'legend')).status,409);
+  const other={...legend,catches:13,grams:119000,cm:235,name:'Lan'};
+  assert.deepEqual(await (await send(other,'legend')).json(),{accepted:true});
+  const standings=await (await send()).json();
+  assert.equal(standings['ca-kiem-anh-kim:grams'][0].name,'Mai');
+  assert.equal(standings['ca-kiem-anh-kim:cm'][0].name,'Lan');
+  assert.equal(standings['hac-ngu:cm'].length,0);
+  const black={...legend,catches:14,fish:'hac-ngu',grams:80000,cm:290};
+  assert.deepEqual(await (await send(black,'legend')).json(),{accepted:true});
+  assert.equal((await (await send()).json())['hac-ngu:grams'][0].cm,290);
+  assert.deepEqual(await (await send({...entry,token:legend.token,name:'Mai',grams:120000,fish:legend.fish},'legend')).json(),{accepted:true});
   const expired=await getToken();now+=91*86400000;
   assert.equal((await send({...entry,token:expired})).status,410);
   assert.equal((await onRequest({env:storage,request:post(url,replay)})).status,503);
@@ -80,7 +97,7 @@ async function noticeCase(language,status,reason,testRun,submit){
     if(status===0)throw new Error('offline');
     return Response.json({reason},{status});
   }});
-  await TW.rankings.open(element('div'),{rankToken:'fixture',family:{day:2,hour:6,ending:true}});
+  await TW.rankings.entry(element('div'),{rankToken:'fixture',family:{day:2,hour:6,ending:true}});
   if(submit)await elements.find(e=>e.tag==='button').onclick();
   const notice=elements.find(e=>e.role==='status');
   if(testRun)assert.equal(posts,0);

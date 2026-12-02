@@ -11,6 +11,9 @@ class Element {
   style = {setProperty(){}};
   dataset = {};
   classList = {toggle(){},add(){},remove(){}};
+  showModal() {}
+  close(){this.onclose();}
+  remove(){}
   animate() {}
   addEventListener() {}
   appendChild(el) { this.children.push(el); }
@@ -21,7 +24,7 @@ class Element {
 }
 const saved = new Map();
 const storage = {getItem:key=>saved.get(key) ?? null,setItem:(key,value)=>saved.set(key,value)};
-const ctx = vm.createContext({ localStorage:storage,navigator:{language:'vi-VN'}, document: {querySelector:()=>new Element(),createElement: () => new Element()}, URLSearchParams, performance });
+const ctx = vm.createContext({ localStorage:storage,navigator:{language:'vi-VN'}, document: {body:new Element(),querySelector:()=>new Element(),createElement: () => new Element()}, URLSearchParams, performance });
 ctx.window = ctx;
 for (const file of ['core/ns','data/i18n','data/fish','logic/save','wish/game','wish/sea-events','logic/events','wish/art','wish/story','wish/leaderboard','wish/home']) {
   if (file === 'wish/game') {
@@ -166,7 +169,8 @@ assert.equal(ctx.CV.logic.save.load(storage).lang,'en');
 assert.ok(ui.all().some(el=>el.textContent?.startsWith('Two under one roof')));
 const boards=ui.all().find(el=>el.textContent==='Leaderboard');
 assert.ok(boards);await boards.onclick();
-assert.ok(ui.all().some(el=>el.textContent==='Rankings are currently offline.'));
+assert.ok(ctx.document.body.all().some(el=>el.textContent==='Rankings are currently offline.'));
+ctx.document.body.firstChild.close();
 press('VI / EN');
 assert.ok(ui.all().some(el=>el.textContent==='Bảng xếp hạng'));
 unsubscribe();
@@ -428,7 +432,8 @@ for(const attentive of [true,false]){
     }
     assert.equal(p.family.ending,'ve-ngoai');
     const panel=new Element();Element.prototype.isConnected=true;
-    await ctx.TW.rankings.open(panel,p);
+    ctx.document.body=panel;
+    await ctx.TW.rankings.open(p);
     panel.all().find(e=>e.placeholder).value='Tu';
     await panel.all().find(e=>e.textContent==='Ghi tên').onclick();
     assert.equal(posts,1);assert.equal(p.rankSent,true);

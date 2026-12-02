@@ -145,7 +145,7 @@
     arrow.style.top=(50+100*dy*scale)+'%';
     arrow.style.transform='translate(-50%,-50%) rotate('+Math.atan2(dy*innerHeight,dx*innerWidth)+'rad)';
   }
-  const tips=['Cá Vàng sẽ ban cho ông một điều ước','Đêm có bão, Hắc Ngư mới xuất hiện','Ban ngày, thả câu ngay sau khi đàn cá heo vừa bơi qua'];
+  const tips=['Cá Vàng sẽ ban cho ông một điều ước','Đêm có bão, Hắc Ngư mới xuất hiện','Theo dấu cá heo, biết đâu gặp điều kỳ diệu'];
   let tipUntil=0;
   function legendTip(family,eligible) {
     if(!eligible){tipUntil=0;return '';}
@@ -184,6 +184,8 @@
     el.cTag = mk(el.card, 'w-tag'); el.cName = mk(el.card, 'w-name'); el.cSci = mk(el.card, 'w-sci');
     el.cSize = mk(el.card, 'w-size'); el.ruler = mk(el.card, 'w-ruler'); el.marker = mk(el.ruler, 'w-marker'); el.meter = mk(el.ruler, 'w-meter', '1 m'); el.cBadge = mk(el.card, 'w-badge'); const brand=mk(el.card,'w-brand');TW.brand?.(brand);mk(brand,'w-domain','wish.games.nine.vn');
     button(el.card,'w-catch-photo',CV.i18n.lang()==='vi'?'Lưu ảnh':'Save photo',()=>TW.catchPhoto.request());
+    el.recordSlot=mk(el.card,'w-record-slot');
+    for(const type of ['pointerdown','pointerup','click','keydown','keyup'])el.recordSlot.addEventListener(type,e=>e.stopPropagation());
     el.cDesc = mk(el.card, 'w-desc'); el.cTap = mk(el.card, 'w-tap');
     // sổ cá
     el.panel = mk(ui, 'w-panel');
@@ -261,6 +263,8 @@
       (on ? el.restore : el.photo).focus?.({preventScroll:true});
     }
     el.photo = button(ui, 'w-photo', '', () => {toggleMenu(false); setPhoto(true);});
+    el.crown=button(ui,'w-crown','',()=>{toggleMenu(false);TW.rankings.open(TW.game.prog());});
+    el.crown.innerHTML='<svg viewBox="0 0 40 36" aria-hidden="true"><defs><linearGradient id="crownGold" x2=".3" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#fff6aa"/><stop offset=".4" stop-color="#ffcf5f"/><stop offset=".72" stop-color="#bd741e"/><stop offset="1" stop-color="#ffdf82"/></linearGradient></defs><g stroke="#704120" stroke-linejoin="round"><path fill="url(#crownGold)" d="m4 10 9 7 7-12 7 12 9-7-4 17Q20 31 8 27Z"/><path fill="#f5bf53" d="M8 26q12 3 24 0l-1 4q-11 3-22 0Z"/><path fill="none" stroke="#fff0a0" stroke-width=".8" d="M7 14q3 8 8 5-1 4-5 3m23-8q-3 8-8 5 1 4 5 3M11 27q9 2 18 0"/><g fill="#fff2c5" stroke="none"><circle cx="12" cy="24" r=".85"/><circle cx="16" cy="25" r=".85"/><circle cx="20" cy="25.5" r="1"/><circle cx="24" cy="25" r=".85"/><circle cx="28" cy="24" r=".85"/></g><path fill="#38beb9" d="m20 15 3 4-3 4-3-4Z"/><path fill="#b5fff0" stroke="none" d="m20 16-1.8 3H20Z"/><g fill="#bc4759"><circle cx="4" cy="9" r="2.1"/><circle cx="36" cy="9" r="2.1"/><circle cx="20" cy="5" r="2.4"/></g></g><path fill="#fff9d9" d="m29 1 1 3 3 1-3 1-1 3-1-3-3-1 3-1Z"/></svg>';
     el.restore = button(ui, 'w-restore', '', () => setPhoto(false));
     const reset=button(settings, 'w-reset', '', () => {
       if(resetArmed){TW.game.restart();location.reload();return;}
@@ -273,6 +277,7 @@
       menu.setAttribute('aria-label', CV.i18n.lang()==='vi'?'Tùy chọn':'Options');
       reset.textContent=t('Chơi lại từ đầu');
       el.photo.innerHTML='<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 12Q12-2 22 12Q12 26 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
+      el.crown.setAttribute('aria-label',CV.i18n.lang()==='vi'?'Bảng xếp hạng':'Leaderboard');
       el.photo.title = t('Ẩn giao diện để chụp cảnh');
       el.photo.setAttribute('aria-label', el.photo.title);
       el.restore.setAttribute('aria-label', t('Hiện lại giao diện'));
@@ -542,6 +547,7 @@
     el.clock.hidden = modal;
     TW.cleanHUD.update(P,modal || G.state==='show');
     if (el.lang) el.lang.hidden = modal;
+    el.crown.hidden=atHome||el.photo.hidden;
     if (atHome) { el.stick.hidden = true; el.action.hidden = true; el.book.classList.remove('w-show'); el.shop.hidden = true; el.dial.hidden = true; return; }
     el.book.classList.toggle('w-show', sail && !G.panel);
     el.shop.hidden = !(sail && !G.panel);
@@ -562,10 +568,12 @@
 
     // bảng tên màn khoe cá
     if (G.show !== lastShow) {
+      el.recordSlot.replaceChildren();
       lastShow = G.show; const s = G.show;
       el.card.classList.toggle('w-show', !!s); el.ui.classList.toggle('w-showing', !!s);
       if (s) {
         const f = s.fish;
+        if(!s.view && ['hac-ngu','ca-kiem-anh-kim'].includes(f.id))TW.rankings.entry(mk(el.recordSlot,'w-entry'),P,s);
         el.card.className = 'w-card w-show w-r-' + f.rarity;
         el.cTag.textContent = s.mutant ? (f.rarity === 'golden' ? rarityLabel(f) + ' · ' : '') + mutantTag(f, s.mutant) : rarityLabel(f);
         el.cName.textContent = t(f.name);

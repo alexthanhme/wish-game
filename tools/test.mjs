@@ -23,6 +23,11 @@ for (const row of [...CV.data.fish,...CV.data.weather,...CV.data.wishes]) {
   }
 }
 const RARITY = ['common', 'uncommon', 'rare', 'golden'];
+const family={day:2,hour:19.05},sea={state:{night:false,boat:{x:0,z:0},cam:{target:[0,0,1],pos:[0,0,0]}},game:{prog:()=>({family}),persist(){}}};
+vm.runInNewContext(readFileSync(join(root,'src/wish/sea-fx.js'),'utf8'),{window:{TW:sea}});
+sea.seaFx.spawnDolphins();check(CV.logic.afterDolphins(family),'Cá heo vừa xuất hiện');
+family.hour+=.99;check(CV.logic.afterDolphins(family),'Cửa sổ xuyên hoàng hôn');
+family.hour=20.05;check(!CV.logic.afterDolphins(family),'Đóng sau 60 phút');
 const legendaryIds = ['ca-kiem-anh-kim', 'ca-vang', 'hac-ngu'];
 check(CV.data.fish.filter(f => f.rarity === 'golden').map(f => f.id).sort().join() === legendaryIds.join(), 'Đúng ba loài huyền thoại');
 const ids = new Set();
@@ -114,7 +119,7 @@ const after = sample(CV.data.fish.filter(f => f.id !== 'ca-kiem-anh-kim'));
 seed = 20261202;
 for (const [id,night,mood,afterDolphins] of [
   ['hac-ngu',true,'storm',false], ['hac-ngu',true,'squall',false],
-  ['ca-kiem-anh-kim',false,'calm',true], [null,true,'calm',true],
+  ['ca-kiem-anh-kim',false,'calm',true], ['ca-kiem-anh-kim',true,'calm',true], [null,true,'calm',false],
   [null,false,'storm',false], [null,false,'calm',false]
 ]) {
   let count=0;

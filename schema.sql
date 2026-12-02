@@ -6,3 +6,10 @@ CREATE INDEX IF NOT EXISTS longest ON scores(seconds DESC,id);
 CREATE INDEX IF NOT EXISTS heaviest ON scores(grams DESC,id);
 CREATE INDEX IF NOT EXISTS most ON scores(catches DESC,id);
 CREATE TABLE IF NOT EXISTS limits (address TEXT PRIMARY KEY, hour INTEGER NOT NULL, hits INTEGER NOT NULL);
+
+CREATE TABLE IF NOT EXISTS legend_scores (
+ id INTEGER PRIMARY KEY, run TEXT NOT NULL, catches INTEGER NOT NULL, name TEXT NOT NULL,
+ fish TEXT NOT NULL, grams INTEGER NOT NULL, cm INTEGER NOT NULL, UNIQUE(run,catches)
+);
+CREATE INDEX IF NOT EXISTS legend_weight ON legend_scores(fish,grams DESC,id);
+CREATE INDEX IF NOT EXISTS legend_length ON legend_scores(fish,cm DESC,id);

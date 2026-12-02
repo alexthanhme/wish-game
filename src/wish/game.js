@@ -173,7 +173,7 @@
     const fish = CV.data.fish.find((f) => f.id === id), e = prog && (prog.journal[prog.packId] || {})[id];
     if (!fish || !e || (G.state !== 'sail' && G.state !== 'result')) return;
     G.panel = false; TW.emit('panel', false);
-    openShow({ fish, mutant:e.bestMutant, weightKg: e.bestKg,  count: e.count, view: true });
+    openShow({ fish, mutant:e.bestMutant, weightKg: e.bestKg, lengthCm:e.bestCm, count: e.count, view: true });
   }
   // ---- điều ước của cá vàng
   function canWishFamily() { return prog.goldenCaught >= 2; }
@@ -271,7 +271,7 @@
       }
       const mutant=cast.mutant || cast.fish.mutant;
       if(mutant){e.variants ||= {}; e.variants[mutant]=(e.variants[mutant]||0)+1;}
-      if(cast.weightKg>e.bestKg){e.bestKg=cast.weightKg;e.bestMutant=mutant||null;}
+      if(cast.weightKg>e.bestKg){e.bestKg=cast.weightKg;e.bestCm=cast.lengthCm;e.bestMutant=mutant||null;}
     } catch (e) { /* sổ hỏng thì bỏ qua lượt ghi này */ }
   }
   function persist() { if (!prog || preview) return; try { prog.dryStreak = G.dry; CV.logic.save.save(prog); } catch (e) { /* máy không cho lưu */ } }
@@ -287,7 +287,6 @@
     const before = h.hour;
     const reading = G.panel || G.state === 'show' || G.state === 'wish';
     S.night=S.hour>=19.5 || S.hour<5;
-    if(S.night) delete h.dolphinsUntil;
     if(G.menu){input.mx=input.mz=0;return;}
     if(!reading && tornado.phase==='off') TW.seaEvents.tick(h,G,dt,bearing(),persist);
     if(TW.seaEvents.busy()){input.mx=input.mz=0;return;}
@@ -339,7 +338,7 @@
       sd.a = 0.5 * near;
       if (left <= 0) {
         const mood = TW.weather && TW.weather.mood;
-        G.cast = CV.logic.roll({ spot: 'vinh', bait: 'co-ban', rareRule:{chance:(h.baitActive||h.nightLamp&&S.night)?.09:.05,guaranteeAt:Infinity}, afterDolphins:h.day*24+h.hour < h.dolphinsUntil, hour:S.hour, night:S.night, dryStreak: G.dry, rand: Math.random, fishTable: fishTable(), weather: mood || undefined, inHalo: !!G.inHalo });
+        G.cast = CV.logic.roll({ spot: 'vinh', bait: 'co-ban', rareRule:{chance:(h.baitActive||h.nightLamp&&S.night)?.09:.05,guaranteeAt:Infinity}, afterDolphins:CV.logic.afterDolphins(h), hour:S.hour, night:S.night, dryStreak: G.dry, rand: Math.random, fishTable: fishTable(), weather: mood || undefined, inHalo: !!G.inHalo });
         G.dry = G.cast.dryStreak;
         if(G.cast.fish.id==='ca-vang'){h.goldMet=true;h.goldMisses=0;}
         { const fam = prog.family; if (fam.bitesDay !== fam.day) { fam.bitesDay = fam.day; fam.bites = 0; } fam.bites++; }
@@ -384,7 +383,13 @@
           G.cast.weightKg *= 1.2;
           G.cast.lengthCm = 0;
         }
-        const fish = G.cast.fish, cmVal = catchLength(fish, G.cast.weightKg, G.cast.lengthCm);
+        const fish = G.cast.fish;
+        let cmVal = catchLength(fish, G.cast.weightKg, G.cast.lengthCm);
+        if(f.done==='landed' && ['hac-ngu','ca-kiem-anh-kim'].includes(fish.id)){
+          const [min,max]=fish.lengthCm;
+          cmVal=TW.clamp(Math.round(cmVal*(.95+.1*Math.random())),min,max);
+        }
+        G.cast.lengthCm=cmVal;
         rig.landed = f.done === 'landed' ? { len: sd.len, lengthCm: cmVal, rarity: fish.rarity, golden: fish.id === 'ca-vang', t: 0, id: fish.id } : null;
         G.last = { result: f.done, fish, weightKg: G.cast.weightKg };
         if (f.done === 'landed') {

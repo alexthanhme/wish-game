@@ -16,7 +16,7 @@
     late:'“Đi đâu giờ này? Đèn dầu cháy gần hết rồi.”'
   };
   const game = () => TW.game, progress = () => game().prog(), family = () => progress().family;
-  let sheet, dock, wishOverlay, wishButton, content, lastRankRun;
+  let sheet, dock, wishOverlay, wishButton, content;
   function node(parent, tag, label) {
     const el = document.createElement(tag); parent.appendChild(el);
     if (label) el.textContent = label;
@@ -287,10 +287,9 @@
       const found=p.endings.includes(id);
       node(records,'p',found ? message(e.title) : local('Chưa mở · ','Locked · ')+({doi:local('Giữ gạo trong nhà.','Keep some food in reserve.'),'ca-xom':local('Nhớ mái đình.','Remember the village hall.'),'choi-la':local('Cá vàng cũng có giới hạn.','Even the Goldfish has limits.')}[id]||message(e.title))).className=found?'':'locked';
     });
-    const shareRow=node(content,'nav'), scoresBox=node(content,'div');
-    button(shareRow,local('Bảng xếp hạng','Leaderboard'),()=>TW.rankings.open(scoresBox,p));
+    const shareRow=node(content,'nav');
+    button(shareRow,local('Bảng xếp hạng','Leaderboard'),()=>TW.rankings.open(p));
     if(h.ending) {
-      if(lastRankRun!==p){lastRankRun=p;TW.rankings.open(scoresBox,p);}
       const stats=TW.rankings;node(content,'p',stats.duration(stats.seconds(h))+' · '+(p.runGrams||0)+' g · '+(p.runCatches||0)+t(' cá'));
       node(content,'p',message(endingData(h.ending)?.text || h.ending));
       node(content,'p',t('Kỷ lục ')+p.bestDays+t(' ngày · Kết cục đã gặp: ')+p.endings.length+'/'+catalogue.length+' · '+p.endings.map(k=>message(endingData(k)?.title || k)).join(', '));

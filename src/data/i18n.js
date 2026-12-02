@@ -3,7 +3,7 @@
   const english = {
     "Cá Vàng sẽ ban cho ông một điều ước": "The Goldfish will grant you one wish.",
     "Đêm có bão, Hắc Ngư mới xuất hiện": "The Dark Fish appears only on stormy nights.",
-    "Ban ngày, thả câu ngay sau khi đàn cá heo vừa bơi qua": "By day, cast just after a pod of dolphins passes.",
+    "Theo dấu cá heo, biết đâu gặp điều kỳ diệu": "Follow the dolphins. A little wonder may be waiting.",
     "Chòi lá": "Thatched hut",
     "Vá mái": "Patched roof",
     "Nhà gạch": "Brick house",

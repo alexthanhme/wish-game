@@ -56,7 +56,7 @@
     var pool;
     const night = input.night ?? isNight;
     const blackChance = black && night && ['storm','squall'].includes(weather?.id) ? .03 : 0;
-    const swordChance = sword && !night && input.afterDolphins ? .03 : 0;
+    const swordChance = sword && input.afterDolphins ? .03 : 0;
     const draw = !(input.inHalo && pools.golden.length) && (swordChance || blackChance) ? rand() : 1;
     if (input.inHalo && pools.golden.length) {
       pool = pools.golden;
@@ -112,6 +112,7 @@
     throw new RangeError("Gói cần ít nhất một tâm trạng có trọng số dương.");
   };
   CV.logic.rollHalo = (weather, rand) => rand() < weather.haloChance;
+  CV.logic.afterDolphins = h => h.day*24+h.hour < h.dolphinsUntil;
   CV.logic.roll = roll;
 })();
 

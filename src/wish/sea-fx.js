@@ -326,6 +326,11 @@ void main(){
     pod.count = forceCount || (3 + Math.floor(Math.random() * 3));
     pod.t = 0; pod.dur = qOn('dolphins') ? 5.6 : 13; pod.active = true;
     pod.prevY.fill(-5);
+    const family=TW.game?.prog()?.family;
+    if(family && !S.night){
+      family.dolphinsUntil=family.day*24+family.hour+1;
+      TW.game.persist();
+    }
   }
 
   function updateDolphins(dt) {
@@ -352,11 +357,6 @@ void main(){
 
     pod.t += dt;
     if (pod.t > pod.dur) {
-      const family=TW.game?.prog()?.family;
-      if (family && !S.night){
-        family.dolphinsUntil=family.day*24+family.hour+1;
-        TW.game.persist();
-      }
       if (forced) { spawnDolphins(5); pod.t = 0.85; }
       else { pod.active = false; return; }
     }
