@@ -181,7 +181,7 @@ for (const [id, name, rarity, min, max, short, long, description, scientificName
     {
       id: 'hac-ngu', name: 'Hắc Ngư', scientificName: 'Umbra abyssalis',
       rarity: 'rare', weightKg: [38, 120], lengthCm: [210, 340],
-      strength: 1.32, stamina: 11.5, sellPrice: 120, blackSeaOnly: true, legendary: true,
+      strength: 1.32, stamina: 11.5, sellPrice: 500, blackSeaOnly: true, legendary: true,
       description: 'Quái ngư biển đen dài quá hai mét, vảy than ánh lửa ngọc cùng hào quang u tối chỉ hiện khi biển nổi giận.',
       patterns: [{ id: 'bi-an-bien-den', segments: [r(1400, 0.32), s(650, 0.95, 'bob', 520), r(900, 0.38), s(980, 0.96, 'line', 580)] }]
     },
@@ -202,7 +202,7 @@ for (const [id, name, rarity, min, max, short, long, description, scientificName
     {
       id: 'ca-kiem-anh-kim', name: 'Cá Kiếm Ánh Kim', scientificName: 'Xiphias gladius',
       rarity: 'rare', weightKg: [60, 250], lengthCm: [165, 310],
-      strength: 1.28, stamina: 10.5, sellPrice: 115, legendary: true,
+      strength: 1.28, stamina: 10.5, sellPrice: 400, legendary: true,
       description: 'Thanh kiếm dẹt dài bằng một phần ba thân mình, vây lưng lưỡi liềm dựng sắc và lớp vảy ánh kim xanh tím rực sáng giữa khơi xa.',
       patterns: [{ id: 'luoi-kiem-khơi-xa', segments: [r(1450, 0.30), s(680, 0.94, 'line', 520), r(950, 0.36), s(880, 0.95, 'bob', 560)] }]
     },

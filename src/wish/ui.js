@@ -297,7 +297,7 @@
     if (key!==currentNotice && !notices.includes(key)) notices.push(key);
   }
   function weatherNotice(mood) {
-    queueNotice(['storm','squall'].includes(mood.id)?'Bão tới. Thu dây sớm hoặc về nhà trú bão.':mood.name);
+    if (['storm','squall'].includes(mood.id)) queueNotice('Bão tới. Thu dây sớm hoặc về nhà trú bão.');
   }
   function updateNotices(hidden,atHome,stamina) {
     if(atHome) {

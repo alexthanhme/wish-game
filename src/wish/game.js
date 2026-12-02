@@ -337,7 +337,7 @@
       sd.a = 0.5 * near;
       if (left <= 0) {
         const mood = TW.weather && TW.weather.mood;
-        G.cast = CV.logic.roll({ spot: 'vinh', bait: 'co-ban', rareRule:{chance:(h.baitActive||h.nightLamp&&S.night)?.09:.05,guaranteeAt:Infinity}, blackChance:prog.wishes>=4 ? .02 : (prog.wishes>0 || badDay(h) ? .002 : 0), hour:S.hour, night:S.night, dryStreak: G.dry, rand: Math.random, fishTable: fishTable(), weather: mood || undefined, inHalo: !!G.inHalo });
+        G.cast = CV.logic.roll({ spot: 'vinh', bait: 'co-ban', rareRule:{chance:(h.baitActive||h.nightLamp&&S.night)?.09:.05,guaranteeAt:Infinity}, blackChance:prog.wishes>=4 ? .02 : (prog.wishes>0 || badDay(h) ? .005 : 0), hour:S.hour, night:S.night, dryStreak: G.dry, rand: Math.random, fishTable: fishTable(), weather: mood || undefined, inHalo: !!G.inHalo });
         G.dry = G.cast.dryStreak;
         if(G.cast.fish.rarity==='golden'){h.goldMet=true;h.goldMisses=0;}
         { const fam = prog.family; if (fam.bitesDay !== fam.day) { fam.bitesDay = fam.day; fam.bites = 0; } fam.bites++; }
