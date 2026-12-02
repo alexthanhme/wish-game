@@ -98,8 +98,14 @@ home.enter();
 press('Bán ');assert.equal(p.coins,9);
 press('Nấu cá');assert.equal(p.family.love,80);assert.equal(p.family.basket.length,0);
 press('Sang ngày');assert.equal(p.family.day,2);assert.equal(p.family.love,71);
-for(let i=0;i<8 && !p.family.ending;i++){press('Nhịn');if(!p.family.ending)press('Sang ngày');}
-assert.ok(['Chiếc ghế trống','doi','ve-ngoai','lai-buon'].includes(p.family.ending));
+press('Nhịn');assert.equal(p.family.love,51);
+press('Sang ngày');assert.equal(p.family.stamina,1);
+const beforeSecond=p.family.love;
+press('Nhịn');assert.equal(p.family.love,beforeSecond-30);
+assert.equal(ctx.CV.logic.save.load(storage).family.skippedMeals,2);
+press('Sang ngày');assert.equal(p.family.stamina,.7);
+assert.ok(!ui.all().some(el=>el.textContent?.includes('Tui gói cơm cho ông')));
+press('Nhịn');assert.equal(p.family.ending,'ve-ngoai');
 const best=p.bestDays;
 press('Chơi lại');assert.equal(game.prog().bestDays,best);
 assert.equal(game.prog().family.love,70);assert.equal(game.prog().endings.length,1);
@@ -116,6 +122,17 @@ press('Chơi lại');game.prog().goldenCaught=2;game.prog().family.love=50;game.
 wish.children[0].onclick();assert.equal(game.prog().family.ending,'Chiếc ghế trống');
 const keepBest=game.prog().bestDays;
 const refresh=()=>{const f=game.prog().family;f.pendingEvent=null;f.atHome=false;home.update();f.atHome=true;home.update();};
+// At low affection the unspent penalty becomes fatigue. A meal breaks the streak.
+press('Chơi lại');
+{
+  const f=game.prog().family;f.love=2;game.prog().coins=100;refresh();
+  assert.ok(ui.all().some(el=>el.textContent?.includes('−2 ♥, −18% sức mai')));
+  press('Nhịn');assert.equal(f.love,0);assert.equal(game.prog().coins,100);
+  press('Sang ngày');assert.ok(Math.abs(f.stamina-.82)<1e-8);
+  f.request={coins:1};press('Mua cơm');press('Sang ngày');
+  assert.equal(f.skippedMeals,0);assert.equal(f.stamina,1);
+  home.finish('ve-ngoai');refresh();
+}
 const lastDay=(house,love,starved)=>{press('Chơi lại');const f=game.prog().family;f.day=21;refresh();press('Nhịn');
   Object.assign(f,{house,love});f.flags.starved=starved;refresh();press('Không ước, về nhà');return f.ending;};
 assert.equal(lastDay(3,100,true),'nha-o-lai');

@@ -12,7 +12,7 @@
     const add=(tag,label)=>{const el=document.createElement(tag);el.textContent=label;box.appendChild(el);return el;};
     add('h3',lang('Bảng xếp hạng','Leaderboard'));
     const own=scores(p);
-    add('p',duration(own.seconds)+' · '+own.grams+' g · '+own.catches+lang(' cá',' fish'));
+    add('p',lang('Ván này: ','This run: ')+duration(own.seconds)+' · '+own.grams+' g · '+own.catches+lang(' cá',' fish'));
     try{
       const boards=await fetchScores();
       for(const [k,title] of [['seconds',lang('Trụ lâu nhất','Longest run')],['grams',lang('Cá nặng nhất','Heaviest fish')],['catches',lang('Tổng số cá','Most fish')]]){

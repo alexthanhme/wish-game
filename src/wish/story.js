@@ -41,14 +41,14 @@
     const h=p.family;
     h.hungryDays=!p.coins&&!h.basket.length&&h.scene==='hungry'?(h.hungryDays||0)+1:0;
     h.coldDays=h.love<20?(h.coldDays||0)+1:0;
-    if(!h.love)return 'Chiếc ghế trống';
+    if(!h.love && !h.skippedMeals)return 'Chiếc ghế trống';
     if(h.lastCalendar>=7&&h.debt&&!h.seized){
       if(h.love<30)return 'lai-buon';
       h.seized=true;p.boat='thuyen-thung';h.boatLevel=0;h.love=Math.max(0,h.love-30);
     }
-    if(!h.love)return 'Chiếc ghế trống';
-    if(h.coldDays>=3)return 've-ngoai';
-    if(h.hungryDays>=2)return 'doi';
+    if(!h.love && !h.skippedMeals)return 'Chiếc ghế trống';
+    if(h.coldDays>=3 && !h.skippedMeals)return 've-ngoai';
+    if(h.hungryDays>=2 && !h.skippedMeals)return 'doi';
   }
   TW.story={act,chapter,scenes,gifts,conclusion,dayEnd};
 })();

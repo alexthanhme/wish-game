@@ -178,10 +178,13 @@
     lang.textContent = 'VI / EN';
     lang.onclick = ev => { ev.stopPropagation(); CV.i18n.set(CV.i18n.lang() === 'vi' ? 'en' : 'vi'); };
     const actions = mk(ui, 'w-top-actions');
-    const menu = el.menu = button(ui, 'w-menu', '⋯', () => toggleMenu(actions.hidden));
+    const menu = el.menu = button(ui, 'w-menu', '', () => toggleMenu(actions.hidden));
+    menu.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>';
+    let resetArmed=false;
     const veil=button(ui,'w-sheet-veil','',()=>toggleMenu(false));
     veil.tabIndex=-1;veil.setAttribute('aria-hidden','true');
     function toggleMenu(open) {
+      if(!open && resetArmed){resetArmed=false;reset.textContent=t('Chơi lại từ đầu');}
       TW.game.state.menu=open;veil.hidden=!open;
       ui.classList.toggle('w-options-open',open);
       actions.hidden = !open;
@@ -229,10 +232,14 @@
     }
     el.photo = button(ui, 'w-photo', '', () => {toggleMenu(false); setPhoto(true);});
     el.restore = button(ui, 'w-restore', '', () => setPhoto(false));
-    const reset=button(settings, 'w-reset', '', () => { if (window.confirm(t('Bấm lần nữa: xóa tiền, ngày và nhà, làm lại từ ngày 1'))) {TW.game.restart();location.reload();} });
+    const reset=button(settings, 'w-reset', '', () => {
+      if(resetArmed){TW.game.restart();location.reload();return;}
+      resetArmed=true;reset.textContent=t('Bấm lần nữa: xóa tiền, ngày và nhà, làm lại từ ngày 1');
+    });
+    settings.addEventListener('toggle',()=>{if(!settings.open){resetArmed=false;reset.textContent=t('Chơi lại từ đầu');}});
     const done=button(actions,'w-menu-done','',()=>{toggleMenu(false);menu.focus?.();});
     function photoLabels() {
-      done.textContent=t('Đóng');
+      resetArmed=false;done.textContent=t('Đóng');
       menu.setAttribute('aria-label', CV.i18n.lang()==='vi'?'Tùy chọn':'Options');
       reset.textContent=t('Chơi lại từ đầu');
       el.photo.innerHTML='<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 12Q12-2 22 12Q12 26 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';

@@ -201,7 +201,6 @@ html,body{margin:0;height:100%;background:#0a1424;overflow:hidden;overscroll-beh
 #tw-ui .w-clock{height:76px}
 #tw-ui .w-sub:not(:empty){position:absolute;z-index:2;top:calc(var(--head) + 53px);left:calc(max(12px,env(safe-area-inset-left)) + 14px);right:calc(max(12px,env(safe-area-inset-right)) + 10px);width:auto;max-width:none;margin:0;padding:0;background:none;text-align:left;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font:500 12px/16px system-ui}
 .w-menu{font-size:0;display:grid;place-items:center;padding:0}
-.w-menu:before{content:'';width:4px;height:4px;border-radius:50%;background:#fff1d2;box-shadow:-7px 0 #fff1d2,7px 0 #fff1d2}
 .w-sheet-veil{position:absolute;inset:0;background:#06182080;border:0;z-index:8;pointer-events:auto}
 #tw-top-actions,.w-news.w-show.w-ask{position:absolute;inset:auto max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));box-sizing:border-box;width:auto;max-width:460px;margin-inline:auto;border-radius:20px;transform:none;padding:16px;z-index:10;box-shadow:0 12px 40px #02131877}
 #tw-top-actions{background:#153339;max-height:80%;overflow:auto}
@@ -252,6 +251,12 @@ html,body{margin:0;height:100%;background:#0a1424;overflow:hidden;overscroll-beh
 .w-jewel{position:relative;width:70px;height:48px;margin:34px auto 12px;perspective:160px}.w-jewel i{position:absolute;inset:16px 4px 2px;background:linear-gradient(#786044,#483b30);border:2px solid #c59954;border-radius:3px 3px 9px 9px;box-shadow:0 5px 8px #38281435}.w-jewel i:before{content:'';position:absolute;left:-3px;right:-3px;height:17px;background:linear-gradient(#623c30,#ad8055);border:2px solid #d3a767;border-radius:6px;transform-origin:top;animation:openGift .7s ease-out forwards}.w-jewel b{position:absolute;top:-14px;left:27px;color:#d29d37;font:36px Georgia;animation:giftGlint 1.4s ease-in-out infinite alternate}@keyframes openGift{to{transform:rotateX(155deg)}}@keyframes giftGlint{from{opacity:.55;transform:scale(.75)}to{opacity:1;transform:scale(1.15);text-shadow:0 0 8px #ffd86a}}
 .w-catch-photo{pointer-events:auto;border:1px solid #ffe4aa80;background:#102d32a8;color:#fff0cc;padding:5px 16px;min-height:44px;border-radius:22px;cursor:pointer}.w-brand{clear:both}.w-home .w-logo{background:#153333;border-radius:8px;padding:3px 7px}
 .w-home .w-leaders h3{color:#ffdfa3}#tw-root:has(#tw-loading:not([hidden])) #tw-ui{visibility:hidden}
+.w-home article details{padding-block:12px}.w-home summary{line-height:1.4;min-height:44px;box-sizing:border-box;padding-block:12px}
+.w-home article nav:not(:empty){display:grid;gap:8px;margin-block:12px}
+.w-home article details button,.w-home article>button{display:block;width:100%;margin:8px 0 0}
+.w-home article button+details{margin-top:12px}.w-home article details[open]>summary{margin-bottom:4px}
+.w-home .w-leaders{display:grid;gap:8px;margin-block:12px}.w-home .w-leaders :is(p,h3,h4){margin:0;line-height:1.5;overflow-wrap:anywhere}.w-home .w-leaders h4{margin-top:8px}
+#tw-ui :is(.w-menu,.w-photo){display:grid;place-items:center;padding:0}#tw-ui :is(.w-menu,.w-photo)>svg{display:block;width:18px;height:18px}
 #tw-ui.w-options-open .w-menu,#tw-ui.w-options-open .w-photo{visibility:visible;z-index:9}
 #tw-ui .w-action.w-hooked:not(.w-alert){background:#12464de8;border-color:#ffe3a4;color:#fff;box-shadow:0 0 9px #ffe5b352;font-weight:600}
 </style>
