@@ -27,7 +27,7 @@
     const BAKE = 256;          // baked texture size (256² cuts startup GPU readback & bake time 4× with mip+aniso)
     const SLOPE_S = 24.0;      // slope range stored in the baked chop textures
 
-    let prog = null, mesh = null, cell0 = 0.5, lodK = 0, holeK = 1 / 26;
+    let prog = null, mesh = null, ringM = 56, cell0 = 0.5, lodK = 0, holeK = 1 / 26;
     const jac = new Float32Array(32);
     let wakeProg = null, wakeA = null, wakeB = null, wakeN = 512;
     let wakeCx = 0, wakeCz = 0, wakeValid = false, wakeT = 0;
@@ -70,7 +70,7 @@
     const VS = `
 #include <waves>
 layout(location=0) in vec3 aPos;   // xy = integer lattice coords, z = ring level
-uniform float uCell0; uniform float uLodK;
+uniform float uCell0; uniform float uLodK; uniform float uRingM;
 uniform sampler2D uDetA; uniform sampler2D uDetB; uniform vec4 uDetK;
 out vec3 vP; out vec2 vRest; out vec3 vN; out vec2 vHC;
 // height of one baked chop layer (same uv as chop() in the fragment shader, so geometry and shading agree)
@@ -81,7 +81,13 @@ float chopH(sampler2D tx, vec2 q, vec2 cs, float T, float spd, float lod){
 void main(){
   float c = uCell0*exp2(aPos.z);
   vec2 snap = floor(uCamPos.xz/(2.0*c) + 0.5)*(2.0*c);
-  vec2 p = aPos.xy*c + snap;
+  // Geomorph: towards its outer edge each ring folds its odd vertices onto the even ones, so by the time it meets the
+  // next coarser ring (whose hole starts at M - 4 of these cells) both draw exactly the same triangles. Without this
+  // the ring boundary showed as a hard straight line across the water, flatter and darker on the coarse side.
+  float mk = smoothstep(0.58, 0.84, max(abs(aPos.x), abs(aPos.y))/uRingM);
+  vec2 g = aPos.xy - (aPos.xy - 2.0*floor(aPos.xy*0.5))*mk;
+  vec2 p = g*c + snap;
+  float cl = c*exp2(mk);                                 // chop mip level follows the morph, matching the coarse ring at the seam
   float dcam = distance(p, uCamPos.xz);
   float fade = 1.0 - smoothstep(1300.0, 2800.0, dcam);
   vec3 n; float cr;
@@ -96,9 +102,9 @@ void main(){
     vec2 wd = normalize(uWind.xy + vec2(1e-5)); vec2 wp = vec2(-wd.y, wd.x);
     vec2 q = vec2(dot(p, wd), dot(p, wp));
     float amp = min(mix(0.64, 1.0, uStorm) + 0.18*smoothstep(0.05, 0.9, uDawn), 1.0)*mix(0.80, 1.0, twWaveAtten(p));
-    float lodB = max(log2(c*${BAKE}.0/10.3) + 0.5, 0.0);
+    float lodB = max(log2(cl*${BAKE}.0/10.3) + 0.5, 0.0);
     float h = (chopH(uDetB, q, vec2(0.8525, -0.5227), 10.3, 2.4, lodB) - uDetK.w)*(10.3*uDetK.y*0.088/${SLOPE_S.toFixed(1)})*(1.0 - smoothstep(35.0, 110.0, dcam));
-    float lodA = max(log2(c*${BAKE}.0/31.0) + 0.5, 0.0);
+    float lodA = max(log2(cl*${BAKE}.0/31.0) + 0.5, 0.0);
     h += (chopH(uDetA, q, vec2(0.9287, 0.3709), 31.0, 4.2, lodA) - uDetK.z)*(31.0*uDetK.x*0.095/${SLOPE_S.toFixed(1)});
     d.y += h*amp*nearK*smoothstep(2.6, 8.5, distance(p, uBoat.xz));
   }
@@ -783,7 +789,7 @@ void main(){
 
       init() {
         const gl = TW.gl, q = TW.quality ? TW.quality.level : 1;
-        const M = q <= 0 ? 36 : q >= 2 ? 72 : 56;
+        const M = q <= 0 ? 36 : q >= 2 ? 72 : 56; ringM = M;
         levels = q <= 0 ? 9 : 10;
         cell0 = EXTENT / (M * Math.pow(2, levels - 1));
         holeK = 1 / (M / 2 - 2); lodK = q <= 0 ? holeK : 0;
@@ -827,6 +833,7 @@ void main(){
         prog.use();
         prog.set1f('uCell0', cell0);
         prog.set1f('uLodK', lodK);
+        prog.set1f('uRingM', ringM);
         { const lj = prog.loc('uJac[0]'); if (lj) TW.gl.uniform4fv(lj, jac); }
         prog.setTex('uDetA', 1, detA);
         prog.setTex('uDetB', 2, detB);
