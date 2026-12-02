@@ -35,7 +35,7 @@
   const kg=g=>(g/1000).toLocaleString(CV.i18n.lang(),{maximumFractionDigits:3})+' kg';
   async function entry(parent,p,fish,onSuccess){
     if(isTest() || !p.rankToken || p.rankEligible===false)return;
-    if(fish ? fish.view || !['hac-ngu','ca-kiem-anh-kim'].includes(fish.fish.id) : !p.family.ending || p.rankSent)return;
+    if(fish ? fish.view || !['hac-ngu','ca-kiem-anh-kim'].includes(fish.fish.id) : false)return;
     const own={...scores(p),token:p.rankToken,fish:p.rankFish,mutant:p.rankMutant||null,perfect:!!p.rankPerfect,skipped:Math.ceil(p.rankSkipped||0)};
     if(fish)Object.assign(own,{kind:'legend',fish:fish.fish.id,grams:Math.round(fish.weightKg*1000),cm:fish.lengthCm,perfect:!!fish.perfect,mutant:fish.mutant||null});
     function error(err){
@@ -47,18 +47,20 @@
     }
     try{
       if(!(await fetchScores({...own,check:true})).eligible || !parent.isConnected)return;
-      add(parent,'strong',lang('Lọt top 10','Top 10 catch'));
+      const update=!fish && !!p.rankName;
+      add(parent,'strong',update?lang('Thành tích mới của ván này','New best for this run'):lang('Lọt top 10','Top 10 catch'));
       const field=add(parent,'input');field.maxLength=20;field.placeholder=lang('Tên trên bảng','Display name');
+      if(p.rankName)field.value=p.rankName;
       field.setAttribute('aria-label',field.placeholder);
-      const submit=add(parent,'button',lang('Ghi tên','Submit')),skip=add(parent,'button',lang('Bỏ qua','Skip'));
+      const submit=add(parent,'button',update?lang('Cập nhật','Update'):lang('Ghi tên','Submit')),skip=add(parent,'button',lang('Bỏ qua','Skip'));
       skip.onclick=()=>parent.replaceChildren();
       submit.onclick=async()=>{
         submit.disabled=true;
         try{
           const result=await fetchScores({...own,name:field.value});
-          if(result.accepted && !fish){p.rankSent=true;TW.game.persist();}
+          if(result.accepted){p.rankName=field.value.normalize('NFKC').trim();TW.game.persist();}
           parent.replaceChildren();
-          add(parent,'p',result.accepted?lang('Đã ghi tên','Record saved'):lang('Bảng vừa có kỷ lục mới.','The standings have changed.'));
+          add(parent,'p',result.accepted?(update?lang('Đã cập nhật','Record updated'):lang('Đã ghi tên','Record saved')):lang('Bảng vừa có kỷ lục mới.','The standings have changed.'));
           if(result.accepted && onSuccess)await onSuccess();
         }catch(err){submit.disabled=false;if(err.field==='name')field.focus();else error(err);}
       };
@@ -92,7 +94,7 @@
       const button=buttons[id]=add(tabs,'button',title);button.onclick=()=>{tab=id;metric='grams';render();};
     }
     add(wrap,'h3',lang('Cách lên bảng','How to qualify'));
-    add(wrap,'p',lang('Bắt đầu ván mới khi có mạng. Tới kết cục và lọt top 10 để ghi tên vào ba bảng chung. Với Hắc Ngư và Cá Kiếm, ghi tên ngay khi cá vừa câu lọt top 10 cân nặng hoặc chiều dài.','Start a new run online. Reach an ending and place in the top 10 to enter the three overall boards. Enter a Blackfish or Swordfish on the catch screen if its weight or length makes the top 10.'));
+    add(wrap,'p',lang('Bắt đầu ván mới khi có mạng. Lọt top 10 là ghi tên được ngay tại đây, không cần chơi hết game. Mỗi ván một dòng: chơi tiếp rồi bấm cập nhật để nâng thành tích. Với Hắc Ngư và Cá Kiếm, ghi tên ngay khi câu được con lọt top 10 cân nặng hoặc chiều dài.','Start a new run online. Place in the top 10 and you can enter right here, no need to finish the game. One row per run: keep playing and update it with your new best. Enter a Blackfish or Swordfish on the catch screen if its weight or length makes the top 10.'));
     async function refresh(){boards=await fetchScores();render();}
     render();
     try{await refresh();if(d.isConnected)await entry(form,p,null,refresh);}

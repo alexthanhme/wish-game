@@ -50,7 +50,10 @@ function fits(board,rows,b){
   return (b.kind==='legend'?board.fish===b.fish:!board.fish) && b[board.metric]>0 &&
     (rows.length<10 || b[board.metric]>rows[9].value);
 }
-// KV fallback: one JSON key holds the three top-10 boards; per-IP hourly counter expires on its own.
+// Overall boards keep one row per run: a run can enter at any time and later
+// submissions only raise its own row, so mid-run entries cannot stack duplicates.
+const improves=(board,rows,b,old)=>fits(board,rows,b) && (b.kind==='legend' || b[board.metric]>(old||0));
+// KV: one JSON key holds every top-10 board; per-IP hourly counter expires on its own.
 async function kvRequest({request,env}){
   const kv=env.BOARD;
   const load=async()=>{const v=await kv.get('boards','json');return Object.fromEntries(boards.map(({key})=>[key,v?.[key]||[]]));};
@@ -59,7 +62,8 @@ async function kvRequest({request,env}){
   if(request.method!=='POST')return json({},405);
   const [b,err]=await readScore(request,env);if(err)return err;
   const all=await load();
-  const qualified=boards.filter(board=>fits(board,all[board.key],b));
+  const prior=b.kind==='legend'?{}:Object.fromEntries(keys.map(k=>[k,all[k].find(r=>r.run===b.run)]));
+  const qualified=boards.filter(board=>improves(board,all[board.key],b,prior[board.key]?.value));
   if(!qualified.length)return json({eligible:false});
   if(b.check===true)return json({eligible:true});
   const name=nameOf(b);if(!name)return json({error:'name'},422);
@@ -68,15 +72,20 @@ async function kvRequest({request,env}){
   const hits=(parseInt(await kv.get(rk),10)||0)+1;
   if(hits>8)return json({},429);
   await kv.put(rk,String(hits),{expirationTtl:7200});
-  const receipt=b.kind==='legend'?'legend:'+b.run+':'+b.catches:'run:'+b.run;
-  if(await kv.get(receipt) || (b.kind!=='legend' && keys.some(k=>all[k].some(r=>r.run===b.run))))return json({reason:'duplicate'},409);
+  const receipt='legend:'+b.run+':'+b.catches;
+  if(b.kind==='legend' && await kv.get(receipt))return json({reason:'duplicate'},409);
   const at=Date.now();
-  for(const {key:k,metric} of qualified){
-    all[k].push({name,value:b[metric],run:b.run,at,...(b.kind==='legend'?{grams:b.grams,cm:b.cm}:{})});
-    all[k].sort((x,y)=>y.value-x.value||x.at-y.at);all[k]=all[k].slice(0,10);
+  const place=k=>{all[k].sort((x,y)=>y.value-x.value||x.at-y.at);all[k]=all[k].slice(0,10);};
+  if(b.kind==='legend')for(const {key:k,metric} of qualified){
+    all[k].push({name,value:b[metric],run:b.run,at,grams:b.grams,cm:b.cm});place(k);
+  }else for(const k of keys){
+    const old=prior[k];all[k]=all[k].filter(r=>r.run!==b.run);
+    const value=Math.max(old?.value||0,b[k]);
+    if(value>0)all[k].push({name,value,run:b.run,at:old&&old.value>=b[k]?old.at:at});
+    place(k);
   }
   await kv.put('boards',JSON.stringify(all));
-  await kv.put(receipt,'1',{expirationTtl:lifetime+60});
+  if(b.kind==='legend')await kv.put(receipt,'1',{expirationTtl:lifetime+60});
   return json({accepted:true});
 }
 async function d1Request({request,env}){
@@ -93,7 +102,8 @@ async function d1Request({request,env}){
   const [b,err]=await readScore(request,env);if(err)return err;
   const relevant=boards.filter(board=>b.kind==='legend'?board.fish===b.fish:!board.fish);
   const data=await db.batch(relevant.map(query));
-  if(!relevant.some((board,i)=>fits(board,data[i].results,b)))return json({eligible:false});
+  const mine=b.kind==='legend'?null:await db.prepare('SELECT seconds,grams,catches FROM scores WHERE run=?').bind(b.run).first();
+  if(!relevant.some((board,i)=>improves(board,data[i].results,b,mine?.[board.metric])))return json({eligible:false});
   if(b.check===true)return json({eligible:true});
   const name=nameOf(b);if(!name)return json({error:'name'},422);
   const hour=Math.floor(Date.now()/3600000);
@@ -102,7 +112,7 @@ async function d1Request({request,env}){
   if(limit.hits>8)return json({},429);
   const inserted=b.kind==='legend'
     ?await db.prepare('INSERT OR IGNORE INTO legend_scores(run,catches,name,fish,grams,cm) VALUES(?,?,?,?,?,?)').bind(b.run,b.catches,name,b.fish,b.grams,b.cm).run()
-    :await db.prepare('INSERT OR IGNORE INTO scores(run,name,seconds,grams,catches) VALUES(?,?,?,?,?)').bind(b.run,name,...keys.map(k=>b[k])).run();
+    :await db.prepare('INSERT INTO scores(run,name,seconds,grams,catches) VALUES(?,?,?,?,?) ON CONFLICT(run) DO UPDATE SET name=excluded.name,seconds=max(seconds,excluded.seconds),grams=max(grams,excluded.grams),catches=max(catches,excluded.catches)').bind(b.run,name,...keys.map(k=>b[k])).run();
   if((inserted.meta?.changes ?? inserted.changes)===0)return json({reason:'duplicate'},409);
   return json({accepted:true});
 }

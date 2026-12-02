@@ -38,7 +38,18 @@ for(const storage of [{DB},{BOARD}]){
   const replay={...entry,token:await getToken(),name:'Tu'};
   now+=180000;
   assert.deepEqual(await (await send(replay)).json(),{accepted:true});
-  assert.equal((await send(replay)).status,409);
+  assert.deepEqual(await (await send(replay)).json(),{eligible:false});
+  // Mid-run entry, then a later better run state updates the same row instead of adding one.
+  const mid={...entry,seconds:3000,skipped:0,catches:2,grams:1000,token:await getToken(),name:'Giua'};
+  now+=60000;
+  assert.deepEqual(await (await send(mid,'mid')).json(),{accepted:true});
+  assert.deepEqual(await (await send({...mid,seconds:2000,check:true},'mid')).json(),{eligible:false});
+  now+=60000;
+  assert.deepEqual(await (await send({...mid,seconds:6000,catches:4,grams:900,name:'Giua 2'},'mid')).json(),{accepted:true});
+  const midRows=await (await send()).json();
+  for(const k of ['seconds','grams','catches'])assert.equal(midRows[k].filter(r=>r.name.startsWith('Giua')).length,1);
+  assert.equal(midRows.seconds.find(r=>r.name==='Giua 2').value,6000);
+  assert.equal(midRows.grams.find(r=>r.name==='Giua 2').value,1000);
   for(const bad of [{token:'fake'},{token:token.slice(0,-1)+(token.endsWith('0')?'1':'0')},{token:token.replace(/\.(\d{13})\./,(_,n)=>'.'+(Number(n)-1)+'.')},{grams:2401},{fish:'unknown'},{mutant:'unknown'},{mutant:'giant'},{fish:'hac-ngu',grams:144001,perfect:true},{fish:'ca-kiem-anh-kim',grams:250001,perfect:false},{fish:'ca-kiem-anh-kim',grams:300001,perfect:true},{fish:'ca-mat-trang',grams:250001,perfect:false},{fish:'ca-mat-trang',grams:300001,perfect:true},{fish:'ca-mat-trang',grams:237999,mutant:'giant',perfect:false},{fish:'cua-bien',grams:1801,perfect:false},{fish:'luon-bien',grams:6501,perfect:false},{catches:500,seconds:100000,skipped:90000}]){
     assert.deepEqual(await (await send({...replay,...bad})).json(),{reason:'implausible'});
   }

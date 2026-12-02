@@ -436,7 +436,7 @@ for(const attentive of [true,false]){
     await ctx.TW.rankings.open(p);
     panel.all().find(e=>e.placeholder).value='Tu';
     await panel.all().find(e=>e.textContent==='Ghi tên').onclick();
-    assert.equal(posts,1);assert.equal(p.rankSent,true);
+    assert.equal(posts,1);assert.equal(p.rankName,'Tu');
     assert.equal(JSON.parse(data.get('boards')).seconds[0].value,ctx.TW.rankings.seconds(p.family));
     console.log('180s: real game, three dinners, saved signed token and leaderboard submit passed.');
   }finally{Date.now=actualNow;delete Element.prototype.isConnected;}
