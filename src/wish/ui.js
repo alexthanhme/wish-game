@@ -296,6 +296,12 @@
     const labels={albino:['Bạch tạng ánh ngọc','Pearl albino'],giant:['Khổng lồ','Giant'],iridescent:['Ánh kim bảy màu','Iridescent'],glow:['Dạ quang','Luminous']};
     return labels[id]?.[CV.i18n.lang()==='en'?1:0] || String(id).replace(/-/g,' ');
   }
+  // Cá biến dị không ghi "Thường gặp": ghi "Cá/Mực/Bạch tuộc biến dị · kiểu biến dị".
+  function mutantTag(f, id){
+    const en=CV.i18n.lang()==='en', n=f.name||'';
+    const kind=/^Mực/.test(n)?['Mực','squid']:/^Bạch tuộc/.test(n)?['Bạch tuộc','octopus']:['Cá','fish'];
+    return (en?'Mutant '+kind[1]:kind[0]+' biến dị')+' · '+variant(id);
+  }
   function renderPanel() {
     const g = TW.game, P = g.prog(), pack = g.pack(), j = (P.journal[P.packId] || {}), p = el.panel;
     p.textContent = '';
@@ -428,7 +434,7 @@
       if (s) {
         const f = s.fish;
         el.card.className = 'w-card w-show w-r-' + f.rarity;
-        el.cTag.textContent = [t(RARE[f.rarity]),s.mutant && variant(s.mutant)].filter(Boolean).join(' · ');
+        el.cTag.textContent = s.mutant ? mutantTag(f, s.mutant) : t(RARE[f.rarity]);
         el.cName.textContent = t(f.name);
         el.cSci.textContent = f.scientificName || '';
         const length = TW.game.catchLength(f, s.weightKg, s.lengthCm);
@@ -438,7 +444,7 @@
         el.ruler.dataset.end = meters + ' m';
         el.ruler.style.setProperty('--meter', (100 / meters) + '%');
         el.marker.style.left = (length / meters) + '%';
-        el.cBadge.textContent = s.view ? t('Con nặng nhất · đã câu ') + s.count : [s.perfect ? t('Trúng vạch vàng!') : '', s.isNew ? t('Loài mới vào sổ') : s.record ? t('Kỷ lục mới') : '', s.coins ? t('Trong giỏ · giá ') + s.coins + t(' xu') : ''].filter(Boolean).join(' · ');
+        el.cBadge.textContent = s.view ? t('Con nặng nhất · đã câu ') + s.count : [s.perfect ? t('Quăng câu hoàn hảo') : '', s.isNew ? t('Loài mới vào sổ') : s.record ? t('Kỷ lục mới') : '', s.coins ? t('Trong giỏ · giá ') + s.coins + t(' xu') : ''].filter(Boolean).join(' · ');
         el.cDesc.textContent = t(f.description) || '';
         el.cTap.textContent = s.view ? t('Chạm để về sổ cá · kéo ngang để xoay') : f.rarity === 'golden' ? t('Chạm để nghe cá vàng nói') : t('Chạm để về thuyền · kéo ngang để xoay');
       }

@@ -110,7 +110,7 @@
     " Tâm tình": " feelings",
     "Nhã vui hẳn lên.": "Nhã cheers right up.",
     "Ngoài bờ, Nhã chau mày.": "On shore, Nhã frowns.",
-    "Trúng vạch vàng!": "Perfect catch!",
+    "Quăng câu hoàn hảo": "Perfect cast",
     "Cá chưa cắn!": "Too soon! Just a nibble.",
     "Thu dây": "Reel in",
     "Kéo cần trái để chèo": "Drag the left stick to paddle",

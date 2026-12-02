@@ -976,7 +976,7 @@ void main(){
     if (st.mutant === 'giant') frac = Math.min(0.92, Math.max(frac * 1.24, 0.84));
     st.sizeFrac = frac;
     const qz = TW.q && TW.q.has('zoom') ? TW.qf('zoom', 0) : 0;
-    const defZ = qz > 0 ? TW.clamp(qz, 1, 3) : (st.cur.formId > 0 || st.mutId > 0 ? 1.15 : 3);
+    const defZ = qz > 0 ? TW.clamp(qz, 1, 3) : 1;
     st.zoom = defZ; st.targetZoom = defZ;
     st.on = true; st.t = 0; st.id = id; st.rarity = rarity || 'common'; st.yaw = 0; st.spin = 0;
     syncZoomBtn();
