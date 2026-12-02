@@ -112,16 +112,20 @@ function sample(table) {
 const before = sample(CV.data.fish.filter(f => originalIds.includes(f.id)));
 const after = sample(CV.data.fish.filter(f => f.id !== 'ca-kiem-anh-kim'));
 seed = 20261202;
-const encounters = { 'hac-ngu': 0, 'ca-kiem-anh-kim': 0 };
-for (let i = 0; i < 1000; i++) {
-  const { fish } = CV.logic.roll({fishTable: CV.data.fish, blackChance: .005, hour: 12, dryStreak: 0, rand});
-  if (Object.hasOwn(encounters, fish.id)) encounters[fish.id]++;
+for (const [id,night,mood,afterDolphins] of [
+  ['hac-ngu',true,'storm',false], ['hac-ngu',true,'squall',false],
+  ['ca-kiem-anh-kim',false,'calm',true], [null,true,'calm',true],
+  [null,false,'storm',false], [null,false,'calm',false]
+]) {
+  let count=0;
+  for (let i=0;i<1000;i++){
+    const {fish}=CV.logic.roll({fishTable:CV.data.fish,night, hour:night?23:12,
+      weather:{id:mood,rareFactor:1,uncommonFactor:1},afterDolphins,dryStreak:0,rand});
+    if(fish.rarity==='golden'){check(fish.id===id,'Sai điều kiện huyền thoại');count++;}
+  }
+  console.log(mood,night?'đêm':'ngày',id,count+'/1000');
+  check(id ? count>0 && count<80 : count===0,'Tần suất huyền thoại');
 }
-for (const [id, count] of Object.entries(encounters)) {
-  console.log(`${id}: ${count}/1000 (${(count / 10).toFixed(1)}%)`);
-  check(count > 0 && count < 20, 'Tỷ lệ gặp ' + id);
-}
-check(CV.logic.roll({fishTable:CV.data.fish,blackChance:1,dryStreak:0,rand:()=>.4}).fish.id==='hac-ngu','Biển đen có Hắc Ngư');
 console.table({before, after});
 for (const tier of RARITY) check(Math.abs(before[tier] - after[tier]) === 0, 'Tỷ lệ hạng ' + tier);
 check(CV.logic.roll({dryStreak:0,rand,fishTable:CV.data.fish,inHalo:true}).fish.id === 'ca-vang','Quầng vàng');

@@ -93,6 +93,7 @@
     el.skip.onclick = () => TW.game.finishTutorial();
     ui.appendChild(el.skip);
     el.clock = mk(ui, 'w-clock');
+    el.haloArrow=mk(ui,'w-halo-arrow','➤');
   }
 
   function controlHint(G, sail) {
@@ -129,6 +130,35 @@
     if (step === 1) return '1/3 · ' + t(TW.isTouch ? 'Kéo cần trái để chèo' : 'Dùng phím mũi tên để chèo');
     if (step === 4) return '3/3 · ' + fightHint(G);
     return wait ? t('Chờ cá cắn…') : '2/3 · ' + t('Chạm để thả câu');
+  }
+  function pointToHalo(show,halo) {
+    const arrow=el.haloArrow;
+    arrow.hidden=true;
+    if(!show || !halo.on) return;
+    const [x,y,w]=TW.env.project([halo.x,0,halo.z]);
+    if(w>0 && x>=0 && x<=1 && y>=0 && y<=1) return;
+    const dx=(x-.5)*Math.sign(w), dy=(y-.5)*Math.sign(w);
+    if(!Number.isFinite(dx+dy)) return;
+    const scale=Math.min(.45/Math.max(.001,Math.abs(dx)),.37/Math.max(.001,Math.abs(dy)));
+    arrow.hidden=false;
+    arrow.style.left=(50+100*dx*scale)+'%';
+    arrow.style.top=(50+100*dy*scale)+'%';
+    arrow.style.transform='translate(-50%,-50%) rotate('+Math.atan2(dy*innerHeight,dx*innerWidth)+'rad)';
+  }
+  const tips=['Cá Vàng sẽ ban cho ông một điều ước','Đêm có bão, Hắc Ngư mới xuất hiện','Ban ngày, thả câu ngay sau khi đàn cá heo vừa bơi qua'];
+  let tipUntil=0;
+  function legendTip(family,eligible) {
+    if(!eligible){tipUntil=0;return '';}
+    let plan=family.legendTips;
+    if(plan?.day!==family.day){
+      plan=family.legendTips={day:family.day,left:2+Math.floor(Math.random()*2),next:family.hour+Math.random()*.5,index:plan?.index??Math.floor(Math.random()*3)};
+    }
+    if(plan.left && family.hour>=plan.next){
+      plan.left--;plan.next=family.hour+1+3*Math.random();
+      plan.index=(plan.index+1)%tips.length;tipUntil=performance.now()+4000;
+      TW.game.persist();
+    }
+    return performance.now()<tipUntil ? t(tips[plan.index]) : '';
   }
   function init() {
     const ui = document.getElementById('tw-ui');
@@ -496,10 +526,12 @@
     const fighting = G.state === 'fight' && G.fight;
     const co = fighting && G.coach && !(G.fight.graceMs > 0) ? 0.25 + 0.75 * G.coachK : 1;
     if (co !== lastCoach) { lastCoach = co; el.hint.style.opacity = co; }
-    const sub = '';
-    if (el.sub.textContent !== sub) el.sub.textContent = sub;
     const P = TW.game.prog(), atHome = !!(P && P.family && P.family.atHome), modal = atHome || !!G.panel || G.state === 'wish';
     updateNotices(modal || racing || question || G.menu || G.photo || G.state==='show' || TW.awaitStart,atHome,P.family.stamina);
+    const clear=!modal && !racing && !question && !G.menu && !G.photo && !TW.awaitStart;
+    pointToHalo(clear && (sail || G.state==='wait' || G.state==='cast'),halo);
+    const sub=legendTip(P.family,clear && !currentNotice && !notices.length && !lesson && G.state==='wait');
+    if(el.sub.textContent!==sub) el.sub.textContent=sub;
     el.menu.hidden = modal || G.state === 'show';
     if (el.menu.hidden && !document.getElementById('tw-top-actions').hidden) el.closeMenu();
     const free=!modal&&!racing&&!question&&!G.tutStep&&!G.menu&&['sail','wait'].includes(G.state)&&!TW.game.rig.tell;

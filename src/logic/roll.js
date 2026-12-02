@@ -54,13 +54,15 @@
     );
 
     var pool;
-    const blackChance = black ? (input.blackChance || 0) : 0;
-    const draw = !(input.inHalo && pools.golden.length) && (sword || blackChance) ? rand() : 1;
+    const night = input.night ?? isNight;
+    const blackChance = black && night && ['storm','squall'].includes(weather?.id) ? .03 : 0;
+    const swordChance = sword && !night && input.afterDolphins ? .03 : 0;
+    const draw = !(input.inHalo && pools.golden.length) && (swordChance || blackChance) ? rand() : 1;
     if (input.inHalo && pools.golden.length) {
       pool = pools.golden;
     } else if (black && (input.fishTable.length === 1 || draw < blackChance)) {
       pool = [black];
-    } else if (sword && (input.fishTable.length === 1 || draw < blackChance + 0.005)) {
+    } else if (sword && (input.fishTable.length === 1 || draw < blackChance + swordChance)) {
       pool = [sword];
     } else if (isRare) {
       pool = pools.rare;
@@ -116,4 +118,4 @@
 
 
 // Each completed trip without a golden bite raises the next trip?s chance.
-CV.logic.goldChance = misses => misses > 0 ? 1 : .18;
+CV.logic.goldChance = misses => misses > 0 ? 1 : .15;

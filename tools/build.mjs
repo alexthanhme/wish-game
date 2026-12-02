@@ -268,6 +268,8 @@ html,body{margin:0;height:100%;background:#0a1424;overflow:hidden;overscroll-beh
 #tw-ui .w-home .w-home-foot button,#tw-ui .w-pfoot button{flex:1;min-height:44px;text-align:center;box-sizing:border-box}
 #tw-ui .w-mood{inset:calc(var(--head) + 72px) 0 auto;width:fit-content;max-width:calc(100% - 128px);margin:auto;padding:6px 10px;border-radius:10px;background:#112e36ed;pointer-events:none;transition:opacity .22s;z-index:3;text-shadow:none}
 #tw-ui .w-hint{left:0;right:0;margin-inline:auto}
+#tw-ui .w-halo-arrow{position:absolute;pointer-events:none;color:#ffd45d;font-size:22px;text-shadow:0 1px 4px #372400}
+#tw-ui .w-sub:not(:empty){top:64%;left:9%;right:9%;width:fit-content;margin:auto;padding:5px 10px;border-radius:8px;white-space:normal;text-align:center;color:#fff6dd;background:#11232dde}
 </style>
 </head>
 <body>

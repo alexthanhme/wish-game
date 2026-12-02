@@ -348,9 +348,15 @@ for(const attentive of [true,false]){
   const comfort=ctx.CV.logic.reel.comfort;
   assert.equal(comfort(1,1)/comfort(7,1),1.25);
   assert.ok(comfort(7,.08)>comfort(7,.05));assert.equal(comfort(7,.01),comfort(7,.05));
-  assert.equal(ctx.CV.logic.goldChance(1),1);assert.ok(ctx.CV.logic.goldChance(0)<1);
+  assert.equal(ctx.CV.logic.goldChance(1),1);assert.equal(ctx.CV.logic.goldChance(0),.15);
   game.dock();game.depart();game.actionDown();
-  assert.equal(g.inHalo,true);assert.equal(ctx.TW.goldGlow.on,true);
+  assert.equal(g.inHalo,false);assert.equal(ctx.TW.goldGlow.on,true);
+  const halo=game.halo,b=ctx.TW.boat.rest;
+  const distance=Math.hypot(halo.x-b.px,halo.z-b.pz);
+  assert.ok(distance>=14 && distance<=16);
+  const x=halo.x,z=halo.z;
+  b.px=x;b.pz=z-7;g.state='sail';game.actionDown();
+  assert.equal(halo.x,x);assert.equal(halo.z,z);assert.equal(g.inHalo,true);
   assert.equal(ctx.CV.logic.roll({fishTable:ctx.CV.data.fish,inHalo:g.inHalo,dryStreak:0,rand:()=>.5}).fish.rarity,'golden');
 }
 

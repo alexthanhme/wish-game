@@ -649,6 +649,10 @@ void main(){
     const belly = look ? mul(look.linear.belly, 0.85) : C.foam;
     const finC = look ? mul(look.linear.finTip, 0.8) : C.foam;
     const lp = M.transformPoint(invModel, wpos);
+    if(id==='ca-kiem-anh-kim'){
+      const base=[lp[0],lp[1]-.09*len,lp[2]], point=[lp[0],lp[1]+.38*len,lp[2]];
+      tube(b,base,point,.037*len,.003*len,lateral,6,1);
+    }
     const segs = 9, sides = 8, rows = [];
     for (let i = 0; i <= segs; i++) {
       const u = i / segs;
@@ -816,6 +820,31 @@ void main(){
     }
 
     // Cập nhật bộ đệm GPU cho poseMesh
+    const jump=rg?.escape;
+    if (jump) {
+      jump.t+=dt;
+      const u=Math.min(1.4,jump.t/1.05);
+      const x=jump.x+1.25*u, z=jump.z;
+      env.wave(x,z,wp);
+      const height=wp.y+9*u*(1-u);
+      const pos=[x,height,z], start=poseB.p.length;
+      addWorldFish(poseB,pos,jump.len,jump.id,'golden',jump.t);
+      const center=M.transformPoint(invModel,pos), angle=-.6-1.65*u;
+      const c=Math.cos(angle), s=Math.sin(angle);
+      for(let i=start;i<poseB.p.length;i+=3){
+        const dx=poseB.p[i]-center[0], dy=poseB.p[i+1]-center[1];
+        poseB.p[i]=center[0]+c*dx-s*dy;
+        poseB.p[i+1]=center[1]+s*dx+c*dy;
+        const nx=poseB.n[i],ny=poseB.n[i+1];
+        poseB.n[i]=c*nx-s*ny;poseB.n[i+1]=s*nx+c*ny;
+      }
+      if(u>=1 && !jump.splashed){
+        jump.splashed=true;
+        TW.fx.emit('splash',x,wp.y,z,{n:12,spread:2,up:1.5});
+        TW.fx.emit('sparkle',x,wp.y+.12,z,{n:48,spread:4.2,size:1.15,up:2.3,palette:jump.id==='ca-vang'?1:jump.id==='hac-ngu'?2:3});
+      }
+      if(u>=1.4) rg.escape=null;
+    }
     if (poseB.idx.length) {
       poseMesh.update(0, new Float32Array(poseB.p));
       poseMesh.update(1, new Float32Array(poseB.n));

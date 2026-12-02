@@ -117,8 +117,8 @@
     spendSeaTime(.25);
     if(prog.family.atHome)return;
     const family=prog.family;
-    const due=!family.goldMet && family.goldMisses>0;
-    if(due || (!halo.on && !G.tutStep && !family.goldMet && Math.random()<CV.logic.goldChance(0)))lightGold(bearing(),6);
+    const due=!prog.goldenCaught && !family.goldMet && family.goldMisses>0;
+    if(!halo.on && (due || (!G.tutStep && !family.goldMet && Math.random()<CV.logic.goldChance(0)))) lightGold(bearing());
     if (!halo.on && !halo.debugDelay) halo.next -= 15;
     persist();
     const b = TW.boat.rest; let h = b.heading, dist = CAST_DIST;
@@ -209,7 +209,8 @@
   const halo = { on: false, x: 0, z: 0, t: 0, left: 0, debugDelay: TW.q.get('halo') === '1', next: TW.q.get('halo') === '1' ? 1.5 : 34, k: 0, emitT: 0 };
   TW.goldGlow={on:false,x:0,z:0,strength:0};
   function bearing(){return cam.init ? cam.yaw : TW.boat.rest.heading || 0;}
-  function lightGold(a,d){
+  function lightGold(a){
+    const d=14+2*Math.random();
     const b=TW.boat.rest;
     Object.assign(halo,{on:true,x:b.px+Math.sin(a)*d,z:b.pz+Math.cos(a)*d,t:0,left:haloEvent().durationSeconds,emitT:0});
     Object.assign(TW.goldGlow,{on:true,x:halo.x,z:halo.z,strength:1});
@@ -217,7 +218,7 @@
   let dbgShow = TW.q.get('show');
   function haloEvent() { return (pack().events || []).find((e) => e.id === 'quang-vang') || { minMinutes: 30, maxMinutes: 40, durationSeconds: 28 }; }
   function haloTick(dt, minutes) {
-    if(TW.q.has('goldglow') && !halo.on) lightGold(bearing(),6);
+    if(TW.q.has('goldglow') && !halo.on) lightGold(bearing());
     const ev = haloEvent(), b = TW.boat.rest;
     halo.k = TW.damp(halo.k, halo.on ? 1 : 0, 2.5, dt);
     if (!halo.on) {
@@ -231,8 +232,8 @@
       const sure = TW.q.get('halo') === '1' || luck;
       if (!sure && !CV.logic.rollHalo(mood, Math.random)) return;
       // hiện ngay trước ống kính, đủ gần để cả quầng nằm trọn trong khung màn hình dọc
-      const a = (cam.init ? cam.yaw : b.heading) + (Math.random() - 0.5) * 0.3, d = 6 + Math.random() * 2;
-      lightGold(a,d);
+      const a = (cam.init ? cam.yaw : b.heading) + (Math.random() - 0.5) * 0.3;
+      lightGold(a);
       if (fam) fam.haloDay = fam.day;
       play('goldenHalo'); buzz([40, 60, 40]);
     } else {
@@ -286,6 +287,7 @@
     const before = h.hour;
     const reading = G.panel || G.state === 'show' || G.state === 'wish';
     S.night=S.hour>=19.5 || S.hour<5;
+    if(S.night) delete h.dolphinsUntil;
     if(G.menu){input.mx=input.mz=0;return;}
     if(!reading && tornado.phase==='off') TW.seaEvents.tick(h,G,dt,bearing(),persist);
     if(TW.seaEvents.busy()){input.mx=input.mz=0;return;}
@@ -337,7 +339,7 @@
       sd.a = 0.5 * near;
       if (left <= 0) {
         const mood = TW.weather && TW.weather.mood;
-        G.cast = CV.logic.roll({ spot: 'vinh', bait: 'co-ban', rareRule:{chance:(h.baitActive||h.nightLamp&&S.night)?.09:.05,guaranteeAt:Infinity}, blackChance:prog.wishes>=4 ? .02 : (prog.wishes>0 || badDay(h) ? .005 : 0), hour:S.hour, night:S.night, dryStreak: G.dry, rand: Math.random, fishTable: fishTable(), weather: mood || undefined, inHalo: !!G.inHalo });
+        G.cast = CV.logic.roll({ spot: 'vinh', bait: 'co-ban', rareRule:{chance:(h.baitActive||h.nightLamp&&S.night)?.09:.05,guaranteeAt:Infinity}, afterDolphins:h.day*24+h.hour < h.dolphinsUntil, hour:S.hour, night:S.night, dryStreak: G.dry, rand: Math.random, fishTable: fishTable(), weather: mood || undefined, inHalo: !!G.inHalo });
         G.dry = G.cast.dryStreak;
         if(G.cast.fish.id==='ca-vang'){h.goldMet=true;h.goldMisses=0;}
         { const fam = prog.family; if (fam.bitesDay !== fam.day) { fam.bitesDay = fam.day; fam.bites = 0; } fam.bites++; }
@@ -407,6 +409,10 @@
           G.msg = ''; if (G.inHalo) haloEnd();
         } else if (f.done === 'snapped') { G.lost++; play('snap'); buzz(200); G.msg = 'Đứt dây'; }
         else { G.lost++; G.msg = f.feedback || 'Cá sổng'; }
+        if (f.done !== 'landed' && fish.rarity === 'golden') {
+          const {wx:x,wz:z}=TW.boat.bobber;
+          rig.escape={id:fish.id,x,z,t:0,len:TW.clamp(cmVal/65,1,2.6)};
+        }
         if (G.inHalo) haloEnd();
         TW.emit('catch', G.last);
         go('result');
@@ -505,12 +511,12 @@
   TW.game = { init, update, camera, hud, input, rig, stick, state: G, tap, halo, view, buy, price, answerWish, canWishFamily, fishTable, total: landedTotal,
     blocked, spendSeaTime, strength:()=>prog.family.stamina,
     prog() { return prog; }, pack, persist,
-    dock() { const h=prog.family; if(!h.goldMet) h.goldMisses=(h.goldMisses||0)+1; tornado.phase='off'; delete prog.family.race; TW.seaEvents.hide(); reelIn(); haloEnd(); G.holding = false; stick.sx = stick.sy = input.mx = input.mz = 0; input.anchored = true; G.panel = false; TW.emit('panel', false); G.wish = null; go('home'); },
+    dock() { const h=prog.family; if(!h.goldMet) h.goldMisses=(h.goldMisses||0)+1; tornado.phase='off'; delete prog.family.race; TW.seaEvents.hide(); rig.escape=null; reelIn(); haloEnd(); G.holding = false; stick.sx = stick.sy = input.mx = input.mz = 0; input.anchored = true; G.panel = false; TW.emit('panel', false); G.wish = null; go('home'); },
     depart() { const h=prog.family;h.baitActive=h.baitReady||h.baitUntil>=h.day;h.baitReady=false;prog.family.goldMet=false; go('sail'); },
     restart() {
       const old = prog; prog = Object.assign(CV.logic.save.fresh(), { lang: old.lang, journal: old.journal, escapedTornado: old.escapedTornado, tutorialSeen: old.tutorialSeen, bestDays: old.bestDays, endings: old.endings });
       TW.rankings.begin(prog);
-      TW.seaEvents.hide();haloEnd();tornado.phase='off';G.menu=false;G.caught = G.lost = G.dry = 0; G.show = G.wish = G.pending = null; G.tutStep = 0; reelIn(); persist();
+      TW.seaEvents.hide();rig.escape=null;haloEnd();tornado.phase='off';G.menu=false;G.caught = G.lost = G.dry = 0; G.show = G.wish = G.pending = null; G.tutStep = 0; reelIn(); persist();
     },
     panel(v) { if(v && blocked())return; if (v && G.state !== 'sail' && G.state !== 'result') return; G.panel = v; TW.emit('panel', G.panel); }, pause() {}, start() {},
     // cho việc thử tự động: giữ hoặc nhả dây mà không cần ngón tay

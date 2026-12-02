@@ -331,11 +331,15 @@ void main(){
   function updateDolphins(dt) {
     const S = TW.state;
     const forced = qOn('dolphins');
+    if(TW.awaitStart || TW.game?.prog()?.family?.atHome){
+      pod.active=false;
+      return;
+    }
     if (forced && !pod.active) {
       spawnDolphins(5);
       pod.t = 1.1;
     } else if (!forced && !pod.active && S.storm < 0.35 && S.rain < 0.1) {
-      const hr = S.hour || 12;
+      const hr = S.hour ?? 12;
       const isSunset = hr >= 16.4 && hr <= 19.1;
       const isFairDay = hr >= 7.0 && hr <= 16.4;
       const slot = (S.day || 1) * 4 + (isSunset ? 3 : isFairDay ? 1 : 0);
@@ -348,6 +352,11 @@ void main(){
 
     pod.t += dt;
     if (pod.t > pod.dur) {
+      const family=TW.game?.prog()?.family;
+      if (family && !S.night){
+        family.dolphinsUntil=family.day*24+family.hour+1;
+        TW.game.persist();
+      }
       if (forced) { spawnDolphins(5); pod.t = 0.85; }
       else { pod.active = false; return; }
     }

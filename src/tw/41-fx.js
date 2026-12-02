@@ -160,6 +160,12 @@ void main(){
     if (type < 2.5) col = vec3(1.0, 0.40, 0.09)*(7.0*fade*(1.0 - life));
     else if (type < 3.5) col = mix(vec3(1.0, 0.66, 0.24), vec3(1.0, 0.36, 0.08), life)*(10.0*fade);
     else col = mix(vec3(1.0, 0.85, 0.50), vec3(0.55, 1.0, 0.85), fract(aI1.z*7.3))*(7.0*fade);
+    if (type == 4.0 && aI1.z >= 1.0) {
+      float s=fract(aI1.z);
+      vec3 hue=aI1.z<2.0 ? vec3(1.,.52,.065) : vec3(.78,.88,1.);
+      if(aI1.z>=3.0) hue=s<.34 ? vec3(.98,1.,1.) : s<.67 ? vec3(.09,.78,1.) : vec3(1.,.68,.08);
+      col=hue*(7.0*fade);
+    }
     col *= 1.0 - fogA;
     a = 1.0;
   }
@@ -407,7 +413,7 @@ void main(){
         PT.vx[k] = bvx + rx * spread; PT.vy[k] = bvy + Math.abs(ry) * spread * 0.6 + up * (0.5 + 0.7 * rnd()); PT.vz[k] = bvz + rz * spread;
         PT.size[k] = (o.size > 0 ? o.size : 1) * (d[3] + (d[4] - d[3]) * rnd());
         PT.inv[k] = 1 / ((o.life > 0 ? o.life : 1) * (d[5] + (d[6] - d[5]) * rnd()));
-        PT.life[k] = 0; PT.type[k] = ti; PT.seed[k] = rnd();
+        PT.life[k] = 0; PT.type[k] = ti; PT.seed[k] = rnd() + (o.palette || 0);
         PT.tg[k] = hasT ? 1 : 0;
         if (hasT) { PT.tx[k] = o.tx; PT.ty[k] = o.ty; PT.tz[k] = o.tz; }
       }
