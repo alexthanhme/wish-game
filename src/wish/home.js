@@ -47,7 +47,7 @@
   function depart() {
     const h=family();
     if (h.ending || h.meal || !game().strength()) return;
-    h.atHome=false; delete h.tripCapacity; game().depart(); commit();
+    h.atHome=false; h.newsSlot=0; delete h.tripCapacity; game().depart(); commit();
   }
   function basketFish(id) { return CV.data.fish.find(f => f.id === id.split(':')[0]); }
   function value(id) { return TW.seaEvents.price(family()) * Math.max(1, Math.round((basketFish(id)?.sellPrice || 1) * (Number(id.split(':')[3]) || 1) * (id.split(':').includes('gold') ? 1.5 : 1))); }
@@ -126,6 +126,7 @@
   function familyWish() {
     if (game().state.state!=='wish' || !game().canWishFamily()) return;
     const h=family(), won=Math.random()*100<chances[h.house], angry=h.love<30;
+    game().prog().lastWish='Ước đổi vợ';
     game().answerWish(false);
     if (won) finish('Duyên mới bên bến nước');
     else if (angry) { h.love=0; finish('mat-bong'); }
@@ -220,7 +221,19 @@
     }
     room(content,h);
     node(content,'p',t('Tâm tình của Nhã ')+h.love+'/'+caps[h.house]+' · '+p.coins+t(' xu · Giỏ ')+h.basket.length+t(' cá'));
+    if(!h.ending && !h.meal && h.cakeDay!==h.day){
+      const offer=node(content,'details');node(offer,'summary',local('Bà Ba ở bến','Mrs Ba at the dock'));
+      node(offer,'p',local('“Bánh bò mới hấp đây, mua cho Nhã một gói nghen?”','“Fresh rice cakes! A packet for Nhã?”'));
+      button(offer,local('Mua bánh · 3 xu','Buy cakes · 3 coins'),()=>{
+        if(p.coins<3 || h.cakeDay===h.day)return;
+        h.cakeDay=h.day;p.coins-=3;affect(3);commit();
+      },p.coins<3);
+    }
     const records=node(content,'details');
+    if(h.shoreLog?.length){
+      const log=node(content,'details');node(log,'summary',local('Tin từ bờ','Shore journal'));
+      for(const row of h.shoreLog.slice().reverse())node(log,'p',local('Ngày ','Day ')+row.day+' · '+TW.seaNews.letters[row.id][CV.i18n.lang()==='en'?1:0]);
+    }
     const catalogue=Object.entries(TW.data.endings);
     const known=catalogue.filter(([id])=>p.endings.includes(id)).length;
     node(records,'summary',local('Sổ kết cục','Ending journal')+' · '+known+'/'+catalogue.length);

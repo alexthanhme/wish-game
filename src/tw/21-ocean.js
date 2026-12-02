@@ -208,6 +208,7 @@ uniform sampler2D uDetA;      // baked chop, pattern A: RG = normal.xz, B = heig
 uniform sampler2D uDetB;      // baked chop, pattern B
 uniform sampler2D uLace;      // baked foam lace: R = equalised threshold field, G = relief, B = fbm, A = bubbles
 uniform vec4 uWakeRect;       // xy = centre (world xz), z = 1/size, w = 1 when valid
+uniform vec4 uGoldGlow;       // xz = world pos, y = radius (m), w = strength 0..1 (TW.goldGlow)
 uniform vec4 uJac[8];         // per wave: cos/sin of the two fixed foam-age phase lags (1.2 s, 2.6 s)
 uniform vec4 uDetK;           // x, y = gains that bring pattern A / B to unit rms slope; z, w = their mean heights
 in vec3 vP; in vec2 vRest; in vec3 vN; in vec2 vHC;
@@ -571,18 +572,37 @@ void main(){
   foamCol = max(foamCol, mix(vec3(0.068, 0.079, 0.094), vec3(0.98, 0.90, 0.76), D)*shoreFar);   // the distant surf line: never darker than mid-grey by night, cream by day
   col = mix(col, foamCol*mix(1.0, hullAO, 0.25), foam);
 
-  // ---- sinh vật phù du phát sáng xanh ban đêm thật (không bật khi bão ban ngày): bám theo vệt chèo (uWake), mớn nước & đỉnh sóng
+  // ---- sinh vật phù du phát sáng xanh ban đêm thật: CHỈ bám vệt rẽ nước sau lái (uWake), dùng nhiễu mượt hết ô lưới
   float trueNight = smoothstep(0.02, -0.04, uSunDir.y);
   float bioNight = trueNight*(1.0 - D)*(1.0 - 0.45*storm);
   if (bioNight > 0.01) {
-    float shimmer = 0.62 + 0.38*sin(vP.x*2.4 + vP.z*2.1 - tt*3.1 + la.b*5.0);
-    float hullRing = exp(-hx*hx*0.42)*(0.30 + 0.70*sat(uBoatVel.z*0.35))*(0.45 + 0.85*la.b);
-    float wakeBio = (wk.r*1.85 + wk.g*1.35)*(0.55 + 0.65*bub) + hullRing*1.05;
-    float nearMotes = exp(-dot(bo, bo)/22.0)*smoothstep(0.54, 0.90, bub)*shimmer*0.42;
-    float crestBio = sat(cCap - 0.15)*smoothstep(0.50, 0.88, bub)*(1.0 - smoothstep(24.0, 95.0, dist))*0.42;
-    float bio = (wakeBio*shimmer + nearMotes + crestBio)*bioNight;
-    vec3 bioCol = mix(vec3(0.02, 0.62, 1.00), vec3(0.32, 0.98, 1.00), sat(bio*1.25));
-    col += bioCol*(bio*1.05);
+    float trail = clamp(wk.r*1.90 + wk.g*1.45, 0.0, 1.5);
+    float hullTrail = exp(-hx*hx*1.4)*sat(uBoatVel.z*0.45)*0.65;
+    float mask = trail + hullTrail;
+    if (mask > 0.015) {
+      vec4 bn1 = twTexNoise(vP.xz*0.16 - vec2(tt*0.03, tt*0.02));
+      vec4 bn2 = twTexNoise(vP.xz*1.10 + vec2(tt*0.06, -tt*0.05));
+      float flow = 0.55 + 0.45*smoothstep(0.22, 0.82, bn1.r);
+      float sparks = pow(sat(bn2.g*1.12), 5.0)*1.45;
+      float bio = mask*(flow*0.75 + sparks)*bioNight;
+      vec3 bioCol = mix(vec3(0.02, 0.65, 1.00), vec3(0.42, 1.00, 1.00), sat(bio*1.15 + sparks*0.6));
+      col += bioCol*(bio*1.45);
+    }
+  }
+
+  // ---- vệt sáng vàng trên mặt nước báo cá vàng (đọc TW.goldGlow = {on, x, z, strength})
+  if (uGoldGlow.w > 0.005) {
+    float gd = length(vP.xz - uGoldGlow.xz)/max(uGoldGlow.y, 1.0);
+    if (gd < 2.2) {
+      float pool = exp(-gd*gd*1.85);
+      float rp1 = exp(-pow((gd - fract(tt*0.32)*1.25)/0.11, 2.0))*(1.0 - smoothstep(0.75, 1.35, gd));
+      float rp2 = exp(-pow((gd - fract(tt*0.32 + 0.5)*1.25)/0.11, 2.0))*(1.0 - smoothstep(0.75, 1.35, gd));
+      vec4 gn = twTexNoise(vP.xz*0.65 + vec2(tt*0.14, -tt*0.11));
+      float glints = pow(sat(gn.r*1.15), 4.0)*exp(-gd*gd*1.1);
+      float gAmt = (pool*0.58 + (rp1 + rp2)*0.48 + glints*1.25)*uGoldGlow.w;
+      vec3 gCol = mix(vec3(1.0, 0.72, 0.14), vec3(1.0, 0.95, 0.62), sat(glints*1.2 + (rp1 + rp2)*0.6));
+      col += gCol*(gAmt*(0.95 + 0.25*sin(tt*3.0)));
+    }
   }
 
   // ---- haze: the general fog, plus sea-level spray that swallows the water faster than the air above it
@@ -831,6 +851,15 @@ void main(){
         prog.setTex('uLace', 3, laceTex);
         prog.setTex('uWake', 0, wakeA.tex);
         prog.set4f('uWakeRect', wakeCx, wakeCz, 1 / WAKE_SIZE, wakeValid ? 1 : 0);
+        // Vệt sáng vàng trên mặt nước (TW.goldGlow hoặc tham số thử ?goldglow)
+        let gg = TW.goldGlow;
+        if ((!gg || !gg.on) && TW.q && TW.q.has('goldglow') && TW.q.get('goldglow') !== '0') {
+          const b = TW.state.boat, c = TW.state.cam;
+          const yaw = Math.atan2(c.target[0] - c.pos[0], c.target[2] - c.pos[2]);
+          gg = { on: true, x: b.x + Math.sin(yaw) * 8.5, z: b.z + Math.cos(yaw) * 8.5, strength: 1.0 };
+        }
+        if (gg && gg.on) prog.set4f('uGoldGlow', +gg.x || 0, 5.2, +gg.z || 0, TW.saturate(gg.strength === undefined ? 1 : +gg.strength));
+        else prog.set4f('uGoldGlow', 0, 5.2, 0, 0);
         prog.set4f('uDetK', detK[0], detK[1], detK[2], detK[3]);
         if (TW.sky && TW.sky.drift) gl.uniform4fv(prog.loc('uSkyDrift'), TW.sky.drift);
         if (TW.sky && TW.sky.heartU) { const hu = TW.sky.heartU(); gl.uniform4fv(prog.loc('uHeartA'), hu.subarray(0, 4)); gl.uniform4fv(prog.loc('uHeartB'), hu.subarray(4, 8)); }

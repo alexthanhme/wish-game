@@ -104,3 +104,6 @@
 })();
 
 
+
+// Each completed trip without a golden bite raises the next trip?s chance.
+CV.logic.goldChance = misses => misses > 0 ? 1 : .18;

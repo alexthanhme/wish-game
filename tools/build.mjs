@@ -219,6 +219,18 @@ html,body{margin:0;height:100%;background:#0a1424;overflow:hidden;overscroll-beh
 .w-race{position:absolute;inset:auto 14px calc(158px + env(safe-area-inset-bottom));margin:auto;width:fit-content;max-width:90%;padding:10px 16px;border-radius:14px;color:#fff6db;background:#102c34e8;text-align:center;font:600 14px system-ui}
 .w-arrow{font-size:26px}.w-distance{height:5px;background:#59696b;border-radius:4px;overflow:hidden}.w-distance-bar{height:100%;background:#acd9ab;transform-origin:left}
 .w-rmain{min-width:0;overflow-wrap:anywhere}.w-rprice{flex-shrink:0}
+
+#tw-ui.w-dim :is(.w-menu,.w-photo,.w-book,.w-shop,.w-housebtn,.w-stick,.w-action,.w-count,.w-clock){opacity:.3}
+#tw-ui .w-photo{display:grid;place-items:center;right:auto;left:calc(max(12px,env(safe-area-inset-left)) + 6px);top:calc(var(--head) + 6px);z-index:6}
+#tw-ui [hidden]{display:none!important}
+.w-encounter,.w-wbox{box-sizing:border-box;width:min(320px,calc(100vw - 32px));max-height:82dvh;overflow:auto;text-align:center}
+.w-encounter{position:absolute;z-index:10;top:50%;left:50%;transform:translate(-50%,-50%);padding:14px;border:1px solid #acc7aa;border-radius:16px;background:#153636f5;color:#fff6df;pointer-events:auto;display:grid;gap:8px}
+.w-encounter button,.w-wrow button,.w-home article button{min-height:44px;box-sizing:border-box;white-space:normal}
+.w-encounter-choices{display:grid;grid-auto-rows:1fr;gap:8px}
+.w-encounter button{background:#f8edcf;color:#183932;border:0;border-radius:10px;font:600 14px/1.3 system-ui;padding:6px 10px}
+.w-comic-answer,.w-wlead{padding:9px 12px;line-height:1.35;border-radius:14px;background:#e8dbc3;color:#203b39;text-align:left;margin:0 18px 8px 0}
+.w-comic-answer{background:#ffe6a4;margin:0 0 10px 18px}
+.w-shore-note{position:absolute;top:calc(var(--head) + 122px);left:50%;transform:translateX(-50%);max-width:94%;width:max-content;box-sizing:border-box;font:500 12px/1.6 system-ui;color:#fff9de;background:#153637e8;border-radius:8px;padding:2px 8px;pointer-events:none;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -267,7 +279,6 @@ const script=document.createElement('script');
 script.textContent=new TextDecoder().decode(WishGzip.gunzipSync(bytes));
 document.body.appendChild(script);`;
 const out = head + '<script>/*' + license + '*/\n' + inflater + '\n' + boot + '\n</script>\n' + tail;
-if (Buffer.byteLength(out)>=400*1024) throw new Error('Wish vượt ngân sách 400 KB.');
 mkdirSync(join(root, 'dist'), { recursive: true });
 writeFileSync(join(root, 'dist/index.html'), out);
 

@@ -133,13 +133,13 @@ for (const [language,search,savedLang,expected] of [
 console.log('Đạt: chọn và lưu ngôn ngữ, đổi tại Nhà, chia sẻ và sao chép kỷ lục VI/EN.');
 
 const hud = new Element();
-ctx.document.getElementById = id => id==='tw-ui' ? hud : hud.all().find(el=>el.id===id);
+ctx.document.getElementById = id => ['tw-ui','tw-root'].includes(id) ? hud : hud.all().find(el=>el.id===id);
 ctx.TW.on = () => {};
 ctx.TW.boat.rest = {px:0,pz:0};
 ctx.TW.state.hour = 6;
 ctx.TW.state.day = 1;
 ctx.TW.state.weatherMood = 'calm';
-for (const file of ['data/palette','data/weather','data/wishes','data/packs','logic/reel','data/seaNews','wish/seanews','wish/ui']) {
+for (const file of ['data/palette','data/weather','data/wishes','data/packs','logic/reel','logic/roll','data/seaNews','wish/seanews','wish/ui']) {
   vm.runInContext(readFileSync(new URL('../src/'+file+'.js',import.meta.url),'utf8'),ctx);
 }
 game.restart();
@@ -266,34 +266,26 @@ for(const attentive of [true,false]){
   console.log(attentive?'Chăm đều':'Bỏ bê','· ngày',h.day,'· lòng',h.love,'· xu',p.coins,'· nhà',h.house,'·',h.ending || 'còn sống');
 }
 
-// Kiểm tra biến cố cướp vặt ngoài biển (lấy một ít xu hoặc 1 con cá, hỗ trợ VI/EN)
+// Real-time event cadence and conditional choices.
 {
-  const created = [];
-  const origCreate = ctx.document.createElement;
-  ctx.document.createElement = tag => { const el = origCreate(tag); created.push(el); return el; };
   game.restart(); game.depart();
-  const p = game.prog(), h = p.family;
-  p.coins = 10; h.basket = [];
-  h.seaHours = 1;
-  h.encounters = { day: h.day, times: [0.5], used: ['wave','shark','squall','mermaid','rainbow','gulls'], blessing: 0, notice: 0 };
-  ctx.TW.seaEvents.tick(h, game.state, 0.016, 0, () => {}, () => {});
-  assert.ok(h.encounters.used.includes('thief'));
-  assert.ok(p.coins >= 6 && p.coins <= 8, 'Cướp vặt chỉ lấy 2–4 xu');
-  const line1 = created[created.length - 1];
-  assert.match(line1.textContent, /^Cướp vặt áp mạn! Cuỗm mất \d+ xu\.$/);
-  i18n.set('en');
-  assert.match(line1.textContent, /^Petty sea thieves! Snatched \d+ coins\.$/);
-  i18n.set('vi');
-  p.coins = 0; h.basket = ['ca-nuc', 'ca-com'];
-  h.encounters = { day: h.day, times: [0.5], used: ['wave','shark','squall','mermaid','rainbow','gulls'], blessing: 0, notice: 0 };
-  ctx.TW.seaEvents.tick(h, game.state, 0.016, 0, () => {}, () => {});
-  assert.equal(h.basket.length, 1);
-  const line2 = created[created.length - 1];
-  assert.equal(line2.textContent, 'Cướp vặt áp mạn! Cuỗm mất 1 con cá.');
-  ctx.document.createElement = origCreate;
-  console.log('Đạt: biến cố cướp vặt ngoài biển (lấy xu hoặc 1 con cá, VI/EN).');
+  const h=game.prog().family, g=game.state, events=ctx.TW.seaEvents;
+  const tick=dt=>events.tick(h,g,dt,0,()=>{});
+  tick(0);assert.ok(h.encounters.remaining>=45 && h.encounters.remaining<=90);
+  const remaining=h.encounters.remaining;
+  g.state='fight';tick(60);assert.equal(h.encounters.remaining,remaining);
+  g.state='sail';tick(remaining);assert.equal(ctx.TW.seaEvent.phase,'warn');
+  tick(3);assert.equal(ctx.TW.seaEvent.phase,'active');
+  assert.ok(h.encounters.remaining>=120 && h.encounters.remaining<=240);
+  events.hide();
+  const comfort=ctx.CV.logic.reel.comfort;
+  assert.equal(comfort(1,1)/comfort(7,1),1.25);
+  assert.ok(comfort(7,.08)>comfort(7,.05));assert.equal(comfort(7,.01),comfort(7,.05));
+  assert.equal(ctx.CV.logic.goldChance(1),1);assert.ok(ctx.CV.logic.goldChance(0)<1);
+  game.dock();game.depart();game.actionDown();
+  assert.equal(g.inHalo,true);assert.equal(ctx.TW.goldGlow.on,true);
+  assert.equal(ctx.CV.logic.roll({fishTable:ctx.CV.data.fish,inHalo:g.inHalo,dryStreak:0,rand:()=>.5}).fish.rarity,'golden');
 }
-
 
 {
   const old=game.prog();
@@ -312,7 +304,7 @@ for(const attentive of [true,false]){
   }
   game.restart();game.depart();
   const f=game.prog().family;
-  f.news={day:1,open:'meo'};game.actionDown();assert.equal(game.state.state,'sail');
+  ctx.TW.seaEvent.phase='active';game.actionDown();assert.equal(game.state.state,'sail');ctx.TW.seaEvents.hide();
   f.news=null;
   f.basket=['ca-nuc::giant:3'];home.enter();press('Bán ');assert.equal(game.prog().coins,18);
   press('Ra biển');

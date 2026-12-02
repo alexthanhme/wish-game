@@ -37,7 +37,7 @@
     { id: 'oarSplash',      group: 'sfx',     desc: 'Mái chèo khua nước và nhỏ giọt theo nhịp chèo thuyền' },
     { id: 'bambooCreak',    group: 'sfx',     desc: 'Nan thúng tre và cạp lạt kẽo kẹt khi lắc sóng hoặc ghì cần' },
     { id: 'seagull',        group: 'sfx',     desc: 'Chim hải âu gọi nhau thưa thớt ban ngày (ngẫu nhiên trái/phải)' },
-    { id: 'nightInsects',   group: 'amb',     desc: 'Côn trùng/dế đêm rả rích vọng từ bờ vịnh và biển đêm tĩnh lặng' },
+    { id: 'nightInsects',   group: 'amb',     desc: 'Dế vọng từ bờ vào ban đêm' },
     { id: 'rainCurtain',    group: 'amb',     desc: 'Màn mưa rào ấm áp trải rộng trên mặt biển' },
     { id: 'hatPatter',      group: 'amb',     desc: 'Hạt mưa rơi lộp độp trên vành nón lá và nan thúng tre' },
     { id: 'bigWave',        group: 'sfx',     desc: 'Sóng lớn đập mạnh vào mạn thúng kèm bọt nước xối' },
@@ -826,7 +826,18 @@
       drive('rn.pr', RN.patter.s.playbackRate, 0.88 + 0.24 * sm.patter, 0.5);
 
       // 5. Điều khiển lớp Côn trùng đêm (chỉ ngân êm khi trời đêm và không mưa bão lớn)
-      const nightClear = sm.night * (1 - sat(sm.rain * 1.5)) * (1 - sat((sm.storm - 0.35) * 1.8));
+      const family=TW.game?.prog?.()?.family, boat=TW.boat?.rest;
+      const nearShore=family?.atHome ? 1 : boat && family ? sat(1-Math.max(Math.hypot(boat.px,boat.pz)/18,family.seaHours/.75)) : 0;
+      timers.shoreCall=(timers.shoreCall ?? 12)-h;
+      if(nearShore>.15 && timers.shoreCall<=0 && sm.storm<.25){
+        timers.shoreCall=rr(45,90);
+        const dawn=clk.hour>=4.8 && clk.hour<7;
+        if(dawn || sm.night>.75){
+          const notes=dawn?[410,525,640,490]:[175,148];
+          notes.forEach((f,i)=>toneShot({type:'triangle',f0:f,f1:f*(dawn?.92:.66),t:ctx.currentTime+i*.2,dur:dawn&&i===3?.45:.14,g:.036*nearShore,atk:.03,lp:1200}));
+        }
+      }
+      const nightClear = nearShore * sm.night * (1 - sat(sm.rain * 1.5)) * (1 - sat((sm.storm - 0.35) * 1.8));
       drive('ngt.o', NGT.out.gain, 0.032 * nightClear, 0.4);
       if (nightClear > 0.02) {
         const pulse1 = Math.pow(0.5 + 0.5 * Math.sin(T * 15.5), 2.0) * sstep(0.28, 0.62, nz(0.35, 14));
@@ -850,6 +861,9 @@
         // Tiếng mái chèo khua nước khi người chơi đang kéo chèo
         const gInp = TW.game && TW.game.input;
         const padMag = gInp ? Math.hypot(gInp.mx || 0, gInp.mz || 0) : 0;
+        const pod=!!TW.seaFx?.pod?.active;
+        if(pod&&!timers.pod)toneShot({type:'sine',f0:760,f1:1190,dur:.24,g:.04,atk:.065});
+        timers.pod=pod;
         timers.oarCD -= h;
         if (padMag > 0.1 && timers.oarCD <= 0) {
           oarStroke(0.45 + 0.55 * sat(padMag), timers.oarSide);
@@ -957,6 +971,11 @@
     function event(name, data) {
       data = data || {};
       switch (name) {
+        case 'sea-cue':
+          if(data==='siren'){
+            [392,494,440].forEach((f,i)=>toneShot({type:'sine',f0:f*.96,f1:f,t:ctx.currentTime+i*.48,dur:.65,g:.055,atk:.16}));
+          } else if(data==='boat')toneShot({type:'triangle',f0:156,f1:147,dur:.75,g:.055,atk:.15});
+          break;
         case 'bite':
           duckUntil = Math.max(duckUntil, ctx.currentTime + 0.9);
           break;
@@ -1122,7 +1141,7 @@
   // ===========================================================================
   const prefs = loadAudioPrefs();
   let ctx = null, eng = null, failed = false, inited = false, errors = 0, suspendTimer = 0, pendingMood = null;
-  const EVENTS = ['lightning', 'gust', 'bigWave', 'bump', 'mood', 'ui:click'];
+  const EVENTS = ['sea-cue','lightning', 'gust', 'bigWave', 'bump', 'mood', 'ui:click'];
   const fail = (e) => { errors++; if (errors < 4 && window.console) console.warn('[TW.audio]', e && e.message ? e.message : e); };
   const hidden = () => typeof document !== 'undefined' && document.visibilityState === 'hidden';
 

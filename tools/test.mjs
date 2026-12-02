@@ -158,7 +158,7 @@ for (const rarity of ['common','uncommon','rare','golden']) {
     console.log(rarity, gear, score);
     // 01/12 tối: dễ hơn ~10%; cá vàng nương tay để tuần đầu ai cũng có dịp câu được
     const target = rarity === 'rare' ? (gear ? [620,700] : [340,390]) :
-      rarity === 'common' && !gear ? [740,800] : rarity === 'golden' ? (gear ? [680,850] : [420,520]) : null;
+      rarity === 'common' && !gear ? [740,800] : rarity === 'golden' ? (gear ? [880,950] : [540,610]) : null;
     if (target) check(score >= target[0] && score <= target[1], 'Độ khó ' + rarity + ' bậc ' + gear);
   }
 }

@@ -160,6 +160,7 @@
     ['pointerdown', 'pointerup', 'click'].forEach((n) => el.wish.addEventListener(n, (ev) => ev.stopPropagation()));
     el.wBox = mk(el.wish, 'w-wbox');
     el.wLead = mk(el.wBox, 'w-wlead', t('Cá vàng cất tiếng: “Thả ta về biển, ta cho ông một điều ước.”'));
+    el.wAnswer=mk(el.wBox,'w-comic-answer');
     el.wName = mk(el.wBox, 'w-wname'); el.wReward = mk(el.wBox, 'w-wline'); el.wCost = mk(el.wBox, 'w-wcost');
     const row = mk(el.wBox, 'w-wrow');
     el.normalWish = button(row, 'w-btn w-gold', t('Ước'), () => TW.game.answerWish(true));
@@ -192,12 +193,28 @@
     });
     actions.id = 'tw-top-actions';
     actions.appendChild(lang);
+    let wakePointer=null;
+    el.touchTime=performance.now();
+    const root=document.getElementById('tw-root');
+    for(const kind of ['pointerdown','pointerup','pointercancel','click','keydown']){
+      root.addEventListener(kind,ev=>{
+        el.touchTime=performance.now();
+        if(kind==='pointerdown'){
+          wakePointer=null;
+          if(el.dim){wakePointer=ev.pointerId;el.dim=false;ui.classList.remove('w-dim');}
+        }
+        if(wakePointer!==null && (ev.pointerId===wakePointer || kind==='click')){
+          ev.preventDefault();ev.stopImmediatePropagation();
+          if(kind==='click'||kind==='pointercancel')wakePointer=null;
+        }
+      },true);
+    }
     function setPhoto(on) {
       TW.game.state.photo = on;
       ui.classList.toggle('w-photo-mode', on);
       (on ? el.restore : el.photo).focus?.({preventScroll:true});
     }
-    el.photo = button(actions, 'w-photo', '', () => {toggleMenu(false); setPhoto(true);});
+    el.photo = button(ui, 'w-photo', '', () => {toggleMenu(false); setPhoto(true);});
     el.restore = button(ui, 'w-restore', '', () => setPhoto(false));
     const reset=button(actions, 'w-reset', '', () => { if (window.confirm(t('Bấm lần nữa: xóa tiền, ngày và nhà, làm lại từ ngày 1'))) {TW.game.restart();location.reload();} });
     const done=button(actions,'w-menu-done','',()=>{toggleMenu(false);menu.focus?.();});
@@ -205,7 +222,7 @@
       done.textContent=t('Đóng');
       menu.setAttribute('aria-label', CV.i18n.lang()==='vi'?'Tùy chọn':'Options');
       reset.textContent=t('Chơi lại từ đầu');
-      el.photo.textContent=CV.i18n.lang()==='vi'?'Chụp ảnh':'Photo mode';
+      el.photo.innerHTML='<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 12Q12-2 22 12Q12 26 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
       el.photo.title = t('Ẩn giao diện để chụp cảnh');
       el.photo.setAttribute('aria-label', el.photo.title);
       el.restore.setAttribute('aria-label', t('Hiện lại giao diện'));
@@ -311,7 +328,7 @@
     const G = TW.game.state, T = CV.logic.reel.TUNE, halo = TW.game.halo;
     TW.home.update();
     TW.seaNews.update(dt);
-    const race=TW.tornado, racing=race.phase!=='off', question=!!TW.game.prog().family.news?.open;
+    const race=TW.tornado, racing=race.phase!=='off', question=TW.seaEvents.busy();
     el.ui.classList.toggle('w-question',question);
     el.ui.classList.toggle('w-racing',racing);
     el.race.hidden=!racing;
@@ -346,6 +363,11 @@
     const P = TW.game.prog(), atHome = !!(P && P.family && P.family.atHome), modal = atHome || !!G.panel || G.state === 'wish';
     el.menu.hidden = modal || G.state === 'show';
     if (el.menu.hidden && !document.getElementById('tw-top-actions').hidden) el.closeMenu();
+    const free=!modal&&!racing&&!question&&!G.tutStep&&!G.menu&&['sail','wait'].includes(G.state)&&!TW.game.rig.tell;
+    if(!free || TW.game.stick.sx || TW.game.stick.sy)el.touchTime=performance.now();
+    el.dim=free&&!G.photo&&performance.now()-el.touchTime>=6000;
+    el.ui.classList.toggle('w-dim',el.dim);
+    el.photo.hidden=!free;
     el.clock.hidden = modal;
     el.count.hidden = modal;
     if (el.lang) el.lang.hidden = modal;
@@ -395,7 +417,17 @@
     el.cTap.style.opacity = G.state === 'show' && G.t > 0.9 ? 0.85 : 0;
     if (G.wish !== lastWish) {
       lastWish = G.wish; el.wish.classList.toggle('w-show', !!G.wish);
-      if (G.wish) { el.normalWish.hidden = TW.game.familyWishOnly(); el.wName.textContent = t(G.wish.name); el.wReward.textContent = t(G.wish.reward); el.wCost.textContent = t('Cái giá: ') + t(G.wish.cost); }
+      if (G.wish) {
+        const n=Math.max(1,P.goldenCaught), i=n<=3?n-1:3+(n-4)%2;
+        const speech=[
+          ['Ông Tư · Đừng quẫy, để ta gỡ dây.','Cá Vàng · Ông thả tôi nhé? Tôi có thể giúp ông một việc.','Tư · Easy, let me free your fin.','Goldfish · Let me go? I can help you in return.'],
+          ['Ông Tư · Lại mắc dây của ta à?','Cá Vàng · Lại gặp ông nữa rồi! Nhà ông dạo này sao?','Tư · My line again?','Goldfish · You again! How is home?'],
+          ['Ông Tư · Ta còn nợ mi một lời cảm ơn.','Cá Vàng · Vậy ông kể tôi nghe chuyện trên bờ đi.','Tư · I still owe you thanks.','Goldfish · Then tell me a story from shore.'],
+          ['Ông Tư · Sóng lớn, mi vẫn ra đây sao?','Cá Vàng · Tôi nhận ra tiếng mái chèo của ông.','Tư · Out here in this swell?','Goldfish · I know the sound of your oars.'],
+          ['Ông Tư · Ta gỡ móc rồi đấy.','Cá Vàng · Khoan về! Hôm nay ông mong gì?','Tư · There, the hook is out.','Goldfish · Stay a moment! What do you wish for?']
+        ][i],en=CV.i18n.lang()==='en';
+        el.wLead.textContent=speech[en?2:0];el.wAnswer.textContent=speech[en?3:1]+(P.lastWish?(en?' Your last wish was “':' Lần trước ông ước “')+t(P.lastWish)+'”.':'');
+        el.normalWish.hidden = TW.game.familyWishOnly(); el.wName.textContent = t(G.wish.name); el.wReward.textContent = t(G.wish.reward); el.wCost.textContent = t('Cái giá: ') + t(G.wish.cost); }
     }
 
     if (moodT > 0) { moodT -= dt; if (moodT <= 0) el.mood.classList.remove('w-show'); }

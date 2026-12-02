@@ -83,11 +83,16 @@
     return s;
   }
 
-  function timing(fish, rod, line, novice, rough, random = Math.random) {
+  function comfort(day, stamina) {
+    const early = Math.max(0, Math.min(1, (7-day)/4));
+    const fatigue = Math.max(0, Math.min(1, (.10-stamina)/.05));
+    return (1 + .25*early) / (1 + .10*fatigue);
+  }
+  function timing(fish, rod, line, novice, rough, random = Math.random, scale = 1) {
     const tier = { common: 0, uncommon: 1, rare: 2, golden: 3 }[fish.rarity];
     // 01/12 tối: dễ hơn 10% cho mọi loài (vùng xanh rộng hơn, kim chậm hơn); cá vàng nương tay thêm
     // (vùng rộng, 3 nhịp thay vì 4, luôn có ít nhất một lần cứu) để tuần đầu ai cũng có dịp câu được.
-    const width = (novice ? .42 : [.141, .145, .132, .15][tier] * 1.06) * (1 + .10 * rod);
+    const width = (novice ? .42 : [.141, .145, .132, .15][tier] * 1.06) * (1 + .10 * rod) * scale * (tier === 3 ? 1.25 : 1);
     const s = { tier, width, novice, random, weather: rough && !novice ? 1.15 : 1,
       position: 0, direction: 1, speed: .5, changeIn: 0, pause: 0, elapsed: 0,
       needed: novice ? 1 : [2, 3, 3, 3][tier], hits: 0, perfect: true,
@@ -147,5 +152,5 @@
     s.blessed = on;
     setZone(s,(s.lo+s.hi)/2);
   }
-  CV.logic.reel = { bless, timing, judge, advance, TUNE: TUNE, create: create, step: step };
+  CV.logic.reel = { comfort, bless, timing, judge, advance, TUNE: TUNE, create: create, step: step };
 })();

@@ -137,7 +137,8 @@ void main(){
       float d = length(vec2(cx, (vm - uSpots.w)/asp));
       alb = mix(alb, uSpotsC, smoothstep(uSpots.y, uSpots.y*0.45, d)*step(0.0, fu)*step(fu, uSpots.x)*uSpots.z);
     } else {
-      vec2 g = vec2(u, vm/asp)/(uSpots.y*2.6), id = floor(g);
+      vec2 g = (fid > 1.5 && fid < 2.5) ? vec2(u, vUV.w*1.65)/(uSpots.y*2.8) : vec2(u, vm/asp)/(uSpots.y*2.6);
+      vec2 id = floor(g);
       float tw = h21(id), on = step(0.68, tw);
       float d = length(fract(g) - 0.5), pulse = 0.65 + 0.35*sin(uMisc.x*2.6 + tw*40.0);
       float m = smoothstep(0.36, 0.08, d)*on*uSpots.z*pulse*smoothstep(0.14, 0.28, u)*smoothstep(0.98, 0.80, u);
@@ -758,7 +759,11 @@ void main(){
     p.set4f('uBody', B.aspect, B.headRatio, ssz, srl);
     p.set4f('uIri', I.strength, I.fresnelPower, I.wetness, I.roughness);
     p.set3fv('uIriA', lin(I.tintPrimary)); p.set3fv('uIriB', lin(I.tintSecondary)); p.set3fv('uRim', lin(sc.rimTint));
-    const stripes = (mk.stripes || []).slice(0, 3); if (mk.lateralStripe && !mk.stripes) stripes.push(mk.lateralStripe);
+    const stripes = (mk.stripes || []).slice(0, 4);
+    if (mk.lateralStripe && !mk.stripes) {
+      if (Array.isArray(mk.lateralStripe)) stripes.push(...mk.lateralStripe.slice(0, 4));
+      else stripes.push(mk.lateralStripe);
+    }
     for (let i = 0; i < 4; i++) {
       const s = stripes[i];
       p.set4f('uStripe[' + i + ']', s ? s.y : 0, s ? s.width : 0.01, s ? s.alpha : 0, s && s.metallic ? s.metallic : 0);
@@ -912,8 +917,8 @@ void main(){
 
   function fracFromCm(cm, isGolden) {
     const L = Math.max(7, cm || 30);
-    const base = 0.065 + 0.775 * Math.pow(Math.min(L, 132) / 122, 0.78);
-    return Math.min(0.85, base + (isGolden ? 0.04 : 0));
+    const base = 0.26 + 0.58 * Math.pow(Math.min(L, 132) / 122, 0.72);
+    return Math.min(0.86, base + (isGolden ? 0.04 : 0));
   }
 
   function fbSize() {
@@ -1042,6 +1047,7 @@ void main(){
     bgProg.set3fv('uC0', c0); bgProg.set3fv('uC1', c1);
     TW.glx.drawFS();
     const cardDim = TW.smoothstep(1.25, 2.6, st.zoom) * TW.smoothstep(0.42, 0.82, st.sizeFrac);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     blitProg.use().setTex('uT', 0, T.tex); blitProg.set2f('uK', Math.min(1, st.k * 1.2), cardDim);
     TW.glx.drawFS();
     gl.bindTexture(gl.TEXTURE_2D, null);

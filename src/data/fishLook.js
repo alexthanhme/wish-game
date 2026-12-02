@@ -702,7 +702,7 @@
       },
       scales: { size: 0.044, relief: 0.48, rimTint: '#e8eff0' },
       markings: {
-        lateralStripe: [
+        stripes: [
           { color: '#4c5d61', y: 0.64, width: 0.022, alpha: 0.55 },
           { color: '#58696d', y: 0.54, width: 0.020, alpha: 0.50 },
           { color: '#6b7c80', y: 0.44, width: 0.018, alpha: 0.42 },
@@ -1065,11 +1065,8 @@
       iridescence: { strength: 0.68, fresnelPower: 2.0, wetness: 0.95, roughness: 0.16, tintPrimary: '#38e8ff', tintSecondary: '#ffe082' },
       scales: { size: 0.075, relief: 0.10, rimTint: '#8bf4ff' },
       markings: {
-        spots: { color: '#24e2ff', zone: 'flank-sparkle', count: 44, size: 0.032, alpha: 0.96 },
-        patches: [
-          { color: '#18c2e8', x: 0.38, y: 0.72, rx: 0.055, ry: 0.065, softness: 0.35, alpha: 0.85 },
-          { color: '#18c2e8', x: 0.58, y: 0.68, rx: 0.055, ry: 0.065, softness: 0.35, alpha: 0.85 }
-        ],
+        spots: { color: '#24e2ff', zone: 'flank-sparkle', count: 48, size: 0.036, alpha: 0.96 },
+        patches: null,
         bars: null, gillSpot: null
       },
       fins: { baseColor: '#7a6936', tipColor: '#25d4ee', rimColor: '#1a6e82', rayColor: '#9cf7ff', pectoralColor: '#9c8646', opacityBase: 0.88, opacityTip: 0.52, lengthScale: 0.95, finlets: 0 },
