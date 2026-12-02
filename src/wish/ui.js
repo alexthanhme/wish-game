@@ -524,7 +524,14 @@
       el.clock.textContent = t('Ngày ') + S.day + ' · ' + time + ' · ' + ({calm:'☀',storm:'ϟ',rain:'☂',wind:'≈'}[TW.weather?.mood?.id]||'☁') + ' ' + t(TW.weather?.mood?.name || '');
       el.clock.classList.toggle('w-dusk', S.hour >= 17 && S.hour < 19.5);
     }
-    const hint = lesson || (G.panel ? '' : G.state === 'result' ? t(G.msg) :
+    let loveTip = '';
+    if (G.loveTip && !lesson && !G.panel && ['sail','cast','wait'].includes(G.state)) {
+      const now = performance.now();
+      if (!G.loveTipAt) G.loveTipAt = now;
+      if (now - G.loveTipAt < 7000) loveTip = '♥ ' + t('Tâm tình của Nhã về 0 thì Nhã sẽ giận bỏ nhà đi');
+      else G.loveTip = false;
+    }
+    const hint = lesson || loveTip || (G.panel ? '' : G.state === 'result' ? t(G.msg) :
       G.state === 'fight' ? [G.fight.feedback && t(G.fight.feedback) + ' · ' + t('Dây bền giữ lại cá!'), G.fight.needed > 1 && (G.fight.hits + '/' + G.fight.needed)].filter(Boolean).join(' · ') : '');
     if (hint !== lastHint) { lastHint = hint; el.hint.textContent = hint; el.hint.classList.toggle('w-big', G.state === 'result' || G.state === 'fight'); el.hint.classList.toggle('w-goldtxt', halo.on && (sail || G.state === 'wait')); }
     // lời nhắc từng nhịp mờ dần từ con cá thứ tư

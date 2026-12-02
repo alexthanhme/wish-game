@@ -273,6 +273,7 @@
   "Ước đổi vợ · ": "Wish for a new wife · ",
   "% có vợ mới · thua: ": "% chance of a new wife · on failure: ",
   "Nhã bỏ đi": "Nhã leaves",
+  "Tâm tình của Nhã về 0 thì Nhã sẽ giận bỏ nhà đi": "If Nhã’s feelings drop to 0, she leaves home in anger",
   "−60 Tâm tình": "−60 affection",
   "−60 Tâm tình, Nhã bỏ đi": "−60 affection and Nhã leaves",
   "Sóng tạt qua mạn, cuốn mất một con cá.": "A wave swept a fish overboard.",

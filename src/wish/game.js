@@ -505,6 +505,7 @@
   function actionUp() { hold(false); }
   function hold(down) { G.holding = down && G.state === 'fight'; }
   function finishTutorial() {
+    if (G.tutStep) { G.loveTip = true; G.loveTipAt = 0; }
     G.tutStep = 0;
     tutorialReplay = false;
     if (prog && !prog.tutorialSeen) {
