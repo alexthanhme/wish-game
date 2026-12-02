@@ -1128,7 +1128,7 @@
     if (btnSfx) {
       const ico = sOff ? SVG_SFX_OFF : SVG_SFX_ON;
       if (btnSfx._ico !== ico) { btnSfx._ico = ico; btnSfx.innerHTML = ico; }
-      const lbl = sOff ? (en ? 'Sea & fishing sounds: Off' : 'Tiếng biển và câu: Tắt') : (en ? 'Sea & fishing sounds: On' : 'Tiếng biển và câu: Bật');
+      const lbl = sOff ? (en ? 'Sea sounds: Off' : 'Tiếng biển: Tắt') : (en ? 'Sea sounds: On' : 'Tiếng biển: Bật');
       btnSfx.title = lbl;
       btnSfx.setAttribute('aria-label', lbl);
       btnSfx.classList.toggle('w-off', sOff);

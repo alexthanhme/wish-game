@@ -271,7 +271,7 @@
     el.restore = button(ui, 'w-restore', '', () => setPhoto(false));
     const reset=button(settings, 'w-reset', '', () => {
       if(resetArmed){TW.game.restart();location.reload();return;}
-      resetArmed=true;reset.textContent=t('Bấm lần nữa: xóa tiền, ngày và nhà, làm lại từ ngày 1');
+      resetArmed=true;reset.textContent='OK?';
     });
     settings.addEventListener('toggle',()=>{if(!settings.open){resetArmed=false;reset.textContent=t('Chơi lại từ đầu');}});
     const done=button(actions,'w-menu-done','',()=>{toggleMenu(false);menu.focus?.();});
@@ -475,7 +475,7 @@
       let sure = false;
       const foot = mk(p, 'w-pfoot');
       const reset = button(foot, 'w-mini w-reset', '↺ ' + t('Chơi lại từ đầu'), () => {
-        if (!sure) { sure = true; reset.textContent = t('Bấm lần nữa: xóa tiền, ngày và nhà, làm lại từ ngày 1'); return; }
+        if (!sure) { sure = true; reset.textContent = 'OK?'; return; }
         g.restart(); location.reload();
       });
       return;

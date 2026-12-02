@@ -402,7 +402,7 @@
     foot=node(sheet,'footer');foot.className='w-home-foot';
     footLang=button(foot,'VI / EN',()=>CV.i18n.set(CV.i18n.lang()==='vi'?'en':'vi'));
     footReset=button(foot,'',()=>{
-      if(!footReset._sure){footReset._sure=true;footReset.textContent=t('Bấm lần nữa: xóa tiền, ngày và nhà, làm lại từ ngày 1');return;}
+      if(!footReset._sure){footReset._sure=true;footReset.textContent='OK?';return;}
       game().restart();location.reload();
     });
     wishButton=button(row,'',familyWish);wishButton.className='w-btn w-gold'; ensureRequest(); render();
