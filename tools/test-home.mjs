@@ -55,7 +55,7 @@ for(const [over,id] of [
   [{love:0},'Chiếc ghế trống'],[{lastCalendar:7,debt:30,love:25},'lai-buon'],
   [{love:15,coldDays:2},'ve-ngoai'],[{scene:'hungry',hungryDays:1},'doi']
 ]){
-  const p=ctx.CV.logic.save.fresh();Object.assign(p.family,over);assert.equal(ctx.TW.story.dayEnd(p),id);
+  const p=ctx.CV.logic.save.fresh();p.coins=0;Object.assign(p.family,over);assert.equal(ctx.TW.story.dayEnd(p),id);
 }
 for(const [wishes,love,house,action,id] of [[4,78,2,'wish','choi-la'],[3,62,3,'wish','dinh-vang'],[1,42,0,'village','ca-xom'],[0,83,3,'home','nha-o-lai'],[0,70,2,'home','bua-com'],[0,40,1,'home','mot-mai']]){
   const p=ctx.CV.logic.save.fresh();p.wishes=wishes;Object.assign(p.family,{love,house});p.family.flags.temple=true;assert.equal(ctx.TW.story.conclusion(p,action),id);
@@ -99,7 +99,7 @@ const p=game.prog();
 p.family.request={fish:'ca-nuc'};
 p.family.basket.push('ca-nuc:gold','ca-nuc','ca-com');
 home.enter();
-press('Bán ');assert.equal(p.coins,9);
+press('Bán ');assert.equal(p.coins,14);
 press('Nấu cá');assert.equal(p.family.love,80);assert.equal(p.family.basket.length,0);
 press('Sang ngày');assert.equal(p.family.day,2);assert.equal(p.family.love,71);
 press('Nhịn');assert.equal(p.family.love,51);
@@ -383,7 +383,7 @@ for(const attentive of [true,false]){
   const f=game.prog().family;
   ctx.TW.seaEvent.phase='active';game.actionDown();assert.equal(game.state.state,'sail');ctx.TW.seaEvents.hide();
   f.news=null;
-  f.basket=['ca-nuc::giant:3'];home.enter();press('Bán ');assert.equal(game.prog().coins,18);
+  f.basket=['ca-nuc::giant:3'];home.enter();press('Bán ');assert.equal(game.prog().coins,23);
   press('Ra biển');
   const r=ctx.TW.tornado;
   Object.assign(r,{phase:'warn',t:4.99,dur:5,dist01:.65,angle:0,weak:false});
