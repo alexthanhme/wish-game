@@ -37,7 +37,9 @@
       : false;
 
     // Cá vàng được xử lý ở điểm may mắn, ngoài bảng cá cắn câu thông thường.
+    const black=input.fishTable.find(f=>f.id==='hac-ngu');
     for (var fish of input.fishTable) {
+      if(fish===black)continue;
       if (hasTime && fish.nightOnly && !isNight && qFish !== fish.id) continue;
       pools[fish.rarity].push(fish);
       // Ban đêm ưu tiên tăng nhẹ tỷ lệ gặp loài biển đêm để thưởng công ở lại
@@ -52,6 +54,8 @@
     var pool;
     if (input.inHalo && pools.golden.length) {
       pool = pools.golden;
+    } else if(black && (input.fishTable.length===1||(input.blackChance>0&&rand()<input.blackChance))){
+      pool=[black];
     } else if (isRare) {
       pool = pools.rare;
     } else if (!pools.common.length || (pools.uncommon.length && rand() < UNCOMMON_SHARE * (weather ? weather.uncommonFactor : 1))) {

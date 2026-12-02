@@ -177,9 +177,17 @@ for (const [id, name, rarity, min, max, short, long, description, scientificName
       strength: 1.18, stamina: 8.5, sellPrice: 64, biteTime: 'night', nightOnly: true,
       description: 'Sinh vật biển sâu treo ngọn đèn xanh lân tinh lơ lửng trước hàm răng nhọn.',
       patterns: [{ id: 'den-bien-sau', segments: [r(1600, 0.28), s(780, 0.94, 'bob', 560), r(950, 0.34), s(920, 0.88, 'line', 540)] }]
+    },
+    {
+      id: 'hac-ngu', name: 'Hắc Ngư', scientificName: 'Umbra abyssalis',
+      rarity: 'rare', weightKg: [38, 120], lengthCm: [210, 340],
+      strength: 1.32, stamina: 11.5, sellPrice: 120, blackSeaOnly: true,
+      description: 'Quái ngư biển đen dài quá hai mét, vảy than ánh lửa ngọc cùng hào quang u tối chỉ hiện khi biển nổi giận.',
+      patterns: [{ id: 'bi-an-bien-den', segments: [r(1400, 0.32), s(650, 0.95, 'bob', 520), r(900, 0.38), s(980, 0.96, 'line', 580)] }]
     }
   ];
   for (const f of extra) {
+    if (CV.data.fish.some(x => x.id === f.id)) continue;
     const [min, max] = f.weightKg, [short, long] = f.lengthCm;
     f.lengthAtKg = kg => Math.round(10 * (short + (long - short) *
       (Math.cbrt(kg) - Math.cbrt(min)) / (Math.cbrt(max) - Math.cbrt(min)))) / 10;
@@ -211,6 +219,8 @@ for (const [id, name, rarity, min, max, short, long, description, scientificName
     'Tám xúc tu uốn lượn ghì chắc tay câu, chỉ rời hang đá khi màn đêm buông.': 'Eight curling arms tug fiercely once darkness draws it from rocky crevices.',
     'Cá đèn lồng': 'Abyssal Anglerfish',
     'Sinh vật biển sâu treo ngọn đèn xanh lân tinh lơ lửng trước hàm răng nhọn.': 'A deep-sea marvel dangling a glowing cyan lantern ahead of jagged fangs.',
+    'Hắc Ngư': 'Black Leviathan',
+    'Quái ngư biển đen dài quá hai mét, vảy than ánh lửa ngọc cùng hào quang u tối chỉ hiện khi biển nổi giận.': 'A 2m+ black-sea apex predator with charcoal scales shimmering in ember and jade.',
     'Bạch tạng ánh ngọc': 'Pearl Albino',
     'Khổng lồ': 'Giant',
     'Ánh kim bảy màu': 'Iridescent',

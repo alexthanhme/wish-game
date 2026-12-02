@@ -5,12 +5,13 @@ import { readFileSync, writeFileSync, mkdirSync, copyFileSync, existsSync, readd
 import { parse } from 'acorn';
 import { simple } from 'acorn-walk';
 import { minify } from 'terser';
+import vm from 'node:vm';
 import { gzipSync } from 'node:zlib';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const optionalStory = new Set(['src/data/events.js','src/data/endings.js']);
+const optionalStory = new Set(['src/wish/slogan-svg.js','src/data/events.js','src/data/endings.js']);
 const files = JSON.parse(readFileSync(join(root, 'tools/files.json'), 'utf8'))
   .filter(file => !optionalStory.has(file) || existsSync(join(root,file)));
 
@@ -231,6 +232,28 @@ html,body{margin:0;height:100%;background:#0a1424;overflow:hidden;overscroll-beh
 .w-comic-answer,.w-wlead{padding:9px 12px;line-height:1.35;border-radius:14px;background:#e8dbc3;color:#203b39;text-align:left;margin:0 18px 8px 0}
 .w-comic-answer{background:#ffe6a4;margin:0 0 10px 18px}
 .w-shore-note{position:absolute;top:calc(var(--head) + 122px);left:50%;transform:translateX(-50%);max-width:94%;width:max-content;box-sizing:border-box;font:500 12px/1.6 system-ui;color:#fff9de;background:#153637e8;border-radius:8px;padding:2px 8px;pointer-events:none;white-space:nowrap}
+#tw-ui .w-clock{inset:var(--head) max(12px,env(safe-area-inset-right)) auto auto;min-height:0;height:auto;min-width:0;padding:2px;border:0;background:none;color:#fff;font:500 11px system-ui;text-shadow:0 1px 3px #172d37;box-shadow:none;backdrop-filter:none}
+#tw-ui .w-nha{top:var(--head);left:var(--hud-edge);width:40px;height:40px;padding:2px;border-radius:50%;background:conic-gradient(#ff76a8 var(--love),#ffffff44 0)}
+#tw-ui .w-nha img{width:100%;height:100%;box-sizing:border-box;border:1px solid #38212555}
+.w-meters{position:absolute;pointer-events:auto;top:calc(var(--head) + 48px);left:var(--hud-edge);width:46px;height:48px;padding:4px;border:0;background:none;display:grid;align-content:space-around}
+.w-meters span{width:38px;height:4px;background:#ffffff55;border-radius:3px;position:relative}.w-meters i{display:block;height:100%;border-radius:3px}.w-meters small{display:none;position:absolute;left:45px;top:-6px;background:#17272ac9;color:white;font:11px system-ui;border-radius:5px;padding:2px 5px;white-space:nowrap}.w-meters.labels small{display:block}
+#tw-ui :is(.w-photo,.w-menu){inset:calc(var(--head) + 18px) var(--hud-edge) auto auto;width:44px;height:44px;border:8px solid transparent;box-sizing:border-box;border-radius:50%;background:#102c345e;background-clip:padding-box;box-shadow:none}#tw-ui .w-photo{right:calc(var(--hud-edge) + 44px)}.w-photo svg{width:16px}
+#tw-ui .w-stick,#tw-ui .w-action:not(.w-alert){border:1px solid #fff7;background:#132d361f;backdrop-filter:none;box-shadow:none;font:500 13px system-ui;text-shadow:0 1px 3px #173036}
+.w-knob{background:#ffffff1c;width:28px;height:28px;margin:-14px}.w-sheet-veil{background:transparent}
+#tw-ui #tw-top-actions{inset:calc(var(--head) + 65px) var(--hud-edge) auto auto;width:164px;background:#17272be8;border:0;border-radius:13px;padding:5px}
+#tw-ui.w-options-open #tw-top-actions :is(.w-housebtn,.w-book,.w-shop){visibility:visible;flex-direction:row;box-shadow:none;transform:none}#tw-top-actions :is(.w-housebtn,.w-book,.w-shop):before{width:20px;height:20px;flex:none}
+#tw-top-actions summary{cursor:pointer;line-height:44px;padding-left:12px;font:500 14px/44px system-ui}#tw-ui #tw-top-actions .w-menu-done{display:none}
+.w-brand{display:flex;align-items:center;justify-content:center;gap:8px}.w-brand>svg,.w-home .w-brand>svg{width:84px;height:auto}.w-domain{font:11px system-ui}
+#tw-loading.w-start{background:linear-gradient(0deg,#14292866,transparent);flex-direction:column;z-index:22;letter-spacing:0;pointer-events:auto}
+.w-start button{margin-top:20px;border:1px solid #fff8;border-radius:24px;padding:12px 28px;color:#fff;background:#163a40df;font:600 15px system-ui}
+.w-home .w-logo,.w-brand .w-logo{width:78px;height:auto;display:block;margin:auto}.w-dialogue{white-space:pre-line;line-height:1.65}.w-gift-box{text-align:center;font-size:38px;color:#ffc55a;animation:wSpark 1.3s ease-out}.w-gift-box:before{content:'✧  ◇  ✧';display:block;animation:wLid 1.2s ease-out forwards}@keyframes wLid{from{transform:translateY(20px);opacity:0}to{transform:translateY(-4px);opacity:1}}@keyframes wSpark{50%{filter:drop-shadow(0 0 9px gold)}}.w-home .w-leaders{padding:12px;border-radius:10px;background:#0b232b}.w-leaders p{margin:4px 0}
+.w-up-preview svg{height:72px;max-width:100%;display:block;margin:auto}.w-leaders input{min-height:44px;max-width:100%}
+.w-home{background:#102522ef}.w-home article{overflow:hidden;background:#f3ecdc;color:#283a33;box-shadow:0 12px 48px #00120e66;border:1px solid #b3b09a;border-radius:18px;padding:14px}.w-home h2{font:600 24px Georgia,serif;text-align:center}.w-home h3{font:500 15px Georgia,serif;letter-spacing:.035em;color:#735632;text-align:center}.w-home .w-home-mood{font:12px system-ui}.w-home details{border-top:1px solid #c6c2ab}.w-home summary{font:600 14px/44px system-ui}.w-home article>img:not(.w-logo){max-height:33dvh;object-fit:cover;object-position:center 25%}.w-home .w-dialogue{padding:12px;background:#fffaf0;border-left:2px solid #b99457;border-radius:4px;font:16px/1.65 Georgia,serif}.w-home .w-leaders{color:#fff2dc}.w-home .w-story-choice{width:100%;margin:3px 0;text-align:left}.w-home .w-gift-box{background:radial-gradient(ellipse,#eee1ac,transparent 70%)}.w-home button:disabled{color:#fff;background:#68776c}.w-home .w-home-foot{margin-top:14px}
+.w-jewel{position:relative;width:70px;height:48px;margin:34px auto 12px;perspective:160px}.w-jewel i{position:absolute;inset:16px 4px 2px;background:linear-gradient(#786044,#483b30);border:2px solid #c59954;border-radius:3px 3px 9px 9px;box-shadow:0 5px 8px #38281435}.w-jewel i:before{content:'';position:absolute;left:-3px;right:-3px;height:17px;background:linear-gradient(#623c30,#ad8055);border:2px solid #d3a767;border-radius:6px;transform-origin:top;animation:openGift .7s ease-out forwards}.w-jewel b{position:absolute;top:-14px;left:27px;color:#d29d37;font:36px Georgia;animation:giftGlint 1.4s ease-in-out infinite alternate}@keyframes openGift{to{transform:rotateX(155deg)}}@keyframes giftGlint{from{opacity:.55;transform:scale(.75)}to{opacity:1;transform:scale(1.15);text-shadow:0 0 8px #ffd86a}}
+.w-catch-photo{pointer-events:auto;border:1px solid #ffe4aa80;background:#102d32a8;color:#fff0cc;padding:5px 16px;min-height:44px;border-radius:22px;cursor:pointer}.w-brand{clear:both}.w-home .w-logo{background:#153333;border-radius:8px;padding:3px 7px}
+.w-home .w-leaders h3{color:#ffdfa3}#tw-root:has(#tw-loading:not([hidden])) #tw-ui{visibility:hidden}
+#tw-ui.w-options-open .w-menu,#tw-ui.w-options-open .w-photo{visibility:visible;z-index:9}
+#tw-ui .w-action.w-hooked:not(.w-alert){background:#12464de8;border-color:#ffe3a4;color:#fff;box-shadow:0 0 9px #ffe5b352;font-weight:600}
 </style>
 </head>
 <body>
@@ -273,12 +296,15 @@ const { code: bundled } = await minify(raw.map(compactShaders).join('\n;\n'), {
 // Keep the standalone build usable offline, including browsers without DecompressionStream.
 const inflater = readFileSync(join(root,'tools/vendor/fflate-0.8.2.js'),'utf8');
 const license = readFileSync(join(root,'tools/vendor/fflate-LICENSE.txt'),'utf8');
-const packed = gzipSync(bundled,{level:9}).toString('base64');
+const style=head.match(/<style>([\s\S]*?)<\/style>/)[1];
+const compactHead=head.replace(style,'html,body{margin:0;background:#0a1424}');
+const cssBoot='document.querySelector("style").textContent='+JSON.stringify(style)+';\n';
+const packed = gzipSync(cssBoot+bundled,{level:9}).toString('base64');
 const boot = `const bytes=Uint8Array.from(atob('${packed}'),c=>c.charCodeAt(0));
 const script=document.createElement('script');
 script.textContent=new TextDecoder().decode(WishGzip.gunzipSync(bytes));
 document.body.appendChild(script);`;
-const out = head + '<script>/*' + license + '*/\n' + inflater + '\n' + boot + '\n</script>\n' + tail;
+const out = compactHead + '<script>/*' + license + '*/\n' + inflater + '\n' + boot + '\n</script>\n' + tail;
 mkdirSync(join(root, 'dist'), { recursive: true });
 writeFileSync(join(root, 'dist/index.html'), out);
 
@@ -289,10 +315,28 @@ for (const asset of readdirSync(join(root,'assets'))) {
     copyFileSync(join(root,'assets',asset),join(root,'dist/assets',asset));
   }
 }
+for(const folder of ['nha','events']){
+  const source=join(root,'assets',folder);if(!existsSync(source))continue;
+  const target=join(root,'dist/assets',folder);mkdirSync(target,{recursive:true});
+  for(const file of readdirSync(source))if(file.endsWith('.webp'))copyFileSync(join(source,file),join(target,file));
+}
 if (existsSync(join(root, 'docs/og-wish.jpg'))) {
   copyFileSync(join(root, 'docs/og-wish.jpg'), join(root, 'dist/og-wish.jpg'));
 }
 
+mkdirSync(join(root,'dist/functions/api'),{recursive:true});
+copyFileSync(join(root,'functions/api/scores.js'),join(root,'dist/functions/api/scores.js'));
+let brand=logo;
+if(files.includes('src/wish/slogan-svg.js')){
+  const context={TW:{}};context.window=context;
+  vm.runInNewContext(readFileSync(join(root,'src/wish/slogan-svg.js'),'utf8'),context);
+  const slogan=context.TW.sloganSVG().replace('<svg ','<svg x="0" y="135" width="440" height="54" ');
+  brand=logo.replace(/<text\b[^>]*>[\s\S]*?<\/text>/,slogan);
+}
+for(const assets of ['assets','dist/assets']){
+  writeFileSync(join(root,assets,'wish-logo.svg'),brand);
+  writeFileSync(join(root,assets,'wish-logo-en.svg'),logo.replaceAll('Ông lão đánh cá và người vợ đẹp','The Old Fisherman and His Beautiful Wife'));
+}
 const size = Buffer.byteLength(out), rawSize = raw.reduce((n, s) => n + Buffer.byteLength(s), 0);
 console.log(`dist/index.html: ${(size / 1024).toFixed(1)} KB (${files.length} file, mã gốc ${(rawSize / 1024).toFixed(1)} KB)`);
 

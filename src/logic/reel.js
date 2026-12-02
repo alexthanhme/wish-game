@@ -97,6 +97,7 @@
       position: 0, direction: 1, speed: .5, changeIn: 0, pause: 0, elapsed: 0,
       needed: novice ? 1 : [2, 3, 3, 3][tier], hits: 0, perfect: true,
       retries: Math.floor(line / 2) + (tier === 3 ? 1 : 0), done: null, feedback: '' };
+    if(fish.id==='hac-ngu'){s.black=true;s.warning=.6;s.needed=5;s.width*=.75;}
     setZone(s, .56);
     return s;
   }
@@ -112,6 +113,7 @@
     if (!timeout && s.position >= s.lo && s.position <= s.hi) {
       s.feedback = '';
       s.perfect &&= s.position >= s.goldLo && s.position <= s.goldHi;
+      if(s.black)s.warning=.6;
       if (++s.hits >= s.needed) s.done = 'landed';
       else setZone(s, (s.position < .5 ? .61 : .16) + .23 * s.random());
     } else {
@@ -129,6 +131,7 @@
   }
   function advance(s, dt) {
     if (s.done) return;
+    if(s.black && s.warning>0){s.warning-=dt;return;}
     s.elapsed += dt;
     if (!s.novice && s.elapsed >= 7) { judge(s, true); return; }
     if (!s.novice && (s.changeIn -= dt) <= 0) {

@@ -1,0 +1,27 @@
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {readFileSync} from 'node:fs';
+import {onRequest} from '../functions/api/scores.js';
+const sqlite=new DatabaseSync(':memory:');
+sqlite.exec(readFileSync(new URL('../schema.sql',import.meta.url),'utf8'));
+const DB={prepare(sql){
+  const stmt=sqlite.prepare(sql);
+  const bind=(...args)=>({first:()=>stmt.get(...args),run:()=>stmt.run(...args),rows:()=>stmt.all(...args)});
+  return {bind,rows:()=>stmt.all()};
+},batch:queries=>queries.map(q=>({results:q.rows()}))};
+const url='https://wish.test/api/scores';
+const send=async(body,ip)=>onRequest({env:{DB},request:new Request(url,body?{method:'POST',body:JSON.stringify(body),headers:{origin:'https://wish.test','content-type':'application/json','CF-Connecting-IP':ip||'test'}}:{})});
+const entry={seconds:64000,grams:900,catches:12};
+for(let i=0;i<10;i++)assert.equal((await (await send({...entry,name:'Tư '+i,run:crypto.randomUUID()},String(i))).json()).accepted,true);
+const rows=await (await send()).json();
+assert.deepEqual(rows.seconds.map(r=>r.name),Array.from({length:10},(_,i)=>'Tư '+i));
+assert.equal((await (await send({...entry,check:true})).json()).eligible,false);
+assert.equal((await (await send({...entry,seconds:64001,check:true})).json()).eligible,true);
+assert.equal((await send({...entry,seconds:-1})).status,422);
+assert.equal((await send({...entry,seconds:70000,name:'<>',run:crypto.randomUUID()})).status,422);
+const replay={...entry,seconds:80000,run:crypto.randomUUID(),name:'Tư'};
+await send(replay,'replay');await send(replay,'replay');
+assert.equal(sqlite.prepare('SELECT count(*) AS n FROM scores WHERE run=?').get(replay.run).n,1);
+for(let i=0;i<6;i++)await send(replay,'replay');
+assert.equal((await send(replay,'replay')).status,429);
+console.log('Đạt: ba bảng top 10, thứ tự đồng hạng, điều kiện ghi tên và lọc điểm.');

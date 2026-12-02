@@ -25,7 +25,7 @@
     // Bảy đoạn, xê dịch ranh giới tối đa 0,6 giờ: mỗi đoạn dài 2,23–4,63 giờ.
     // Ván đầu tiên (ngày 1, chưa ước) mở màn lúc 05:30 luôn là trời êm bình minh trước khi thời tiết chuyển động.
     return Array.from({ length: 7 }, (_, i) => {
-      const m = CV.logic.rollWeather(pack, wishes, rand).id;
+      const m = CV.logic.rollWeather(pack, wishes + (wishes>=4?1:0) + (day>=15&&day<=21?1:0), rand).id;
       return {
         start: i === 0 ? 0 : i * 24 / 7 + (rand() - .5) * 1.2,
         mood: (day === 1 && wishes === 0 && i === 1) ? 'calm' : m

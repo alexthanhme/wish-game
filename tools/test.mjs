@@ -103,11 +103,12 @@ function sample(table) {
     counts[fish.rarity]++;
     seen.add(fish.id);
   }
-  check(seen.size === table.length - 1 && !seen.has('ca-vang'), 'Phân bố loài ngoài quầng');
+  check(seen.size === table.filter(f=>f.id!=='hac-ngu').length - 1 && !seen.has('ca-vang'), 'Phân bố loài ngoài quầng');
   return counts;
 }
 const before = sample(CV.data.fish.filter(f => originalIds.includes(f.id)));
 const after = sample(CV.data.fish);
+check(CV.logic.roll({fishTable:CV.data.fish,blackChance:1,dryStreak:0,rand:()=>.4}).fish.id==='hac-ngu','Biển đen có Hắc Ngư');
 console.table({before, after});
 for (const tier of RARITY) check(Math.abs(before[tier] - after[tier]) === 0, 'Tỷ lệ hạng ' + tier);
 check(CV.logic.roll({dryStreak:0,rand,fishTable:CV.data.fish,inHalo:true}).fish.id === 'ca-vang','Quầng vàng');

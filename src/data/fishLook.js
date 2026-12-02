@@ -1207,6 +1207,66 @@
       fins: { baseColor: '#1b2c4e', tipColor: '#2cf2ff', rimColor: '#091224', rayColor: '#88fbff', pectoralColor: '#243c66', opacityBase: 0.88, opacityTip: 0.48, lengthScale: 1.12, finlets: 0 },
       tail: { shape: 'emarginate', lengthRatio: 0.26, spread: 0.58, notchDepth: 0.18, flowWave: 0.34 },
       eye: { pos: [0.18, 0.66], sizeRatio: 0.068, irisInner: '#54ffff', irisOuter: '#145878', pupil: '#02060c', specular: '#ffffff', gloss: 0.99 }
+    },
+
+    // 22. HẮC NGƯ (Umbra abyssalis) — cá săn mồi biển đen dài >2 m, vảy than ánh lửa & ngọc bích, mắt rực đỏ cam
+    'hac-ngu': {
+      id: 'hac-ngu',
+      commonName: 'Hắc Ngư',
+      body: {
+        aspect: 4.85,
+        thickness: 0.56,
+        headRatio: 0.24,
+        snoutSharpness: 0.88,
+        peduncleHeight: 0.085,
+        profileCurve: [
+          [0.00, 0.00, 0.00, 0.00],
+          [0.07, 0.42, 0.26, 0.36],
+          [0.18, 0.78, 0.60, 0.72],
+          [0.34, 1.00, 0.84, 0.96],
+          [0.54, 0.92, 0.78, 0.90],
+          [0.74, 0.62, 0.52, 0.62],
+          [0.90, 0.26, 0.22, 0.26],
+          [1.00, 0.14, 0.14, 0.14]
+        ]
+      },
+      gradient: {
+        dorsal: '#06070a',
+        upperFlank: '#10141c',
+        lateral: '#191b22',
+        lowerFlank: '#221818',
+        belly: '#141014',
+        stops: [0.0, 0.28, 0.54, 0.78, 1.0]
+      },
+      iridescence: {
+        strength: 1.05,
+        fresnelPower: 1.85,
+        wetness: 0.98,
+        roughness: 0.11,
+        tintPrimary: '#ff6e1a',
+        tintSecondary: '#00e8a8'
+      },
+      scales: { size: 0.036, relief: 0.62, rimTint: '#ff8a34' },
+      markings: {
+        lateralStripe: { color: '#00e6a8', y: 0.52, width: 0.026, alpha: 0.72, metallic: 0.95 },
+        spots: { color: '#ff6e1a', zone: 'flank-sparkle', count: 28, size: 0.018, alpha: 0.82 },
+        bars: null,
+        gillSpot: { color: '#ff5214', x: 0.23, y: 0.50, rx: 0.018, ry: 0.13, alpha: 0.85 },
+        patches: null
+      },
+      fins: {
+        baseColor: '#12151d',
+        tipColor: '#ff6319',
+        rimColor: '#00dba0',
+        rayColor: '#ff9c42',
+        pectoralColor: '#181c26',
+        opacityBase: 0.92,
+        opacityTip: 0.52,
+        lengthScale: 1.32,
+        finlets: 6
+      },
+      tail: { shape: 'lunate', lengthRatio: 0.28, spread: 0.64, notchDepth: 0.78, flowWave: 0.26 },
+      eye: { pos: [0.095, 0.58], sizeRatio: 0.048, irisInner: '#ffb732', irisOuter: '#b81d0a', pupil: '#050202', specular: '#fff2c2', gloss: 1.0 }
     }
   };
 

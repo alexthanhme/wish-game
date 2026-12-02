@@ -362,12 +362,19 @@ void main(){
   caus = pow(max(caus, 0.0), 3.0)*smoothstep(0.25, 0.95, vUV.y)*0.08;
   vec3 c = mix(uC0, uC1, g) + uC1*rays*(0.06 + 0.09*rare + 0.12*gold) + uC1*caus;
   if (rare > 0.01 || uMut > 0.5) {
-    float ring = exp(-pow((r - auraR*0.78)/(0.18 + 0.08*gold), 2.0))*(0.20 + 0.16*gold);
+    float isAbyss = step(4.5, uMut);
+    float ring = exp(-pow((r - auraR*0.78)/(0.18 + 0.08*gold + 0.06*isAbyss), 2.0))*(0.20 + 0.16*gold + 0.26*isAbyss);
     vec3 hCol = mix(vec3(0.45, 0.62, 1.0), vec3(1.0, 0.80, 0.30), gold);
     if (uMut > 0.5 && uMut < 1.5) hCol = vec3(0.95, 0.86, 1.0);
     else if (uMut > 1.5 && uMut < 2.5) hCol = vec3(1.0, 0.72, 0.25);
     else if (uMut > 2.5 && uMut < 3.5) hCol = 0.5 + 0.5*cos(6.283*(an*0.32 - uB.y*0.15 + vec3(0.0,0.33,0.67)));
-    else if (uMut > 3.5) hCol = vec3(0.10, 0.98, 0.95);
+    else if (uMut > 3.5 && uMut < 4.5) hCol = vec3(0.10, 0.98, 0.95);
+    else if (isAbyss > 0.5) {
+      // Hào quang tối riêng cho Hắc Ngư: lõi đen sâu + vòng xoáy lửa than và ngọc bích
+      float sw = 0.5 + 0.5*sin(an*3.0 - uB.y*1.4 + r*5.0);
+      hCol = mix(vec3(1.0, 0.38, 0.08), vec3(0.0, 0.92, 0.68), sw);
+      c *= mix(0.32, 0.72, smoothstep(0.0, 0.9, r));
+    }
     c += hCol*ring*(0.8 + 0.2*sin(uB.y*2.2));
   }
   for (int ly = 0; ly < 2; ly++) {
@@ -378,7 +385,7 @@ void main(){
       vec2 ctr = 0.5 + (vec2(h21(cell + 3.1), h21(cell + 7.7)) - 0.5)*0.55;
       float d = length(fract(bp) - ctr);
       float bub = smoothstep(0.16, 0.04, d)*(0.45 + 0.55*smoothstep(0.06, 0.14, d));
-      vec3 bCol = uMut > 3.5 ? vec3(0.25, 1.0, 0.95) : gold > 0.5 ? vec3(1.0, 0.88, 0.48) : rare > 0.5 ? vec3(0.72, 0.86, 1.0) : vec3(0.75, 0.92, 0.98);
+      vec3 bCol = uMut > 4.5 ? mix(vec3(1.0, 0.45, 0.12), vec3(0.05, 0.95, 0.72), step(0.5, fract(tw*7.3))) : uMut > 3.5 ? vec3(0.25, 1.0, 0.95) : gold > 0.5 ? vec3(1.0, 0.88, 0.48) : rare > 0.5 ? vec3(0.72, 0.86, 1.0) : vec3(0.75, 0.92, 0.98);
       c += bCol*bub*(0.35 + 0.65*max(rare, step(0.5, uMut)))*(0.5 + 0.5*sin(uB.y*3.1 + tw*45.0))*smoothstep(1.5, 0.2, r);
     }
   }
@@ -1039,11 +1046,12 @@ void main(){
     gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.COLOR_BUFFER_BIT, gl.NEAREST);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, cw, ch);
     gl.disable(gl.DEPTH_TEST);
-    const bg = (st.mutant && BG[st.mutant]) || BG[st.rarity] || BG.common;
+    const isAbyss = st.id === 'hac-ngu';
+    const bg = (st.mutant && BG[st.mutant]) || (isAbyss ? ['#030408', '#1c0c10'] : null) || BG[st.rarity] || BG.common;
     const c0 = lin(bg[0]).map((v) => Math.pow(v, 1 / 2.2)), c1 = lin(bg[1]).map((v) => Math.pow(v, 1 / 2.2));
     bgProg.use().set4f('uB', st.k, st.t, rLvl, ar);
     bgProg.set1f('uSizeK', Math.min(1, st.sizeFrac * (0.65 + 0.35 * st.zoom)));
-    bgProg.set1f('uMut', st.mutId);
+    bgProg.set1f('uMut', st.mutId > 0 ? st.mutId : (isAbyss ? 5.0 : 0.0));
     bgProg.set3fv('uC0', c0); bgProg.set3fv('uC1', c1);
     TW.glx.drawFS();
     const cardDim = TW.smoothstep(1.25, 2.6, st.zoom) * TW.smoothstep(0.42, 0.82, st.sizeFrac);

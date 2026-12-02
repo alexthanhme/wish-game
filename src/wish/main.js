@@ -22,9 +22,9 @@
   }
   TW.safe = safe;
 
-  const RENDER = ['sky', 'boat', 'ocean', 'rig', 'fx'];
-  const UPDATE = ['weather', 'game', 'ocean', 'sky', 'boat', 'fx', 'audio', 'ui'];
-  const INIT = ['post', 'world', 'sky', 'ocean', 'weather', 'boat', 'show', 'fx', 'audio', 'game', 'ui'];
+  const RENDER = ['sky', 'boat', 'upgradeVisual', 'ocean', 'rig', 'fx'];
+  const UPDATE = ['weather', 'game', 'ocean', 'sky', 'boat','upgradeVisual', 'fx', 'audio', 'ui'];
+  const INIT = ['post', 'world', 'sky', 'ocean', 'weather', 'boat','upgradeVisual', 'show', 'fx', 'audio', 'game', 'ui'];
 
   function boot() {
     const root = document.getElementById('tw-root');
@@ -58,6 +58,7 @@
     else TW.quality.scale = coarse ? 0.8 : 0.85;
 
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK); gl.disable(gl.BLEND);
+    TW.awaitStart=!!loading;
     TW.env.init();
     INIT.forEach((n) => safe(n + '.init', TW[n] && TW[n].init && TW[n].init.bind(TW[n])));
 
@@ -106,6 +107,7 @@
       S.dt = dt; S.frame++;
       if (S.phase !== 'paused') S.time += dt;
 
+      if(S.frame%30===0){TW.art.tick();const p=TW.game.prog();if(!TW.q.has('boat'))TW.boatLook?.apply(p.family.boatLevel||(p.boat==='thuyen-go'?1:0));if(!TW.q.has('rod'))TW.rodLook?.apply(p.rod);}
       for (const [tag, update] of updates) safe(tag, update, dt);
       safe('game.camera', TW.game.camera, dt);
       debugOverrides();
@@ -126,13 +128,16 @@
           if (TW.post.scene) TW.post.scene.bind();
         }
         safe('post.end', endScene);
-        safe('show.draw', TW.show && TW.show.draw);   // màn khoe cá vẽ đè sau cùng
+        safe('show.draw', TW.show && TW.show.draw);TW.catchPhoto.capture();   // màn khoe cá vẽ đè sau cùng
       }
       if (warm) { S.flash = warm.flash; S.dawn = warm.dawn; S.rain = warm.rain; }
 
       // ---- đo và tự chỉnh độ phân giải ----
       TW.stats.frames++;
-      if (TW.stats.frames === 2 && loading) { loading.classList.add('tw-done'); setTimeout(() => { loading.hidden = true; }, 450); }
+      if (TW.stats.frames === 2 && loading) { loading.classList.add('w-start');
+        if(CV.i18n.lang()==='vi' && typeof TW.sloganSVG==='function'){const text=loading.querySelector('svg text');if(text){const slogan=document.createElement('div');slogan.innerHTML=TW.sloganSVG();if(slogan.firstElementChild){text.remove();loading.appendChild(slogan);}}}
+        const btn=document.createElement('button');btn.textContent=CV.i18n.lang()==='vi'?'Chạm để ra khơi':'Tap to set sail';loading.appendChild(btn);btn.focus({preventScroll:true});
+        loading.onclick=()=>{TW.awaitStart=false;loading.hidden=true;loading.onclick=null;}; }
       if (rdt > 0.25) { acc = 0; accN = 0; slow = 0; } else { acc += rdt; accN++; }
       if (accN >= 15) {
         const ms = (acc / accN) * 1000; acc = 0; accN = 0;

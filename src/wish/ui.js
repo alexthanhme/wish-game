@@ -110,6 +110,7 @@
     const boat = TW.boat.rest, halo = game.halo;
     const near = sail && halo.on && Math.hypot(boat.px - halo.x, boat.pz - halo.z) < 10.5;
     el.action.classList.toggle('w-alert', !!warn);
+    el.action.classList.toggle('w-hooked',G.state==='fight');
     el.action.classList.toggle('w-near', near);
     el.stick.classList.toggle('w-pulse', step === 1);
     el.action.classList.toggle('w-pulse', step === 2 || step === 4);
@@ -139,7 +140,7 @@
     el.mood = mk(ui, 'w-mood');
     el.hint = mk(ui, 'w-hint');
     el.sub = mk(ui, 'w-sub');
-    el.count = mk(ui, 'w-count');
+    
     el.bar = mk(ui, 'w-bar'); el.safe = mk(el.bar, 'w-safe'); el.fill = mk(el.bar, 'w-fill');
     installControls(ui);
     const T = CV.logic.reel.TUNE;
@@ -151,7 +152,9 @@
     // bảng tên ở màn khoe cá
     el.card = mk(ui, 'w-card');
     el.cTag = mk(el.card, 'w-tag'); el.cName = mk(el.card, 'w-name'); el.cSci = mk(el.card, 'w-sci');
-    el.cSize = mk(el.card, 'w-size'); el.ruler = mk(el.card, 'w-ruler'); el.marker = mk(el.ruler, 'w-marker'); el.meter = mk(el.ruler, 'w-meter', '1 m'); el.cBadge = mk(el.card, 'w-badge'); el.cDesc = mk(el.card, 'w-desc'); el.cTap = mk(el.card, 'w-tap');
+    el.cSize = mk(el.card, 'w-size'); el.ruler = mk(el.card, 'w-ruler'); el.marker = mk(el.ruler, 'w-marker'); el.meter = mk(el.ruler, 'w-meter', '1 m'); el.cBadge = mk(el.card, 'w-badge'); const brand=mk(el.card,'w-brand');TW.brand?.(brand);mk(brand,'w-domain','wish.games.nine.vn');
+    button(el.card,'w-catch-photo',CV.i18n.lang()==='vi'?'Lưu ảnh':'Save photo',()=>TW.catchPhoto.request());
+    el.cDesc = mk(el.card, 'w-desc'); el.cTap = mk(el.card, 'w-tap');
     // sổ cá
     el.panel = mk(ui, 'w-panel');
     ['pointerdown', 'pointermove', 'pointerup', 'click', 'wheel', 'touchmove'].forEach((n) => el.panel.addEventListener(n, (ev) => ev.stopPropagation()));
@@ -167,6 +170,7 @@
     el.release = button(row, 'w-btn', t('Thả cá, không ước'), () => TW.game.answerWish(false));
 
     TW.home.init(ui, row);
+    TW.cleanHUD.init(ui);
     TW.seaNews.init(ui);
     const lang = el.lang = document.createElement('button');
     lang.type = 'button';
@@ -186,13 +190,22 @@
     el.closeMenu=()=>toggleMenu(false);
     toggleMenu(false);
     menu.setAttribute('aria-controls', 'tw-top-actions');
-    actions.appendChild(document.getElementById('tw-audio-ctl') || document.createElement('div'));
+    const dock=ui.querySelector('.w-housebtn');
+    for(const item of [dock,el.shop,el.book]){
+      actions.appendChild(item);
+      item.addEventListener('click',()=>toggleMenu(false),true);
+    }
+    const settings=document.createElement('details');
+    const summary=document.createElement('summary');
+    const settingsLabel=()=>summary.textContent=CV.i18n.lang()==='vi'?'⚙  Cài đặt':'⚙  Settings';
+    settingsLabel();settings.appendChild(summary);actions.appendChild(settings);
+    settings.appendChild(document.getElementById('tw-audio-ctl') || document.createElement('div'));
 
     window.addEventListener('keydown', ev => {
       if (ev.key === 'Escape' && !actions.hidden) { toggleMenu(false); menu.focus(); }
     });
     actions.id = 'tw-top-actions';
-    actions.appendChild(lang);
+    settings.appendChild(lang);
     let wakePointer=null;
     el.touchTime=performance.now();
     const root=document.getElementById('tw-root');
@@ -216,7 +229,7 @@
     }
     el.photo = button(ui, 'w-photo', '', () => {toggleMenu(false); setPhoto(true);});
     el.restore = button(ui, 'w-restore', '', () => setPhoto(false));
-    const reset=button(actions, 'w-reset', '', () => { if (window.confirm(t('Bấm lần nữa: xóa tiền, ngày và nhà, làm lại từ ngày 1'))) {TW.game.restart();location.reload();} });
+    const reset=button(settings, 'w-reset', '', () => { if (window.confirm(t('Bấm lần nữa: xóa tiền, ngày và nhà, làm lại từ ngày 1'))) {TW.game.restart();location.reload();} });
     const done=button(actions,'w-menu-done','',()=>{toggleMenu(false);menu.focus?.();});
     function photoLabels() {
       done.textContent=t('Đóng');
@@ -229,7 +242,8 @@
     }
     photoLabels();
     function refreshLanguage() {
-      photoLabels();
+      photoLabels();settingsLabel();
+      el.card.querySelector('.w-catch-photo').textContent=CV.i18n.lang()==='vi'?'Lưu ảnh':'Save photo';
       lang.setAttribute('aria-label', CV.i18n.lang() === 'vi' ? 'Switch to English' : 'Chuyển sang tiếng Việt');
       el.stick.setAttribute('aria-label', t('Cần chèo'));
       el.skip.textContent = t('Bỏ qua');
@@ -284,6 +298,17 @@
     if (g.state.panel === 'shop') {
       mk(p, 'w-pstat', P.coins + t(' xu'));
       const shop = mk(p, 'w-plist');
+      const boatLevel=P.family.boatLevel||(P.boat==='thuyen-go'?1:0);
+      for(const [look,lvl] of [[TW.boatLook,Math.min(2,boatLevel+1)],[TW.rodLook,Math.min(4,P.rod+1)]]){
+        if(!look?.renderPreview)continue;
+        const preview=mk(shop,'w-up-preview');look.renderPreview(preview,lvl);
+      }
+      if(boatLevel<2){
+        const cost=boatLevel?220:80;
+        const buyBoat=button(shop,'w-row',(boatLevel?'Mui và đèn bão':'Sơn mắt thuyền')+' · '+cost+t(' xu'),()=>{
+          if(P.coins<cost)return;P.coins-=cost;P.boat='thuyen-go';P.family.boatLevel=boatLevel+1;g.persist();renderPanel();
+        });buyBoat.disabled=P.coins<cost;
+      }
       [['rod', t('Cần câu'), t('Vùng xanh rộng thêm 10% mỗi bậc')], ['line', t('Dây câu'), t('Chịu thêm lần bấm lệch')]].forEach((it) => {
         const lvl = P[it[0]], cost = g.price(it[0]), can = cost && P.coins >= cost;
         const r = button(shop, 'w-row' + (can ? ' w-can' : ' w-cannot'), '', () => { if (g.buy(it[0])) renderPanel(); });
@@ -348,7 +373,7 @@
       el.day = S.day;
       el.weatherMood = S.weatherMood;
       const time = [Math.floor(mins / 60), mins % 60].map(v => String(v).padStart(2, '0')).join(':');
-      el.clock.textContent = t('Ngày ') + S.day + ' · ' + time + ' ' + t(TW.weather?.mood?.name || '');
+      el.clock.textContent = t('Ngày ') + S.day + ' · ' + time + ' · ' + ({calm:'☀',storm:'ϟ',rain:'☂',wind:'≈'}[TW.weather?.mood?.id]||'☁') + ' ' + t(TW.weather?.mood?.name || '');
       el.clock.classList.toggle('w-dusk', S.hour >= 17 && S.hour < 19.5);
     }
     const hint = lesson || (G.panel ? '' : G.state === 'result' ? t(G.msg) :
@@ -358,7 +383,7 @@
     const fighting = G.state === 'fight' && G.fight;
     const co = fighting && G.coach && !(G.fight.graceMs > 0) ? 0.25 + 0.75 * G.coachK : 1;
     if (co !== lastCoach) { lastCoach = co; el.hint.style.opacity = co; }
-    const sub = sail && !G.panel ? TW.home.reminder() : '';
+    const sub = '';
     if (el.sub.textContent !== sub) el.sub.textContent = sub;
     const P = TW.game.prog(), atHome = !!(P && P.family && P.family.atHome), modal = atHome || !!G.panel || G.state === 'wish';
     el.menu.hidden = modal || G.state === 'show';
@@ -367,14 +392,11 @@
     if(!free || TW.game.stick.sx || TW.game.stick.sy)el.touchTime=performance.now();
     el.dim=free&&!G.photo&&performance.now()-el.touchTime>=6000;
     el.ui.classList.toggle('w-dim',el.dim);
-    el.photo.hidden=!free;
+    el.photo.hidden=modal||racing||question||!['sail','wait'].includes(G.state)||!!TW.game.rig.tell;
     el.clock.hidden = modal;
-    el.count.hidden = modal;
+    TW.cleanHUD.update(P,modal || G.state==='show');
     if (el.lang) el.lang.hidden = modal;
     if (atHome) { el.stick.hidden = true; el.action.hidden = true; el.book.classList.remove('w-show'); el.shop.hidden = true; el.dial.hidden = true; return; }
-    const strength=Math.ceil(100*TW.game.strength());
-    const count = (CV.i18n.lang()==='en'?'Stamina ':'Sức ')+strength+'% · '+P.coins + t(' xu · ') + t('Giỏ cá') + ' ' + P.family.basket.length;
-    if (count !== lastCount) { lastCount = count; el.count.textContent = count; el.count.style.setProperty('--strength',strength+'%'); }
     el.book.classList.toggle('w-show', sail && !G.panel);
     el.shop.hidden = !(sail && !G.panel);
     el.shop.classList.toggle('w-affordable', ['rod', 'line'].some(k => TW.game.price(k) > 0 && P.coins >= TW.game.price(k)));
@@ -427,7 +449,7 @@
           ['Ông Tư · Ta gỡ móc rồi đấy.','Cá Vàng · Khoan về! Hôm nay ông mong gì?','Tư · There, the hook is out.','Goldfish · Stay a moment! What do you wish for?']
         ][i],en=CV.i18n.lang()==='en';
         el.wLead.textContent=speech[en?2:0];el.wAnswer.textContent=speech[en?3:1]+(P.lastWish?(en?' Your last wish was “':' Lần trước ông ước “')+t(P.lastWish)+'”.':'');
-        el.normalWish.hidden = TW.game.familyWishOnly(); el.wName.textContent = t(G.wish.name); el.wReward.textContent = t(G.wish.reward); el.wCost.textContent = t('Cái giá: ') + t(G.wish.cost); }
+        el.normalWish.hidden = false; el.wName.textContent = t(G.wish.name); el.wReward.textContent = t(G.wish.reward); el.wCost.textContent = t('Cái giá: ') + t(G.wish.cost); }
     }
 
     if (moodT > 0) { moodT -= dt; if (moodT <= 0) el.mood.classList.remove('w-show'); }

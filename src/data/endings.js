@@ -1,7 +1,7 @@
 TW.data.endings = {
   "Chiếc ghế trống": {
     "title": {
-      "vi": "Nhã bỏ đi",
+      "vi": "Chiếc ghế trống",
       "en": "Nhã Leaves"
     },
     "text": {
@@ -13,7 +13,7 @@ TW.data.endings = {
   },
   "ve-ngoai": {
     "title": {
-      "vi": "Nhã về nhà má",
+      "vi": "Về nhà mẹ đẻ",
       "en": "Nhã Goes Back to Her Mother"
     },
     "text": {"vi":"“Tui về má ít bữa.” Chiếc võng trước hiên từ đó chỉ còn đong đưa vì gió.","en":"“I’m going to Mother’s for a few days.” Since then, only the wind rocks the hammock on the porch."},
@@ -31,7 +31,7 @@ TW.data.endings = {
   },
   "lai-buon": {
     "title": {
-      "vi": "Nhã lên ghe buôn",
+      "vi": "Theo lái buôn",
       "en": "Nhã Sails Away with the Trader"
     },
     "text": {"vi":"Ghe đi lúc nước ròng. Ông Tư cầm đôi guốc Nhã quên trên bến.","en":"The boat leaves at low tide. Tư stands on the pier holding the clogs Nhã left behind."},
@@ -49,25 +49,25 @@ TW.data.endings = {
   },
   "dinh-vang": {
     "title": {
-      "vi": "Ông Tư sống một mình trong dinh",
+      "vi": "Giàu quá hóa lạnh",
       "en": "Tư Lives Alone in the Mansion"
     },
-    "text": {"vi":"Mười cửa sổ còn sáng, nhưng chẳng ai ra mở cổng cho ông.","en":"Ten windows still glow, but no one comes to open the gate for him."},
+    "text": {"vi":"Nhà ngói sáng cả mười ô cửa. Nhã ngồi ăn ở đầu bàn bên kia. Ông Tư gọi nhỏ, bà chẳng nghe.","en":"Ten windows still glow, but no one comes to open the gate for him."},
     "img": "",
     "win": false
   },
   "mat-bong": {
     "title": {
-      "vi": "Nhã biến mất sau lời ước",
+      "vi": "Bị cá vàng cuốn đi",
       "en": "The Wish Makes Nhã Disappear"
     },
-    "text": {"vi":"Cá vàng vẫy đuôi. Trên ghế chỉ còn chiếc váy lụa lay nhẹ.","en":"The goldfish flicks its tail. Only a silk dress is left on the chair, swaying gently."},
+    "text": {"vi":"Cá vàng vẫy đuôi, một con sóng cuốn ông đi. Nhã đứng trên bờ gọi mãi. Chiếc thúng trống dạt vào bãi.","en":"The goldfish flicks its tail. Only a silk dress is left on the chair, swaying gently."},
     "img": "",
     "win": false
   },
   "Duyên mới bên bến nước": {
     "title": {
-      "vi": "Ông Tư gặp vợ mới",
+      "vi": "Vợ mới",
       "en": "Tư Meets His New Wife"
     },
     "text": {"vi":"Một cô gái váy đỏ bước xuống bến: “Ông là chồng em hả?”","en":"A girl in a red dress steps onto the pier: “Are you my husband?”"},
@@ -76,7 +76,7 @@ TW.data.endings = {
   },
   "bua-com": {
     "title": {
-      "vi": "Hai vợ chồng ăn cơm cùng nhau",
+      "vi": "Bữa cơm",
       "en": "The Couple Shares Supper"
     },
     "text": {"vi":"Đèn đã thắp, cơm vừa chín. “Ông về rồi. Ngồi ăn với em.”","en":"The lamp is lit and the rice is ready. “You’re home. Sit and eat with me.”"},
@@ -85,7 +85,7 @@ TW.data.endings = {
   },
   "nha-o-lai": {
     "title": {
-      "vi": "Nhã ở lại",
+      "vi": "Nhà có người ở lại",
       "en": "Nhã Stays"
     },
     "text": {"vi":"“Đổi gì nữa?” Cá vàng lặn mất. Nhã vòng tay ôm ông từ phía sau.","en":"“Trade for what?” The goldfish dives away. Nhã wraps her arms around him from behind."},
@@ -93,8 +93,12 @@ TW.data.endings = {
     "win": true
   },
   "lat-thuyen": {
-    "title":{"vi":"Lật thuyền","en":"Lost at Sea"},
+    "title":{"vi":"Lật thuyền giữa bão","en":"Lost at Sea"},
     "text":{"vi":"Sau cơn lốc, chiếc thúng trống dạt vào bến. Nhã đứng đợi đến lúc đèn bão tắt.","en":"After the storm, an empty coracle washes ashore. Nhã waits until the lantern goes dark."},
     "win":false
-  }
+  },
+  "doi":{"title":{"vi":"Đói","en":"An empty pantry"},"text":{"vi":"Nồi cơm trống không. Nhã gói chiếc nồi vào tay nải. Hai người rời làng tìm việc.","en":"The pot is empty. Nhã packs it up. Together they leave to look for work."}},
+  "choi-la":{"title":{"vi":"Về lại chòi lá","en":"Back to the hut"},"text":{"vi":"Cá vàng lặng lẽ lặn sâu. Đôi hoa tai tan thành nước. Trước mặt ông chỉ còn mái chòi lá cũ.","en":"The fish dives. The earrings dissolve. Only the old hut remains."}},
+  "ca-xom":{"win":true,"title":{"vi":"Cả xóm","en":"The whole village"},"text":{"vi":"Biển lặng. Cả xóm ùa ra kéo thuyền. Nhã chạy chân trần xuống bến ôm ông.","en":"The sea settles. The village hauls the boats ashore. Nhã runs barefoot to meet him."}},
+  "mot-mai":{"win":true,"title":{"vi":"Hai người, một mái","en":"Two under one roof"},"text":{"vi":"Ông đặt giỏ cá bên cửa. Nhã kéo thêm chiếc ghế. Bữa nay hai người còn nhiều điều để nói.","en":"Tư sets down the basket. Nhã pulls up a chair. There is much to talk about."}}
 };
