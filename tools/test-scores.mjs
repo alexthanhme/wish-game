@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
 import {onRequest} from '../functions/api/scores.js';
+import {onRequest as start} from '../functions/api/run.js';
+import {ranges} from '../functions/lib/fish.js';
 const sqlite=new DatabaseSync(':memory:');
 sqlite.exec(readFileSync(new URL('../schema.sql',import.meta.url),'utf8'));
 const DB={prepare(sql){
@@ -10,18 +13,76 @@ const DB={prepare(sql){
   return {bind,rows:()=>stmt.all()};
 },batch:queries=>queries.map(q=>({results:q.rows()}))};
 const url='https://wish.test/api/scores';
-const send=async(body,ip)=>onRequest({env:{DB},request:new Request(url,body?{method:'POST',body:JSON.stringify(body),headers:{origin:'https://wish.test','content-type':'application/json','CF-Connecting-IP':ip||'test'}}:{})});
-const entry={seconds:64000,grams:900,catches:12};
-for(let i=0;i<10;i++)assert.equal((await (await send({...entry,name:'Tư '+i,run:crypto.randomUUID()},String(i))).json()).accepted,true);
-const rows=await (await send()).json();
-assert.deepEqual(rows.seconds.map(r=>r.name),Array.from({length:10},(_,i)=>'Tư '+i));
-assert.equal((await (await send({...entry,check:true})).json()).eligible,false);
-assert.equal((await (await send({...entry,seconds:64001,check:true})).json()).eligible,true);
-assert.equal((await send({...entry,seconds:-1})).status,422);
-assert.equal((await send({...entry,seconds:70000,name:'<>',run:crypto.randomUUID()})).status,422);
-const replay={...entry,seconds:80000,run:crypto.randomUUID(),name:'Tư'};
-await send(replay,'replay');await send(replay,'replay');
-assert.equal(sqlite.prepare('SELECT count(*) AS n FROM scores WHERE run=?').get(replay.run).n,1);
-for(let i=0;i<6;i++)await send(replay,'replay');
-assert.equal((await send(replay,'replay')).status,429);
+const origin='https://wish.test';
+const secret='fixture-only';
+const post=(url,body,ip='test')=>new Request(url,{method:'POST',body:JSON.stringify(body),headers:{origin,'content-type':'application/json','CF-Connecting-IP':ip}});
+const getToken=async()=> (await (await start({env:{RUN_SECRET:secret},request:post(origin+'/api/run',{})})).json()).token;
+const actualNow=Date.now;
+let now=actualNow();
+Date.now=()=>now;
+const fishData={CV:{data:{}}};
+runInNewContext(readFileSync(new URL('../src/data/fish.js',import.meta.url),'utf8'),fishData);
+assert.equal(JSON.stringify([...ranges]),JSON.stringify(fishData.CV.data.fish.map(f=>[f.id,f.weightKg])));
+const values=new Map();
+const BOARD={get:(k,type)=>type==='json'?JSON.parse(values.get(k)||'null'):values.get(k),put:(k,v)=>values.set(k,v)};
+const entry={seconds:64000,skipped:20000,grams:900,catches:12,fish:'ca-vang',mutant:null,perfect:false};
+for(const storage of [{DB},{BOARD}]){
+  const env={...storage,RUN_SECRET:secret};
+  const send=(body,ip)=>onRequest({env,request:body?post(url,body,ip):new Request(url)});
+  const token=await getToken();
+  assert.equal((await send({...entry,seconds:50*86400,token})).status,422);
+  assert.equal((await send({...entry,seconds:80000,skipped:0,token})).status,422);
+  assert.equal((await send({...entry,token,seconds:500,skipped:0,catches:1,name:'Tu'})).status,200);
+  now+=180000;
+  const replay={...entry,token:await getToken(),name:'Tu'};
+  now+=180000;
+  assert.deepEqual(await (await send(replay)).json(),{accepted:true});
+  assert.equal((await send(replay)).status,409);
+  for(const bad of [{token:'fake'},{token:token.slice(0,-1)+(token.endsWith('0')?'1':'0')},{token:token.replace(/\.(\d{13})\./,(_,n)=>'.'+(Number(n)-1)+'.')},{grams:2401},{fish:'unknown'},{mutant:'unknown'},{mutant:'giant'},{fish:'hac-ngu',grams:144001,perfect:true},{catches:500,seconds:100000,skipped:90000}]){
+    assert.deepEqual(await (await send({...replay,...bad})).json(),{reason:'implausible'});
+  }
+  assert.equal((await send({...replay,fish:'hac-ngu',grams:144000,perfect:true,check:true})).status,200);
+  const own=async(extra,ip)=>{const token=await getToken();now+=180000;return send({...entry,token,...extra},ip);};
+  for(let i=0;i<10;i++)assert.deepEqual(await (await own({seconds:70000,skipped:30000,name:'Tu '+i},String(i))).json(),{accepted:true});
+  const rows=await (await send()).json();
+  assert.deepEqual(rows.seconds.map(r=>r.name),Array.from({length:10},(_,i)=>'Tu '+i));
+  assert.equal((await (await own({check:true})).json()).eligible,false);
+  assert.equal((await (await own({seconds:70001,skipped:30000,check:true})).json()).eligible,true);
+  assert.equal((await own({seconds:70001,skipped:30000,name:'<>'})).status,422);
+  now=Math.ceil(now/3600000)*3600000;
+  for(let i=0;i<8;i++)assert.equal((await own({seconds:80000+i,skipped:40000,name:'Tu'},'quota')).status,200);
+  assert.equal((await own({seconds:80010,skipped:40000,name:'Tu'},'quota')).status,429);
+  const expired=await getToken();now+=91*86400000;
+  assert.equal((await send({...entry,token:expired})).status,410);
+  assert.equal((await onRequest({env:storage,request:post(url,replay)})).status,503);
+  assert.equal((await send({...entry,token:undefined})).status,422);
+  console.log(Object.keys(storage)[0]+': signed 180s run accepted; invalid/altered/expired token, impossible time/catches/weight, replay, quota and missing secret rejected.');
+}
+Date.now=actualNow;
+const client=readFileSync(new URL('../src/wish/leaderboard.js',import.meta.url),'utf8');
+async function noticeCase(language,status,reason,testRun,submit){
+  const elements=[],timers=[];
+  function element(tag){const el={tag,style:{},isConnected:true,appendChild(){},replaceChildren(){},setAttribute(k,v){this[k]=v;},remove(){this.isConnected=false;}};elements.push(el);return el;}
+  let posts=0;
+  const TW={q:new URLSearchParams(testRun?'event=shark':''),game:{persist(){}}};
+  runInNewContext(client,{TW,document:{createElement:element},crypto,CV:{i18n:{lang:()=>language}},setTimeout:(fn,ms)=>timers.push({fn,ms}),fetch:async(_,opts)=>{
+    if(!opts.method)return Response.json({grams:[],seconds:[],catches:[]});
+    if(++posts===1 && submit)return Response.json({eligible:true});
+    if(status===0)throw new Error('offline');
+    return Response.json({reason},{status});
+  }});
+  await TW.rankings.open(element('div'),{rankToken:'fixture',family:{day:2,hour:6,ending:true}});
+  if(submit)await elements.find(e=>e.tag==='button').onclick();
+  const notice=elements.find(e=>e.role==='status');
+  if(testRun)assert.equal(posts,0);
+  if(status===422 && reason==='implausible' && !testRun){
+    assert.equal(notice.textContent,language==='vi'?'Hãy chơi vui vẻ, tận hưởng game. Đừng ăn gian nhé 😊':'Play for fun and enjoy the game. No cheating, please 😊');
+    assert.equal(timers.length,1);assert.equal(timers[0].ms,4000);timers[0].fn();assert.equal(notice.isConnected,false);
+  }else assert.equal(notice,undefined);
+}
+for(const submit of [false,true]){
+  for(const lang of ['vi','en'])await noticeCase(lang,422,'implausible',false,submit);
+  for(const status of [0,422,429,503])await noticeCase('vi',status,'other',false,submit);
+}
+await noticeCase('vi',422,'implausible',true,false);
 console.log('Đạt: ba bảng top 10, thứ tự đồng hạng, điều kiện ghi tên và lọc điểm.');

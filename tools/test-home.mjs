@@ -359,3 +359,44 @@ for(const attentive of [true,false]){
   assert.equal(f.ending,'lat-thuyen');assert.ok(game.prog().endings.includes('lat-thuyen'));
   console.log('Đạt: sức 36/30,6 giờ, bản lưu cũ, khóa Thả câu, giá x3 và ba kết quả vòi rồng.');
 }
+
+{
+  // Route the real client through both Pages handlers, with only the clock and KV in memory.
+  const {onRequest:start}=await import('../functions/api/run.js');
+  const {onRequest:score}=await import('../functions/api/scores.js');
+  const origin='https://wish.test',data=new Map();
+  const env={RUN_SECRET:'fixture-only',BOARD:{get:(k,type)=>type==='json'?JSON.parse(data.get(k)||'null'):data.get(k),put:(k,v)=>data.set(k,v)}};
+  const actualNow=Date.now;let now=actualNow(), posts=0;
+  Date.now=()=>now;
+  ctx.location.pathname="/";
+  ctx.fetch=async(path,opts={})=>{
+    if(!path.startsWith("/api/"))return Response.json([]);
+    const request=new Request(origin+path,{...opts,headers:{...opts.headers,origin}});
+    if(path==='/api/run')return start({request,env});
+    if(opts.body && !JSON.parse(opts.body).check)posts++;
+    return score({request,env});
+  };
+  try{
+    const begin=ctx.TW.rankings.begin;let started;
+    ctx.TW.rankings.begin=p=>(started=begin(p));
+    game.restart();ctx.TW.rankings.begin=begin;await started;
+    const p=game.prog();assert.ok(p.rankToken);assert.equal(ctx.CV.logic.save.load(storage).rankToken,p.rankToken);
+    ctx.TW.data.events=[];game.depart();
+    for(let second=0;second<180;second++){
+      if(second===30)home.enter();
+      now+=1000;game.update(1);
+    }
+    assert.ok(p.family.atHome);
+    for(let night=0;night<3;night++){
+      press('Nhịn');if(!p.family.ending)press('Sang ngày');
+    }
+    assert.equal(p.family.ending,'ve-ngoai');
+    const panel=new Element();Element.prototype.isConnected=true;
+    await ctx.TW.rankings.open(panel,p);
+    panel.all().find(e=>e.placeholder).value='Tu';
+    await panel.all().find(e=>e.textContent==='Ghi tên').onclick();
+    assert.equal(posts,1);assert.equal(p.rankSent,true);
+    assert.equal(JSON.parse(data.get('boards')).seconds[0].value,ctx.TW.rankings.seconds(p.family));
+    console.log('180s: real game, three dinners, saved signed token and leaderboard submit passed.');
+  }finally{Date.now=actualNow;delete Element.prototype.isConnected;}
+}

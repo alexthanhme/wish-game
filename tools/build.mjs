@@ -330,7 +330,9 @@ if (existsSync(join(root, 'docs/og-wish.jpg'))) {
 }
 
 mkdirSync(join(root,'dist/functions/api'),{recursive:true});
-copyFileSync(join(root,'functions/api/scores.js'),join(root,'dist/functions/api/scores.js'));
+mkdirSync(join(root,'dist/functions/lib'),{recursive:true});
+for(const file of ['api/scores.js','api/run.js','lib/run.js','lib/fish.js'])
+  copyFileSync(join(root,'functions',file),join(root,'dist/functions',file));
 let brand=logo;
 if(files.includes('src/wish/slogan-svg.js')){
   const context={TW:{}};context.window=context;

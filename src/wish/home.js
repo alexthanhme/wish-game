@@ -100,6 +100,7 @@
       h.reaction=met?15:-10; feelings(5+h.reaction);
       h.reply=met ? local('Đúng ý Nhã (+15).','Request fulfilled (+15).') : local('Lỡ lời hẹn (−10).','Request missed (−10).');
     }
+    if(h.hour>=5.5)p.rankSkipped=(p.rankSkipped||0)+Math.max(0,19-h.hour)*3600;
     h.wasLate=h.hour>=21||h.scene==='late';h.meal=true; if(h.hour>=5.5)h.hour=Math.max(19,h.hour); h.scene=mode==='fish'?'supper':mode;
     if(skip?.streak>=3) finish('ve-ngoai');
     else if (!h.love && !skip) finish('Chiếc ghế trống');
@@ -136,6 +137,8 @@
     const h=family(); if (!h.meal || h.ending || CV.logic.events.pending(h)) return;
     if(h.storyPending)return;
     if(h.day>=21){h.storyPending='final';commit();return;}
+    const skipHours=h.hour>=5.5?29.5-h.hour:5.5-h.hour;
+    progress().rankSkipped=(progress().rankSkipped||0)+skipHours*3600;
     if(h.hour>=5.5){calendar(h.day);if(h.ending){commit();return;}h.day++;}
     h.seaHours=0; h.stamina=1-(h.nextFatigue||0)/100; delete h.tripCapacity; h.hour=5.5; h.meal=false; h.scene='morning'; h.reply=null; h.reaction=0;
     h.pendingEvent=null; h.request=null; if(!h.ending)ensureRequest();

@@ -113,6 +113,7 @@
     if(r.phase==='warn'||r.phase==='chase')h.race={...r};
   }
   function castLine() {
+    prog.rankSkipped=(prog.rankSkipped||0)+900;
     spendSeaTime(.25);
     if(prog.family.atHome)return;
     const family=prog.family;
@@ -256,12 +257,17 @@
   }
   // 6 con đầu: dễ hẳn rồi bớt dần; lời nhắc GIỮ / NHẢ cũng mờ dần từ con thứ tư. ?ease= để thử.
   function easeNow() { if (TW.q.has('ease')) return TW.qf('ease', 0); return G.tutStep === 3 ? 0.25 : 0; }
-  function record(cast) {
+  function record(cast,perfect) {
     if (!prog) return;
     try {
       const j = prog.journal[prog.packId] || (prog.journal[prog.packId] = {});
       const e = j[cast.fish.id] || (j[cast.fish.id] = { count: 0, bestKg: 0 });
-      e.count++;prog.runCatches=(prog.runCatches||0)+1;prog.runGrams=Math.max(prog.runGrams||0,Math.round(cast.weightKg*1000));
+      e.count++;prog.runCatches=(prog.runCatches||0)+1;
+      const grams=Math.round(cast.weightKg*1000);
+      if(grams>(prog.runGrams||0)){
+        prog.runGrams=grams;prog.rankFish=cast.fish.id;prog.rankMutant=cast.mutant||cast.fish.mutant||null;
+        prog.rankPerfect=!!perfect;
+      }
       const mutant=cast.mutant || cast.fish.mutant;
       if(mutant){e.variants ||= {}; e.variants[mutant]=(e.variants[mutant]||0)+1;}
       if(cast.weightKg>e.bestKg){e.bestKg=cast.weightKg;e.bestMutant=mutant||null;}
@@ -397,7 +403,7 @@
             }
             if (TW.ocean && TW.ocean.addWake) TW.ocean.addWake(bx, bz, 1.0, 1.5 + szK * 1.2);
           });
-          G.caught++; play('fishThrash', G.cast.weightKg); setTimeout(() => play('landed'), 160); buzz(50); record(G.cast); if (golden) prog.goldenCaught++; if (prog && !golden) prog.family.basket.push(mutant ? [fish.id,f.perfect?"gold":"",mutant,mult].join(":") : fish.id+(f.perfect?":gold":"")); persist();
+          G.caught++; play('fishThrash', G.cast.weightKg); setTimeout(() => play('landed'), 160); buzz(50); record(G.cast,f.perfect); if (golden) prog.goldenCaught++; if (prog && !golden) prog.family.basket.push(mutant ? [fish.id,f.perfect?"gold":"",mutant,mult].join(":") : fish.id+(f.perfect?":gold":"")); persist();
           G.msg = ''; if (G.inHalo) haloEnd();
         } else if (f.done === 'snapped') { G.lost++; play('snap'); buzz(200); G.msg = 'Đứt dây'; }
         else { G.lost++; G.msg = f.feedback || 'Cá sổng'; }
@@ -437,7 +443,7 @@
   }
 
   function init() {
-    S.phase = 'sailing'; loadProg();
+    S.phase = 'sailing'; loadProg(); TW.rankings.begin(prog);
     if(prog.family.race)Object.assign(tornado,prog.family.race);
     prog.lang = CV.i18n.lang();
     persist();
@@ -503,6 +509,7 @@
     depart() { const h=prog.family;h.baitActive=h.baitReady||h.baitUntil>=h.day;h.baitReady=false;prog.family.goldMet=false; go('sail'); },
     restart() {
       const old = prog; prog = Object.assign(CV.logic.save.fresh(), { lang: old.lang, journal: old.journal, escapedTornado: old.escapedTornado, tutorialSeen: old.tutorialSeen, bestDays: old.bestDays, endings: old.endings });
+      TW.rankings.begin(prog);
       TW.seaEvents.hide();haloEnd();tornado.phase='off';G.menu=false;G.caught = G.lost = G.dry = 0; G.show = G.wish = G.pending = null; G.tutStep = 0; reelIn(); persist();
     },
     panel(v) { if(v && blocked())return; if (v && G.state !== 'sail' && G.state !== 'result') return; G.panel = v; TW.emit('panel', G.panel); }, pause() {}, start() {},
