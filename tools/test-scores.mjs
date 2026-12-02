@@ -38,12 +38,14 @@ for(const storage of [{DB},{BOARD}]){
   now+=180000;
   assert.deepEqual(await (await send(replay)).json(),{accepted:true});
   assert.equal((await send(replay)).status,409);
-  for(const bad of [{token:'fake'},{token:token.slice(0,-1)+(token.endsWith('0')?'1':'0')},{token:token.replace(/\.(\d{13})\./,(_,n)=>'.'+(Number(n)-1)+'.')},{grams:2401},{fish:'unknown'},{mutant:'unknown'},{mutant:'giant'},{fish:'hac-ngu',grams:144001,perfect:true},{fish:'ca-kiem-anh-kim',grams:250001,perfect:false},{fish:'ca-kiem-anh-kim',grams:300001,perfect:true},{fish:'cua-bien',grams:1801,perfect:false},{fish:'luon-bien',grams:6501,perfect:false},{catches:500,seconds:100000,skipped:90000}]){
+  for(const bad of [{token:'fake'},{token:token.slice(0,-1)+(token.endsWith('0')?'1':'0')},{token:token.replace(/\.(\d{13})\./,(_,n)=>'.'+(Number(n)-1)+'.')},{grams:2401},{fish:'unknown'},{mutant:'unknown'},{mutant:'giant'},{fish:'hac-ngu',grams:144001,perfect:true},{fish:'ca-kiem-anh-kim',grams:250001,perfect:false},{fish:'ca-kiem-anh-kim',grams:300001,perfect:true},{fish:'ca-mat-trang',grams:250001,perfect:false},{fish:'ca-mat-trang',grams:300001,perfect:true},{fish:'ca-mat-trang',grams:237999,mutant:'giant',perfect:false},{fish:'cua-bien',grams:1801,perfect:false},{fish:'luon-bien',grams:6501,perfect:false},{catches:500,seconds:100000,skipped:90000}]){
     assert.deepEqual(await (await send({...replay,...bad})).json(),{reason:'implausible'});
   }
   assert.equal((await send({...replay,fish:'hac-ngu',grams:144000,perfect:true,check:true})).status,200);
   assert.equal((await send({...replay,fish:'ca-kiem-anh-kim',grams:250000,perfect:false,check:true})).status,200);
   assert.equal((await send({...replay,fish:'ca-kiem-anh-kim',grams:300000,perfect:true,check:true})).status,200);
+  assert.equal((await send({...replay,fish:'ca-mat-trang',grams:250000,perfect:false,check:true})).status,200);
+  assert.equal((await send({...replay,fish:'ca-mat-trang',grams:300000,mutant:'giant',perfect:true,check:true})).status,200);
   assert.equal((await send({...replay,fish:'cua-bien',grams:1800,perfect:false,check:true})).status,200);
   assert.equal((await send({...replay,fish:'luon-bien',grams:6500,perfect:false,check:true})).status,200);
   const own=async(extra,ip)=>{const token=await getToken();now+=180000;return send({...entry,token,...extra},ip);};

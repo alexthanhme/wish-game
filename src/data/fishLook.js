@@ -106,17 +106,18 @@
       }
     },
 
-    // 2. CÁ CƠM NGỌC (Stolephorus commersonnii) — thân mảnh trong mờ như ngọc, dải gương bạc chói dọc hông
+    // 2. CÁ CƠM NGỌC (Stolephorus indicus) — thân mảnh trong mờ, mõm nhô hàm dưới sâu, 1 vây lưng đơn, dải gương bạc chói
     'ca-com': {
       id: 'ca-com',
       commonName: 'Cá cơm ngọc',
       body: {
-        aspect: 5.5,
-        thickness: 0.48,
+        form: 'anchovy',
+        aspect: 5.75,
+        thickness: 0.38,
         headRatio: 0.21,
-        snoutSharpness: 0.75, // mõm hơi nhô trong trẻo
-        peduncleHeight: 0.095,
-        translucency: 0.38,   // thịt cá trong mờ ánh ngọc khi soi ngược sáng
+        snoutSharpness: 0.58,
+        peduncleHeight: 0.088,
+        translucency: 0.42,
         profileCurve: [
           [0.00, 0.00, 0.00, 0.00],
           [0.09, 0.38, 0.26, 0.35],
@@ -185,13 +186,14 @@
       }
     },
 
-    // 3. CÁ BẠC MÁ (Rastrelliger kanagurta) — lưng xanh lục bảo vân sóng sẫm, má ánh bạc xà cừ, 5 vây phụ cuống đuôi
+    // 3. CÁ BẠC MÁ (Rastrelliger kanagurta) — thân bầu thoi cao, lưng xanh lục bảo vân sóng, má ánh bạc, 2 vây lưng tách + 5 vây phụ
     'ca-bac-ma': {
       id: 'ca-bac-ma',
       commonName: 'Cá bạc má',
       body: {
-        aspect: 3.15,         // mình bầu dẹt hình thoi cao hơn cá nục
-        thickness: 0.48,
+        form: 'mackerel',
+        aspect: 3.10,
+        thickness: 0.50,
         headRatio: 0.26,
         snoutSharpness: 0.65,
         peduncleHeight: 0.075,
@@ -275,13 +277,14 @@
       }
     },
 
-    // 4. CÁ THU VẠCH (Scomberomorus commerson) — thoi dài săn mồi, lưng chàm thép, vằn hổ lượn sóng, đuôi trăng khuyết
+    // 4. CÁ THU VẠCH (Scomberomorus commerson) — ngư lôi dài săn mồi, vây lưng 1 dài thấp + 8 vây phụ, gờ đuôi, vằn hổ lượn sóng, đuôi trăng khuyết
     'ca-thu': {
       id: 'ca-thu',
       commonName: 'Cá thu ảo',
       body: {
-        aspect: 4.65,         // mình thuôn dài khí động học
-        thickness: 0.56,
+        form: 'kingfish',
+        aspect: 4.85,
+        thickness: 0.52,
         headRatio: 0.22,
         snoutSharpness: 0.82, // mõm nhọn sắc của cá săn mồi
         peduncleHeight: 0.068,// cuống đuôi cực thon khỏe có gờ bên
@@ -366,13 +369,14 @@
       }
     },
 
-    // 5. CÁ BỚP (Rachycentron canadum) — đầu bè dẹt khỏe, lưng nâu đen bóng, sọc kem-đen sắc dọc thân, vây ngực cánh rộng
+    // 5. CÁ BỚP (Rachycentron canadum) — đầu bè dẹt rộng, hàng gai lưng ngắn rời, vây ngực cánh cá mập, sọc kem-nâu sắc
     'ca-bop': {
       id: 'ca-bop',
       commonName: 'Cá bớp biển',
       body: {
-        aspect: 3.85,
-        thickness: 0.74,      // thân tròn nạc dày dặn, đầu hơi dẹt ngang
+        form: 'cobia',
+        aspect: 3.95,
+        thickness: 0.82,
         headRatio: 0.25,
         snoutSharpness: 0.42, // đầu bè rộng hùng dũng
         peduncleHeight: 0.135,// cuống đuôi dày lực lưỡng
@@ -451,14 +455,15 @@
       }
     },
 
-    // 6. CÁ VÀNG HOÀNG GIA (Tâm điểm thẩm mỹ của Wish — vàng lá thếp 24K, điểm son Kohaku, vây lụa voan 3 thùy)
+    // 6. CÁ VÀNG HOÀNG GIA (Tâm điểm thẩm mỹ của Wish — thân tròn Ryukin, vàng lá thếp 24K, điểm son Kohaku, vây lụa voan 3 thùy)
     'ca-vang': {
       id: 'ca-vang',
       commonName: 'Cá vàng vương giả',
       isGolden: true,
       body: {
-        aspect: 2.35,         // thân tròn đầy phúc hậu, uyển chuyển kiểu cá vàng hoàng gia / Koi quý
-        thickness: 0.68,
+        form: 'goldfish',
+        aspect: 2.18,
+        thickness: 0.72,
         headRatio: 0.26,
         snoutSharpness: 0.35, // đầu tròn đầy đặn vương giả
         peduncleHeight: 0.145,
@@ -535,15 +540,16 @@
       }
     },
 
-    // 7. CÁ CHIM TRẮNG (Pampus argenteus — dự phòng mở rộng, khớp 'ca-chim' trong shapes.js)
+    // 7. CÁ CHIM TRẮNG (Pampus argenteus) — thân dẹt quả trám cực cao, không vây bụng, vây lưng & hậu môn lưỡi liềm dài, đuôi chẻ sâu thùy dưới dài
     'ca-chim': {
       id: 'ca-chim',
       commonName: 'Cá chim trắng',
       body: {
-        aspect: 1.75,
-        thickness: 0.28,      // thân dẹt quả trám ánh bạc
-        headRatio: 0.22,
-        snoutSharpness: 0.30,
+        form: 'pomfret',
+        aspect: 1.58,
+        thickness: 0.24,
+        headRatio: 0.20,
+        snoutSharpness: 0.26,
         peduncleHeight: 0.09,
         profileCurve: [
           [0.00, 0.00, 0.00, 0.00],
@@ -664,13 +670,14 @@
       }
     },
 
-    // 9. CÁ ĐỐI (Mugil cephalus) — đầu bằng dẹt rộng, mình tròn lẳn màu chì bạc với các đường kẻ dọc hông
+    // 9. CÁ ĐỐI (Mugil cephalus) — đầu bằng dẹt rộng, mình trụ tròn, 2 vây lưng tách xa, vây ngực gắn cao, sọc chì dọc vảy lớn
     'ca-doi': {
       id: 'ca-doi',
       commonName: 'Cá đối',
       body: {
-        aspect: 3.85,
-        thickness: 0.70,
+        form: 'mullet',
+        aspect: 3.75,
+        thickness: 0.72,
         headRatio: 0.23,
         snoutSharpness: 0.38,
         peduncleHeight: 0.125,
@@ -805,24 +812,25 @@
       }
     },
 
-    // 11. CÁ PHÈN HỒNG (Upeneus moluccensis) — thân hồng san hô tươi tắn, sọc vàng nghệ rực dọc hông
+    // 11. CÁ PHÈN HỒNG (Upeneus moluccensis) — đôi râu cằm 3D dò cát, đầu dốc, bụng phẳng, 2 vây lưng cao tách rời, sọc vàng nghệ
     'ca-phen': {
       id: 'ca-phen',
       commonName: 'Cá phèn',
       body: {
-        aspect: 3.45,
-        thickness: 0.54,
+        form: 'goatfish',
+        aspect: 3.35,
+        thickness: 0.52,
         headRatio: 0.25,
-        snoutSharpness: 0.52,
+        snoutSharpness: 0.48,
         peduncleHeight: 0.105,
         profileCurve: [
           [0.00, 0.00, 0.00, 0.00],
-          [0.09, 0.46, 0.32, 0.44],
-          [0.24, 0.86, 0.72, 0.84],
-          [0.42, 1.00, 0.90, 0.98],
-          [0.60, 0.86, 0.80, 0.86],
-          [0.78, 0.56, 0.52, 0.60],
-          [0.92, 0.28, 0.28, 0.32],
+          [0.09, 0.52, 0.24, 0.44],
+          [0.24, 0.90, 0.62, 0.84],
+          [0.42, 1.00, 0.78, 0.98],
+          [0.60, 0.86, 0.72, 0.86],
+          [0.78, 0.56, 0.48, 0.60],
+          [0.92, 0.28, 0.26, 0.32],
           [1.00, 0.18, 0.18, 0.20]
         ]
       },
@@ -954,13 +962,14 @@
       }
     },
 
-    // 13. CÁ HỒNG ĐỎ (Lutjanus erythropterus) — lưng cao vồng kiêu hãnh, vảy đỏ hồng ngọc rực sáng chiều tà
+    // 13. CÁ HỒNG ĐỎ (Lutjanus erythropterus) — trán dốc cao thẳng, lưng vồng, vây lưng gai-mềm góc cạnh, đuôi cắt bằng, đốm yên ngựa
     'ca-hong': {
       id: 'ca-hong',
       commonName: 'Cá hồng',
       body: {
-        aspect: 2.55,
-        thickness: 0.52,
+        form: 'snapper',
+        aspect: 2.38,
+        thickness: 0.50,
         headRatio: 0.28,
         snoutSharpness: 0.54,
         peduncleHeight: 0.125,
@@ -1211,13 +1220,14 @@
       eye: { pos: [0.18, 0.66], sizeRatio: 0.068, irisInner: '#54ffff', irisOuter: '#145878', pupil: '#02060c', specular: '#ffffff', gloss: 0.99 }
     },
 
-    // 22. HẮC NGƯ (Umbra abyssalis) — cá săn mồi biển đen dài >2 m, vảy than ánh lửa & ngọc bích, mắt rực đỏ cam
+    // 22. HẮC NGƯ (Umbra abyssalis) — quái ngư biển đen dài >2 m, hàm răng nanh, mào gai lưng rồng, vây ngực lưỡi hái, vảy than ánh lửa & ngọc bích
     'hac-ngu': {
       id: 'hac-ngu',
       commonName: 'Hắc Ngư',
       body: {
-        aspect: 4.85,
-        thickness: 0.56,
+        form: 'leviathan',
+        aspect: 4.55,
+        thickness: 0.58,
         headRatio: 0.24,
         snoutSharpness: 0.88,
         peduncleHeight: 0.085,
@@ -1335,6 +1345,70 @@
       fins: { baseColor: '#56686c', tipColor: '#303c40', rimColor: '#10161a', rayColor: '#98aeb2', pectoralColor: '#6c7e82', opacityBase: 0.86, opacityTip: 0.68, lengthScale: 1.0, finlets: 0 },
       tail: { shape: 'rounded', lengthRatio: 0.08, spread: 0.24, notchDepth: 0.0, flowWave: 0.42 },
       eye: { pos: [0.068, 0.62], sizeRatio: 0.026, irisInner: '#e0c678', irisOuter: '#4c5c58', pupil: '#05080a', specular: '#ffffff', gloss: 0.98 }
+    },
+
+    // 23. CÁ MẶT TRĂNG (Mola mola) — thân tròn dẹt như đĩa khổng lồ, vây lưng & hậu môn dựng cao đối xứng, mép sau gợn sóng (clavus), da xám bạc sần
+    'ca-mat-trang': {
+      id: 'ca-mat-trang',
+      commonName: 'Cá mặt trăng',
+      body: {
+        form: 'sunfish',
+        aspect: 1.24,
+        thickness: 0.24,
+        headRatio: 0.30,
+        snoutSharpness: 0.26,
+        peduncleHeight: 0.44,
+        profileCurve: [
+          [0.00, 0.00, 0.00, 0.00],
+          [0.09, 0.52, 0.48, 0.44],
+          [0.24, 0.88, 0.84, 0.80],
+          [0.46, 1.02, 1.00, 1.00],
+          [0.70, 0.94, 0.92, 0.82],
+          [0.88, 0.74, 0.74, 0.48],
+          [0.96, 0.56, 0.56, 0.26],
+          [1.00, 0.42, 0.42, 0.14]
+        ]
+      },
+      gradient: {
+        dorsal: '#3d4c57',
+        upperFlank: '#6e7f8c',
+        lateral: '#a9b7c2',
+        lowerFlank: '#cfd8df',
+        belly: '#e8eef2',
+        stops: [0.0, 0.28, 0.54, 0.78, 1.0]
+      },
+      iridescence: {
+        strength: 0.30,
+        fresnelPower: 2.6,
+        wetness: 0.58,
+        roughness: 0.42,
+        tintPrimary: '#a6c6d8',
+        tintSecondary: '#d4dce2'
+      },
+      scales: { size: 0.068, relief: 0.0, rimTint: '#dce6ec' },
+      markings: {
+        lateralStripe: null,
+        gillSpot: { color: '#27323b', x: 0.30, y: 0.52, radius: 0.018, alpha: 0.65 },
+        bars: null,
+        spots: { color: '#dde6ec', zone: 'all-over', count: 22, size: 0.032, alpha: 0.32 },
+        patches: [
+          { color: '#586975', x: 0.56, y: 0.66, rx: 0.18, ry: 0.16, softness: 0.55, alpha: 0.36 },
+          { color: '#dce4ea', x: 0.62, y: 0.38, rx: 0.20, ry: 0.15, softness: 0.55, alpha: 0.32 }
+        ]
+      },
+      fins: {
+        baseColor: '#5c6d7a',
+        tipColor: '#3a4752',
+        rimColor: '#253038',
+        rayColor: '#98a9b5',
+        pectoralColor: '#8d9da8',
+        opacityBase: 0.94,
+        opacityTip: 0.76,
+        lengthScale: 1.0,
+        finlets: 0
+      },
+      tail: { shape: 'rounded', lengthRatio: 0.12, spread: 0.62, notchDepth: 0.0, flowWave: 0.18 },
+      eye: { pos: [0.155, 0.58], sizeRatio: 0.044, irisInner: '#d8e0e6', irisOuter: '#4c5b66', pupil: '#070a0d', specular: '#ffffff', gloss: 0.95 }
     }
   };
 

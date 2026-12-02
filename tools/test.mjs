@@ -104,7 +104,7 @@ function sample(table) {
     counts[fish.rarity]++;
     seen.add(fish.id);
   }
-  check(seen.size === table.filter(f=>!f.retired && f.id!=='hac-ngu').length - 1 && !seen.has('ca-vang') && !seen.has('ca-moi') && !seen.has('ca-trich'), 'Phân bố loài ngoài quầng');
+  check(seen.size === table.filter(f=>!f.retired && f.id!=='hac-ngu').length - 1 && !seen.has('ca-vang') && !seen.has('ca-moi') && !seen.has('ca-trich') && !seen.has('cua-bien'), 'Phân bố loài ngoài quầng');
   return counts;
 }
 const before = sample(CV.data.fish.filter(f => originalIds.includes(f.id)));

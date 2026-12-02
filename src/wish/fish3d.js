@@ -6,7 +6,11 @@
   const TW = window.TW;
   const lin = (hex) => { const h = String(hex || '#000').replace('#', ''), n = parseInt(h.length === 3 ? h.replace(/./g, '$&$&') : h, 16) || 0; return [Math.pow((n >> 16 & 255) / 255, 2.2), Math.pow((n >> 8 & 255) / 255, 2.2), Math.pow((n & 255) / 255, 2.2)]; };
 
-  const FORM_ID = { normal: 0, puffer: 1, ray: 2, sailfish: 3, seahorse: 4, butterfly: 5, squid: 6, octopus: 7, angler: 8, crab: 9, eel: 10, grouper: 11, scad: 12, swordfish: 13 };
+  const FORM_ID = {
+    normal: 0, puffer: 1, ray: 2, sailfish: 3, seahorse: 4, butterfly: 5, squid: 6, octopus: 7, angler: 8,
+    crab: 9, eel: 10, grouper: 11, scad: 12, swordfish: 13, sunfish: 14, anchovy: 15, mackerel: 16,
+    kingfish: 17, cobia: 18, mullet: 19, pomfret: 20, goatfish: 21, snapper: 22, goldfish: 23, leviathan: 24
+  };
   const MUT_ID = { albino: 1, giant: 2, iridescent: 3, rainbow: 3, glow: 4 };
   const MUT_LABEL = {
     albino:     ['✦ Bạch tạng ánh ngọc · x3 xu', '✦ Pearl Albino · 3×'],
@@ -34,7 +38,7 @@ float bendZ(float x, out float sl, out float tw){
   float head = -0.14*(1.0 - smoothstep(0.0, 0.28, x));
   float ph = x*4.85 - uA.x;
   float env = head + tail*tail*1.12;
-  float dampK = abs(fid - 1.0) < 0.5 ? (1.0 - 0.55*uForm.y) : 1.0;
+  float dampK = abs(fid - 1.0) < 0.5 ? (1.0 - 0.55*uForm.y) : abs(fid - 14.0) < 0.5 ? 0.32 : 1.0;
   sl = uA.y*dampK*env*4.85*cos(ph);
   tw = uA.y*dampK*tail*1.35*sin(ph - 0.6);
   return uA.y*dampK*env*sin(ph);
@@ -77,7 +81,7 @@ void main(){
   }
   float bz = bendZ(p.x, sl, tw);
   // Nắp mang khẽ phập phồng nhịp thở (chỉ loài cá mang thường)
-  if ((fid < 5.5 && abs(fid - 4.0) > 0.5) || fid > 10.5) {
+  if ((fid < 5.5 && abs(fid - 4.0) > 0.5) || (fid > 10.5 && abs(fid - 14.0) > 0.5)) {
     float gill = exp(-pow((aUV.x - uA.w)/0.028, 2.0))*smoothstep(0.22, 0.45, aUV.y)*smoothstep(0.85, 0.62, aUV.y);
     float breath = 0.0085*(0.5 + 0.5*sin(uA.x*0.68))*gill;
     p.z += sign(p.z + 1e-5)*breath;
@@ -127,7 +131,7 @@ void main(){
   float r1 = h21(sid), r2 = h21(sid + 9.7);
   float edge = smoothstep(0.18, 0.35, dn);
   float rel = uBody.w*head*smoothstep(0.02, 0.2, vUV.z)*clamp(1.0 - 1.35*fwidth(sp.x), 0.0, 1.0);
-  if (abs(fid - 6.0) < 0.5 || abs(fid - 9.0) < 0.5 || abs(fid - 10.0) < 0.5) rel = 0.0;
+  if (abs(fid - 6.0) < 0.5 || abs(fid - 9.0) < 0.5 || abs(fid - 10.0) < 0.5 || abs(fid - 14.0) < 0.5) rel = 0.0;
   float jit = rel*wild;
   float tgn = tg + ((vn(vec2(u*11.0, vm*5.0)) - 0.5)*0.06 + (r1 - 0.5)*0.05*rel)*wild;
   vec3 alb = uG[0];
@@ -181,8 +185,14 @@ void main(){
   if (uGill.w > 0.0) alb = mix(alb, uGillC, smoothstep(uGill.z, uGill.z*0.55, length(vec2(u - uGill.x, (v - uGill.y)/asp)))*uGill.w);
   alb *= 1.0 + wild*((vn(vec2(u*24.0, vm*11.0)) - 0.5)*0.22 + (r1 - 0.5)*0.25*rel);
   alb *= 1.0 - 0.28*wild*step(0.86, h21(floor(vec2(u, vm/asp)*190.0)))*smoothstep(0.55, 0.8, vm);
-  if (fid < 5.5 || fid > 10.5) {
+  if (fid < 5.5 || (fid > 10.5 && abs(fid - 14.0) > 0.5)) {
     alb *= 1.0 - 0.22*wild*head*smoothstep(0.008, 0.002, abs(vm - 0.585 + 0.05*smoothstep(0.2, 0.6, u)))*(0.55 + 0.45*step(0.4, fract(sp.x)));
+  }
+  // Cá mặt trăng (14): da sần loang tự nhiên kiểu Mola mola
+  if (abs(fid - 14.0) < 0.5) {
+    float mot = vn(vec2(u*14.0, vm*12.0));
+    float peb = vn(vec2(u*62.0, vm*56.0));
+    alb *= 0.86 + 0.24*mot + (peb - 0.5)*0.10;
   }
   // Cá nục (12): hàng vảy cứng (scute) xếp hình chữ V dọc đường bên phần đuôi
   if (abs(fid - 12.0) < 0.5) {
@@ -224,18 +234,29 @@ void main(){
   alb *= (1.0 - rel*0.72*dark)*(1.0 + rel*0.34*cc.x);
   alb = mix(alb, uRim, crescent*rel*mix(0.45, 0.34, wild));
   if ((fid < 5.5 && abs(fid - 4.0) > 0.5) || fid > 10.5) {
-    float gl = uBody.y - 0.07*(v - 0.5)*(v - 0.5)*4.0;
-    alb *= 1.0 - 0.36*smoothstep(0.014, 0.0, abs(u - gl))*smoothstep(0.15, 0.3, v)*smoothstep(0.92, 0.75, v);
-    alb *= 1.0 + 0.20*smoothstep(0.03, 0.0, gl - u)*step(u, gl);
-    if (abs(fid - 11.0) < 0.5) {
-      // Cá mú: miệng rộng xiên xuống tới dưới mắt + rãnh hàm dưới nhô
-      alb *= 1.0 - 0.68*smoothstep(0.011, 0.0, abs(v - (0.47 - u*0.82)))*step(u, 0.165);
-      alb *= 1.0 - 0.28*smoothstep(0.012, 0.0, abs(v - (0.37 - u*0.45)))*step(u, 0.11);
+    if (abs(fid - 14.0) < 0.5) {
+      // Cá mặt trăng: miệng nhỏ tròn chu ra trước + lỗ mang nhỏ tròn
+      alb *= 1.0 - 0.62*smoothstep(0.014, 0.0, length(vec2(u - 0.022, (v - 0.48)*0.65)));
     } else {
-      alb *= 1.0 - 0.55*smoothstep(0.006, 0.0, abs(v - 0.44 - u*0.35))*step(u, 0.07);
+      float gl = uBody.y - 0.07*(v - 0.5)*(v - 0.5)*4.0;
+      alb *= 1.0 - 0.36*smoothstep(0.014, 0.0, abs(u - gl))*smoothstep(0.15, 0.3, v)*smoothstep(0.92, 0.75, v);
+      alb *= 1.0 + 0.20*smoothstep(0.03, 0.0, gl - u)*step(u, gl);
+      if (abs(fid - 11.0) < 0.5) {
+        // Cá mú: miệng rộng xiên xuống tới dưới mắt + rãnh hàm dưới nhô
+        alb *= 1.0 - 0.68*smoothstep(0.011, 0.0, abs(v - (0.47 - u*0.82)))*step(u, 0.165);
+        alb *= 1.0 - 0.28*smoothstep(0.012, 0.0, abs(v - (0.37 - u*0.45)))*step(u, 0.11);
+      } else if (abs(fid - 15.0) < 0.5) {
+        // Cá cơm: miệng dưới xẻ dài quá mắt đặc trưng họ cá cơm
+        alb *= 1.0 - 0.62*smoothstep(0.009, 0.0, abs(v - (0.38 - u*0.20)))*step(0.02, u)*step(u, 0.165);
+      } else if (abs(fid - 17.0) < 0.5 || abs(fid - 24.0) < 0.5) {
+        // Cá thu & Hắc Ngư: miệng săn mồi dài sắc
+        alb *= 1.0 - 0.64*smoothstep(0.009, 0.0, abs(v - (0.45 - u*0.24)))*step(u, 0.145);
+      } else {
+        alb *= 1.0 - 0.55*smoothstep(0.006, 0.0, abs(v - 0.44 - u*0.35))*step(u, 0.07);
+      }
+      float pg = gl - 0.085;
+      alb *= 1.0 - 0.16*wild*smoothstep(0.01, 0.0, abs(u - pg))*smoothstep(0.2, 0.34, v)*smoothstep(0.7, 0.56, v);
     }
-    float pg = gl - 0.085;
-    alb *= 1.0 - 0.16*wild*smoothstep(0.01, 0.0, abs(u - pg))*smoothstep(0.2, 0.34, v)*smoothstep(0.7, 0.56, v);
   }
   if (abs(fid - 10.0) < 0.5) {
     // Lươn biển: đường miệng dài gọn & khe mang nhỏ
@@ -253,7 +274,11 @@ void main(){
   }
 
   vec3 N0 = normalize(vN);
-  vec3 crabBump = abs(fid - 9.0) < 0.5 ? vec3(vn(vec2(u*70.0, vUV.z*60.0)) - 0.5, vn(vec2(u*70.0 + 9.1, vUV.z*60.0 + 4.3)) - 0.5, 0.0)*0.34 : vec3(0.0);
+  vec3 crabBump = abs(fid - 9.0) < 0.5
+    ? vec3(vn(vec2(u*70.0, vUV.z*60.0)) - 0.5, vn(vec2(u*70.0 + 9.1, vUV.z*60.0 + 4.3)) - 0.5, 0.0)*0.34
+    : abs(fid - 14.0) < 0.5
+    ? vec3(vn(vec2(u*64.0, vm*54.0)) - 0.5, vn(vec2(u*64.0 + 7.1, vm*54.0 + 3.3)) - 0.5, 0.0)*0.26
+    : vec3(0.0);
   vec3 N = normalize(N0 + crabBump + vec3(cc.x, cc.y, 0.0)*rel*1.45*edge + vec3(r1 - 0.5, r2 - 0.5, 0.0)*0.52*jit);
   vec3 L = normalize(vec3(-0.32, 0.82, 0.54)), V = vec3(0.0, 0.0, 1.0), Hh = normalize(L + V);
   float ndl = dot(N, L), dif = max(ndl*0.62 + 0.38, 0.0); dif *= dif;
@@ -856,10 +881,32 @@ void main(){
             const sk = Math.min(1, (x - 0.56) / 0.14) * Math.min(1, (1 - x) / 0.04);
             W += 0.011 * Math.cos((s / 0.18) * Math.PI * 0.5) * sk;
           }
-          // Cá kiếm ánh kim: gờ ngang khỏe ở cuống đuôi (caudal keel)
-          if (form === 'swordfish' && x > 0.80 && Math.abs(s) < 0.22) {
+          // Cá kiếm ánh kim, Cá thu & Hắc Ngư: gờ ngang khỏe ở cuống đuôi (caudal keel)
+          if ((form === 'swordfish' || form === 'kingfish' || form === 'leviathan') && x > 0.80 && Math.abs(s) < 0.22) {
             const kk = Math.sin(Math.min(1, (x - 0.80) / 0.18) * Math.PI);
-            W += 0.024 * Math.cos((s / 0.22) * Math.PI * 0.5) * kk;
+            W += (form === 'swordfish' ? 0.024 : 0.017) * Math.cos((s / 0.22) * Math.PI * 0.5) * kk;
+          }
+          // Cá mặt trăng: miệng nhỏ tròn hơi chu ra trước
+          if (form === 'sunfish' && x < 0.075 && Math.abs(s) < 0.45) {
+            const mk = Math.pow(1 - x / 0.075, 1.4) * Math.cos((s / 0.45) * Math.PI * 0.5);
+            px -= 0.026 * mk;
+          }
+          // Cá cơm: mõm trên tròn nhô ra trước hàm dưới xẻ sâu
+          if (form === 'anchovy' && x < 0.14) {
+            const k = Math.pow(1 - x / 0.14, 1.25);
+            if (up) px -= 0.024 * s * k;
+            else px += 0.026 * (-s) * k;
+          }
+          // Cá bớp & Cá đối: đầu dẹt bè rộng phía trên
+          if ((form === 'cobia' || form === 'mullet') && x < 0.26) {
+            const k = Math.pow(1 - x / 0.26, 1.2);
+            W *= 1 + (form === 'cobia' ? 0.28 : 0.14) * k;
+            if (up) A *= 1 - (form === 'cobia' ? 0.16 : 0.10) * k;
+          }
+          // Hắc Ngư: hàm dưới hơi nhô sắc dữ kiểu quái ngư biển sâu
+          if (form === 'leviathan' && x < 0.15) {
+            const k = Math.pow(1 - x / 0.15, 1.3);
+            if (!up) { px -= 0.032 * (-s) * k; W *= 1 + 0.12 * (-s) * k; }
           }
           const dA = ((up ? yT(x1) : yB(x1)) - (up ? yT(x0) : yB(x0))) / (x1 - x0), dW = (hw(x1) - hw(x0)) / (x1 - x0);
           let nx = -(dA * s * s + dW * c * c), ny = W * s, nz = A * c; const rl = Math.hypot(ny, nz) || 1; ny /= rl; nz /= rl;
@@ -929,6 +976,33 @@ void main(){
           const ang = k * 0.24, z = Math.sin(ang) * 0.13, x = 0.04 + Math.abs(k) * 0.016;
           addFinCone(x, -0.10, z, -0.35, 1.0, -z * 1.2, 0.011, 0.068 - Math.abs(k) * 0.006, 6, fp, ff, fi);
         }
+      } else if (form === 'goatfish') {
+        // Cá phèn: đôi râu cằm 3D dò cát đặc trưng họ cá phèn (Mullidae)
+        for (const side of [1, -1]) {
+          const barb = [];
+          for (let i = 0; i <= 10; i++) {
+            const s = i / 10, rad = Math.max(0.0022, 0.0095 * (1 - 0.78 * s));
+            barb.push({
+              x: 0.075 + s * 0.125 + Math.sin(s * Math.PI) * 0.015,
+              y: -yB(0.09) * 0.78 - s * 0.135,
+              z: side * (0.014 + s * 0.028),
+              ry: rad, rz: rad, u: 0.10 + s * 0.12
+            });
+          }
+          addBodyTube(barb, 7, 0, pos, nrm, uv, idx);
+        }
+      } else if (form === 'cobia') {
+        // Cá bớp: hàng 7 gai lưng ngắn tách rời đặc trưng phía trước vây lưng mềm
+        for (let k = 0; k < 7; k++) {
+          const x = 0.25 + k * 0.032;
+          addFinCone(x, yT(x) * 0.92, 0, 0.85, 0.55, 0, 0.005, 0.032 + 0.006 * Math.sin(k * 0.7), 6, fp, ff, fi);
+        }
+      } else if (form === 'leviathan') {
+        // Hắc Ngư: hàng răng nanh sắc nhỏ ở hàm trước
+        for (let k = -2; k <= 2; k++) {
+          const z = k * 0.016, x = 0.025 + Math.abs(k) * 0.014;
+          addFinCone(x, -0.026, z, -0.25, 1.0, -z * 0.6, 0.005, 0.028 - Math.abs(k) * 0.003, 6, fp, ff, fi);
+        }
       }
 
       const F = look.fins, T = look.tail, ls = F.lengthScale || 1, veil = T.shape === 'veil-triple';
@@ -941,9 +1015,23 @@ void main(){
         if (veil) return 0.6 + 0.4 * Math.pow(Math.abs(Math.cos(1.5 * Math.PI * q)), 0.65);
         return 1 - nd + nd * Math.pow(a, 1.7);
       };
-      if (form !== 'ray') {
+      if (form === 'sunfish') {
+        // Cá mặt trăng (Mola mola): mép sau gợn sóng (clavus) không có đuôi thật
+        grid(36, 6, (s, t) => {
+          const q = s * 2 - 1;
+          const ySpan = yT(0.96) * 1.02;
+          const y = q * ySpan;
+          const arch = Math.sqrt(Math.max(0.05, 1 - q * q * 0.72));
+          const wave = 0.024 * Math.sin(s * Math.PI * 7.0) * Math.sin(s * Math.PI);
+          const xBase = 0.93 + 0.06 * arch;
+          const r = (0.085 * arch + wave) * t;
+          return [xBase + r, y * (1 + 0.04 * t), 0];
+        }, 1);
+      } else if (form !== 'ray') {
         grid(36, 10, (s, t) => {
-          const q = s * 2 - 1, an = q * sp, r = T.lengthRatio * lobe(q) * t;
+          const q = s * 2 - 1, an = q * sp;
+          const asym = form === 'pomfret' ? (q < 0 ? 1.18 : 0.96) : form === 'cobia' ? (q > 0 ? 1.15 : 0.94) : 1.0;
+          const r = T.lengthRatio * lobe(q) * asym * t;
           return [0.975 + Math.cos(an) * r, q * hb * (1 - 0.3 * t) + Math.sin(an) * r, 0];
         }, 1);
       }
@@ -1002,10 +1090,99 @@ void main(){
         fin(0.49, 0.84, 0.22 * H * ls, 0.68, 1, 1.35, 2);
         fin(0.52, 0.84, 0.21 * H * ls, 0.68, -1, 1.35, 2);
         fin(0.32, 0.40, 0.21 * H * ls, 0.95, -1, 0.65, 2);
-      } else if (veil) {
-        fin(0.26, 0.80, 0.50 * H * ls, 0.75, 1, 0.55, 2);
-        fin(0.60, 0.86, 0.34 * H * ls, 0.9, -1, 0.6, 2);
-        fin(0.36, 0.47, 0.36 * H * ls, 0.9, -1, 0.5, 2);
+      } else if (form === 'sunfish') {
+        // Cá mặt trăng (Mola mola): vây lưng & vây hậu môn cực cao đối xứng như mái chèo, không vây bụng
+        grid(16, 7, (s, t) => {
+          const x = 0.60 + s * 0.25, y = yT(x) * 0.88;
+          const blade = Math.sin(Math.pow(s, 0.62) * Math.PI);
+          const len = H * 0.84 * blade * t;
+          return [x + 0.22 * len * (0.3 + 0.7 * t), y + len, 0];
+        }, 2);
+        grid(16, 7, (s, t) => {
+          const x = 0.62 + s * 0.24, y = -yB(x) * 0.88;
+          const blade = Math.sin(Math.pow(s, 0.62) * Math.PI);
+          const len = H * 0.82 * blade * t;
+          return [x + 0.22 * len * (0.3 + 0.7 * t), y - len, 0];
+        }, 2);
+      } else if (form === 'anchovy') {
+        // Cá cơm: chỉ 1 vây lưng đơn ở giữa lưng, vây hậu môn dài phía sau
+        fin(0.42, 0.56, 0.36 * H * ls, 0.72, 1, 1.1, 2);
+        fin(0.62, 0.88, 0.24 * H * ls, 0.55, -1, 1.25, 2);
+        fin(0.35, 0.41, 0.20 * H * ls, 0.9, -1, 0.6, 2);
+      } else if (form === 'mackerel') {
+        // Cá bạc má: 2 vây lưng tách rõ (vây 1 tam giác cao sắc, vây 2 lưỡi liềm nhỏ) + 5 vây phụ
+        fin(0.28, 0.45, 0.44 * H * ls, 0.75, 1, 1.25, 2);
+        fin(0.58, 0.72, 0.24 * H * ls, 0.82, 1, 1.3, 2);
+        fin(0.60, 0.73, 0.23 * H * ls, 0.82, -1, 1.3, 2);
+        fin(0.32, 0.40, 0.22 * H * ls, 0.95, -1, 0.65, 2);
+      } else if (form === 'kingfish') {
+        // Cá thu vạch: vây lưng 1 dài thấp + vây lưng 2 & hậu môn lưỡi liềm cao đối xứng + 8 vây phụ
+        fin(0.25, 0.52, 0.24 * H * ls, 0.55, 1, 0.85, 2);
+        fin(0.56, 0.69, 0.44 * H * ls, 0.88, 1, 1.55, 2);
+        fin(0.58, 0.71, 0.42 * H * ls, 0.88, -1, 1.55, 2);
+        fin(0.31, 0.38, 0.18 * H * ls, 1.0, -1, 0.7, 2);
+      } else if (form === 'cobia') {
+        // Cá bớp: hàng gai lưng rời ở trên + vây lưng mềm & vây hậu môn dài, thùy trước nâng cao
+        fin(0.47, 0.86, 0.38 * H * ls, 0.65, 1, 1.25, 2);
+        fin(0.54, 0.86, 0.32 * H * ls, 0.65, -1, 1.25, 2);
+        fin(0.30, 0.39, 0.26 * H * ls, 0.95, -1, 0.6, 2);
+      } else if (form === 'mullet') {
+        // Cá đối: 2 vây lưng ngắn tách xa nhau (1 ở giữa lưng, 2 lùi xa gần đuôi đối diện vây hậu môn)
+        fin(0.44, 0.53, 0.34 * H * ls, 0.70, 1, 1.1, 2);
+        fin(0.70, 0.82, 0.29 * H * ls, 0.78, 1, 1.25, 2);
+        fin(0.69, 0.82, 0.28 * H * ls, 0.78, -1, 1.25, 2);
+        fin(0.34, 0.42, 0.24 * H * ls, 0.9, -1, 0.6, 2);
+      } else if (form === 'pomfret') {
+        // Cá chim trắng: không vây bụng, vây lưng & vây hậu môn lưỡi liềm cao vuốt dài đối xứng
+        grid(24, 7, (s, t) => {
+          const x = 0.36 + s * 0.52, y = yT(x) * 0.92;
+          const falc = (0.14 + 0.48 * Math.pow(1 - s, 2.2)) * Math.min(1, s / 0.10 + 0.22);
+          const len = H * falc * ls * t;
+          return [x + 0.52 * len, y + len, 0];
+        }, 2);
+        grid(24, 7, (s, t) => {
+          const x = 0.38 + s * 0.50, y = -yB(x) * 0.92;
+          const falc = (0.14 + 0.50 * Math.pow(1 - s, 2.2)) * Math.min(1, s / 0.10 + 0.22);
+          const len = H * falc * ls * t;
+          return [x + 0.52 * len, y - len, 0];
+        }, 2);
+      } else if (form === 'goatfish') {
+        // Cá phèn: 2 vây lưng tách rời cao thanh mảnh + vây bụng dài dưới ngực
+        fin(0.29, 0.44, 0.46 * H * ls, 0.72, 1, 1.3, 2);
+        fin(0.56, 0.71, 0.34 * H * ls, 0.75, 1, 1.2, 2);
+        fin(0.59, 0.73, 0.28 * H * ls, 0.78, -1, 1.2, 2);
+        fin(0.28, 0.38, 0.32 * H * ls, 0.88, -1, 0.65, 2);
+      } else if (form === 'snapper') {
+        // Cá hồng: vây lưng liên tục gai nhọn trước + thùy mềm góc cạnh cao phía sau, vây hậu môn nhọn góc
+        grid(28, 6, (s, t) => {
+          const x = 0.26 + s * 0.58, y = yT(x) * 0.92;
+          const prof = s < 0.56 ? (0.32 - 0.06 * s + 0.04 * Math.sin(s * 36.0)) : (0.28 + 0.18 * Math.pow(Math.sin(((s - 0.56) / 0.44) * Math.PI), 0.7));
+          const len = H * prof * Math.min(1, s / 0.08 + 0.24) * t;
+          return [x + 0.44 * len, y + len, 0];
+        }, 2);
+        fin(0.60, 0.83, 0.34 * H * ls, 0.72, -1, 0.9, 2);
+        fin(0.30, 0.42, 0.30 * H * ls, 0.82, -1, 0.6, 2);
+      } else if (form === 'goldfish' || veil) {
+        // Cá vàng vương giả: vây lưng lụa dựng cao mềm mại + vây bụng & hậu môn thướt tha
+        grid(24, 7, (s, t) => {
+          const x = 0.27 + s * 0.52, y = yT(x) * 0.93;
+          const banner = Math.sin(Math.pow(s, 0.68) * Math.PI) * 0.62;
+          const len = H * banner * ls * t;
+          return [x + 0.46 * len * (0.4 + 0.6 * t), y + len, 0];
+        }, 2);
+        fin(0.58, 0.84, 0.38 * H * ls, 0.88, -1, 0.58, 2);
+        fin(0.34, 0.47, 0.42 * H * ls, 0.86, -1, 0.48, 2);
+      } else if (form === 'leviathan') {
+        // Hắc Ngư: mào vây lưng gai rồng sắc nhọn vút cao + vây lưng 2 & hậu môn lưỡi hái + 6 vây phụ
+        grid(24, 7, (s, t) => {
+          const x = 0.22 + s * 0.36, y = yT(x) * 0.92;
+          const spikes = 0.64 * Math.pow(1 - s, 0.95) * (0.82 + 0.22 * Math.abs(Math.sin(s * 22.0)));
+          const len = H * spikes * Math.min(1, s / 0.10 + 0.25) * t;
+          return [x + 0.68 * len, y + len, 0];
+        }, 2);
+        fin(0.62, 0.76, 0.44 * H * ls, 0.95, 1, 1.35, 2);
+        fin(0.62, 0.77, 0.42 * H * ls, 0.95, -1, 1.35, 2);
+        fin(0.30, 0.40, 0.34 * H * ls, 1.05, -1, 0.7, 2);
       } else {
         fin(0.34, 0.58, 0.32 * H * ls, 0.8, 1, 1.0, 2);
         fin(0.62, 0.86, 0.18 * H * ls, 0.9, 1, 1.4, 2);
@@ -1018,14 +1195,23 @@ void main(){
       }
       if (form !== 'ray') {
         for (const side of [1, -1]) {
-          const bx = B.headRatio + 0.035, by = -0.12 * H, bz = hw(bx) * 0.86 * side;
-          const len = form === 'scad' ? 0.24 * ls : form === 'grouper' ? 0.21 * ls : 0.25 * ls * (veil ? 0.9 : 0.64) * Math.min(1, H * 3.2 + 0.25);
+          const bx = form === 'sunfish' ? 0.34 : B.headRatio + 0.035;
+          const by = form === 'mullet' ? 0.02 * H : form === 'sunfish' ? 0.04 * H : -0.12 * H;
+          const bz = hw(bx) * 0.86 * side;
+          const len = form === 'sunfish' ? 0.14
+            : form === 'pomfret' ? 0.32 * ls
+            : form === 'cobia' ? 0.29 * ls
+            : form === 'leviathan' ? 0.28 * ls
+            : form === 'snapper' ? 0.26 * ls
+            : form === 'scad' ? 0.24 * ls
+            : form === 'grouper' ? 0.21 * ls
+            : 0.25 * ls * (veil ? 0.9 : 0.64) * Math.min(1, H * 3.2 + 0.25);
           grid(10, 6, (s, t) => {
-            const an = form === 'grouper' ? (-0.95 + 1.35 * s) : (-0.75 + 1.0 * s);
-            const prof = form === 'grouper' ? Math.sin(s * Math.PI * 0.85 + 0.2) : (1 - 0.55 * Math.abs(s - 0.35));
+            const an = form === 'sunfish' ? (-0.45 + 1.45 * s) : form === 'grouper' ? (-0.95 + 1.35 * s) : form === 'cobia' ? (-0.55 + 0.75 * s) : (-0.75 + 1.0 * s);
+            const prof = (form === 'grouper' || form === 'sunfish') ? Math.sin(s * Math.PI * 0.85 + 0.2) : (1 - 0.55 * Math.abs(s - 0.35));
             const r = len * prof * (0.06 + 0.94 * t);
             const ex = Math.cos(an), ey = Math.sin(an);
-            return [bx + ex * r * 0.9, by + ey * r, bz + side * (0.38 * r * ex + 0.01)];
+            return [bx + ex * r * 0.9, by + ey * r, bz + side * ((form === 'cobia' ? 0.62 : 0.38) * r * ex + 0.01)];
           }, 3);
         }
       }
@@ -1289,9 +1475,11 @@ void main(){
     st.mutId = st.mutant ? (MUT_ID[st.mutant] || 0) : 0;
     st.lenCm = lengthCm > 0 ? lengthCm : defaultCmFor(id);
     let frac = fracFromCm(st.lenCm, !!look.isGolden);
-    // Dáng lạ (cá nóc, cá ngựa, cá bướm, mực, bạch tuộc, cá đèn lồng, cua, lươn...) khung vừa mắt nhìn trọn hình dáng độc đáo
+    // Dáng lạ (cá nóc, cá ngựa, cá bướm, mực, bạch tuộc, cá đèn lồng, cua, lươn, cá mặt trăng...) khung vừa mắt nhìn trọn hình dáng độc đáo
     if (st.cur.formId > 0 && st.cur.formId < 11) frac = Math.max(frac, 0.72);
-    if (st.cur.form === 'scad') frac = Math.max(frac, 0.56);
+    if (st.cur.form === 'sunfish') frac = Math.max(frac, 0.78);
+    if (st.cur.form === 'anchovy') frac = Math.max(frac, 0.46);
+    if (st.cur.form === 'scad' || st.cur.form === 'mackerel' || st.cur.form === 'goatfish' || st.cur.form === 'mullet') frac = Math.max(frac, 0.56);
     if (st.mutant === 'giant') frac = Math.min(0.92, Math.max(frac * 1.24, 0.84));
     st.sizeFrac = frac;
     const qz = TW.q && TW.q.has('zoom') ? TW.qf('zoom', 0) : 0;
@@ -1326,7 +1514,7 @@ void main(){
     const th = fit.th * (1 - 0.58 * zBlend), cz = Math.cos(th), sz = Math.sin(th), S = fit.S * effZoom;
     const ent = 1 - Math.pow(1 - Math.min(1, st.t / 0.85), 3), pop = st.k * (0.70 + 0.30 * ent);
     // Cá đuối & cua biển xoay nghiêng roll lớn để lộ rõ cánh/mai & càng; mực nghiêng vừa lộ vây thoi; cá ngựa đứng thẳng
-    const baseRoll = m.form === 'ray' ? 0.92 : m.form === 'crab' ? 0.88 : m.form === 'squid' ? 0.66 : m.form === 'eel' ? 0.24 : m.form === 'seahorse' ? 0.06 : 0.18;
+    const baseRoll = m.form === 'ray' ? 0.92 : m.form === 'crab' ? 0.88 : m.form === 'squid' ? 0.66 : m.form === 'eel' ? 0.24 : (m.form === 'sunfish' || m.form === 'pomfret') ? 0.10 : m.form === 'seahorse' ? 0.06 : 0.18;
     const yaw = st.yaw + 0.30 * Math.sin(st.t * 0.68) + (1 - ent) * 1.35;
     const roll = baseRoll + 0.07 * Math.sin(st.t * 0.95);
     const cy = Math.cos(yaw), sy = Math.sin(yaw), cx = Math.cos(roll), sx = Math.sin(roll);

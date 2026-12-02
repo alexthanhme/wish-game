@@ -188,7 +188,7 @@ for (const [id, name, rarity, min, max, short, long, description, scientificName
     {
       id: 'cua-bien', name: 'Cua biển', scientificName: 'Scylla serrata',
       rarity: 'uncommon', weightKg: [0.45, 1.8], lengthCm: [14, 24],
-      strength: 1.06, stamina: 6.5, sellPrice: 28,
+      strength: 1.06, stamina: 6.5, sellPrice: 28, retired: true,
       description: 'Mai xanh rêu có hàng răng cưa hai bên, đôi càng lệch chắc khỏe và cặp chân bơi dẹt.',
       patterns: [{ id: 'kep-cang', segments: [r(1100, 0.28), s(420, 0.84, 'bob', 440), r(900, 0.30), s(460, 0.80, 'line', 420)] }]
     },
@@ -205,6 +205,13 @@ for (const [id, name, rarity, min, max, short, long, description, scientificName
       strength: 1.28, stamina: 10.5, sellPrice: 115, legendary: true,
       description: 'Thanh kiếm dẹt dài bằng một phần ba thân mình, vây lưng lưỡi liềm dựng sắc và lớp vảy ánh kim xanh tím rực sáng giữa khơi xa.',
       patterns: [{ id: 'luoi-kiem-khơi-xa', segments: [r(1450, 0.30), s(680, 0.94, 'line', 520), r(950, 0.36), s(880, 0.95, 'bob', 560)] }]
+    },
+    {
+      id: 'ca-mat-trang', name: 'Cá mặt trăng', scientificName: 'Mola mola',
+      rarity: 'rare', weightKg: [50, 250], lengthCm: [95, 220],
+      strength: 1.20, stamina: 9.0, sellPrice: 48,
+      description: 'Thân tròn dẹt như chiếc đĩa khổng lồ với đôi vây dựng cao đối xứng, trôi chậm giữa đại dương.',
+      patterns: [{ id: 'chao-nang', segments: [r(1750, 0.34), s(1100, 0.88, 'line', 680), r(1100, 0.36), s(820, 0.86, 'bob', 540)] }]
     }
   ];
   for (const f of extra) {
@@ -252,7 +259,9 @@ for (const [id, name, rarity, min, max, short, long, description, scientificName
     'Lươn biển': 'Conger Eel',
     'Thân trụ dài uốn lượn mềm dẻo, vây lưng và vây hậu môn chạy liền một dải tới tận chóp đuôi.': 'Long sinuous cylindrical body with continuous dorsal and anal fins wrapping to the tail tip.',
     'Cá Kiếm Ánh Kim': 'Gleaming Swordfish',
-    'Thanh kiếm dẹt dài bằng một phần ba thân mình, vây lưng lưỡi liềm dựng sắc và lớp vảy ánh kim xanh tím rực sáng giữa khơi xa.': 'A flat bill a third of its length, a rigid sickle dorsal fin, and shimmering violet-blue metallic flanks.'
+    'Thanh kiếm dẹt dài bằng một phần ba thân mình, vây lưng lưỡi liềm dựng sắc và lớp vảy ánh kim xanh tím rực sáng giữa khơi xa.': 'A flat bill a third of its length, a rigid sickle dorsal fin, and shimmering violet-blue metallic flanks.',
+    'Cá mặt trăng': 'Ocean Sunfish',
+    'Thân tròn dẹt như chiếc đĩa khổng lồ với đôi vây dựng cao đối xứng, trôi chậm giữa đại dương.': 'A giant disc-shaped body with tall symmetrical dorsal and anal paddles drifting slowly across the open sea.'
   };
   if (CV.i18n && CV.i18n.t) {
     const origT = CV.i18n.t;
