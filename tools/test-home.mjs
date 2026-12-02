@@ -158,7 +158,7 @@ assert.ok(ui.all().some(el=>el.textContent==='Bảng xếp hạng'));
 unsubscribe();
 for (const [language,search,savedLang,expected] of [
   ['en-US','','vi','vi'],['vi-VN','?lang=en','vi','en'],['ja','?lang=vi','en','vi'],
-  ['fr','?lang=x',null,'en'],['vi-VN','',null,'vi']
+  ['fr','?lang=x',null,'vi'],['en-US','',null,'vi'],['vi-VN','',null,'vi']
 ]) {
   const boot = vm.createContext({URLSearchParams,location:{search},navigator:{language},
     localStorage:{getItem:()=>savedLang?JSON.stringify({...game.prog(),lang:savedLang}):null}});

@@ -245,6 +245,7 @@ html,body{margin:0;height:100%;background:#0a1424;overflow:hidden;overscroll-beh
 .w-brand{display:flex;align-items:center;justify-content:center;gap:8px}.w-brand>svg,.w-home .w-brand>svg{width:84px;height:auto}.w-domain{font:11px system-ui}
 #tw-loading.w-start{background:linear-gradient(0deg,#14292866,transparent);flex-direction:column;z-index:22;letter-spacing:0;pointer-events:auto}
 .w-start button{margin-top:20px;border:1px solid #fff8;border-radius:24px;padding:12px 28px;color:#fff;background:#163a40df;font:600 15px system-ui}
+.w-langs{display:flex;gap:8px;margin-top:14px}.w-start .w-langs button{margin:0;min-height:44px;padding:0 16px;font:500 13px system-ui;background:#163a4088;border-color:#fff5;opacity:.75}.w-start .w-langs button[aria-pressed=true]{opacity:1;background:#2b6a70e6;border-color:#fffc}
 .w-home .w-logo,.w-brand .w-logo{width:78px;height:auto;display:block;margin:auto}.w-dialogue{white-space:pre-line;line-height:1.65}.w-gift-box{text-align:center;font-size:38px;color:#ffc55a;animation:wSpark 1.3s ease-out}.w-gift-box:before{content:'✧  ◇  ✧';display:block;animation:wLid 1.2s ease-out forwards}@keyframes wLid{from{transform:translateY(20px);opacity:0}to{transform:translateY(-4px);opacity:1}}@keyframes wSpark{50%{filter:drop-shadow(0 0 9px gold)}}.w-home .w-leaders{padding:12px;border-radius:10px;background:#0b232b}.w-leaders p{margin:4px 0}
 .w-up-preview svg{height:72px;max-width:100%;display:block;margin:auto}.w-leaders input{min-height:44px;max-width:100%}
 .w-home{background:#102522ef}.w-home article{overflow:hidden;background:#f3ecdc;color:#283a33;box-shadow:0 12px 48px #00120e66;border:1px solid #b3b09a;border-radius:18px;padding:14px}.w-home h2{font:600 24px Georgia,serif;text-align:center}.w-home h3{font:500 15px Georgia,serif;letter-spacing:.035em;color:#735632;text-align:center}.w-home .w-home-mood{font:12px system-ui}.w-home details{border-top:1px solid #c6c2ab}.w-home summary{font:600 14px/44px system-ui}.w-home article>img:not(.w-logo){max-height:33dvh;object-fit:cover;object-position:center 25%}.w-home .w-dialogue{padding:12px;background:#fffaf0;border-left:2px solid #b99457;border-radius:4px;font:16px/1.65 Georgia,serif}.w-home .w-leaders{color:#fff2dc}.w-home .w-story-choice{width:100%;margin:3px 0;text-align:left}.w-home .w-gift-box{background:radial-gradient(ellipse,#eee1ac,transparent 70%)}.w-home button:disabled{color:#fff;background:#68776c}.w-home .w-home-foot{margin-top:14px}
@@ -333,16 +334,18 @@ mkdirSync(join(root,'dist/functions/api'),{recursive:true});
 mkdirSync(join(root,'dist/functions/lib'),{recursive:true});
 for(const file of ['api/scores.js','api/run.js','lib/run.js','lib/fish.js'])
   copyFileSync(join(root,'functions',file),join(root,'dist/functions',file));
-let brand=logo;
+let brand=logo, brandEn=logo.replaceAll('Ông lão đánh cá và người vợ đẹp','The Old Fisherman and His Beautiful Wife');
 if(files.includes('src/wish/slogan-svg.js')){
   const context={TW:{}};context.window=context;
   vm.runInNewContext(readFileSync(join(root,'src/wish/slogan-svg.js'),'utf8'),context);
-  const slogan=context.TW.sloganSVG().replace('<svg ','<svg x="0" y="135" width="440" height="54" ');
-  brand=logo.replace(/<text\b[^>]*>[\s\S]*?<\/text>/,slogan);
+  const sloganVi=context.TW.sloganSVG({lang:'vi'}).replace('<svg ','<svg x="0" y="135" width="440" height="54" ');
+  const sloganEn=context.TW.sloganSVG({lang:'en'}).replace('<svg ','<svg x="0" y="135" width="440" height="54" ');
+  brand=logo.replace(/<text\b[^>]*>[\s\S]*?<\/text>/,sloganVi);
+  brandEn=brandEn.replace(/<text\b[^>]*>[\s\S]*?<\/text>/,sloganEn);
 }
 for(const assets of ['assets','dist/assets']){
   writeFileSync(join(root,assets,'wish-logo.svg'),brand);
-  writeFileSync(join(root,assets,'wish-logo-en.svg'),logo.replaceAll('Ông lão đánh cá và người vợ đẹp','The Old Fisherman and His Beautiful Wife'));
+  writeFileSync(join(root,assets,'wish-logo-en.svg'),brandEn);
 }
 const size = Buffer.byteLength(out), rawSize = raw.reduce((n, s) => n + Buffer.byteLength(s), 0);
 console.log(`dist/index.html: ${(size / 1024).toFixed(1)} KB (${files.length} file, mã gốc ${(rawSize / 1024).toFixed(1)} KB)`);

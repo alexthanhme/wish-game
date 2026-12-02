@@ -58,6 +58,9 @@ for(const storage of [{DB},{BOARD}]){
   assert.equal((await send({...entry,token:undefined})).status,422);
   console.log(Object.keys(storage)[0]+': signed 180s run accepted; invalid/altered/expired token, impossible time/catches/weight, replay, quota and missing secret rejected.');
 }
+assert.equal((await start({env:{},request:post(origin+'/api/run',{})})).status,503);
+assert.equal((await start({env:{RUN_SECRET:secret},request:new Request(origin+'/api/run')})).status,405);
+assert.equal((await start({env:{RUN_SECRET:secret},request:new Request(origin+'/api/run',{method:'POST',headers:{origin:'https://evil.test'}})})).status,403);
 Date.now=actualNow;
 const client=readFileSync(new URL('../src/wish/leaderboard.js',import.meta.url),'utf8');
 async function noticeCase(language,status,reason,testRun,submit){

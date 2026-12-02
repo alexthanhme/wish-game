@@ -319,7 +319,7 @@
   const listeners = new Set();
   const valid = value => value === 'vi' || value === 'en';
   const query = new URLSearchParams(globalThis.location?.search).get('lang');
-  const initial = /^vi/i.test(globalThis.navigator?.language || '') ? 'vi' : 'en';
+  const initial = 'vi'; // mặc định tiếng Việt; người chơi đổi ở màn mở đầu hoặc nút VI/EN
   let current = valid(query) ? query : initial;
   function t(key, vars) {
     const value = current === 'en' ? english[key] ?? key : key;

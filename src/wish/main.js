@@ -135,9 +135,14 @@
       // ---- đo và tự chỉnh độ phân giải ----
       TW.stats.frames++;
       if (TW.stats.frames === 2 && loading) { loading.classList.add('w-start');
-        if(CV.i18n.lang()==='vi' && typeof TW.sloganSVG==='function'){const text=loading.querySelector('svg text');if(text){const slogan=document.createElement('div');slogan.innerHTML=TW.sloganSVG();if(slogan.firstElementChild){text.remove();loading.appendChild(slogan);}}}
+        let sloganBox=null;
+        if(typeof TW.sloganSVG==='function'){const text=loading.querySelector('svg text');if(text){sloganBox=document.createElement('div');sloganBox.innerHTML=TW.sloganSVG({lang:CV.i18n.lang()});if(sloganBox.firstElementChild){text.remove();loading.appendChild(sloganBox);}else sloganBox=null;}}
         const btn=document.createElement('button');btn.textContent=CV.i18n.lang()==='vi'?'Chạm để ra khơi':'Tap to set sail';loading.appendChild(btn);btn.focus({preventScroll:true});
-        loading.onclick=()=>{TW.awaitStart=false;loading.hidden=true;loading.onclick=null;}; }
+        const langBar=document.createElement('div');langBar.className='w-langs';
+        const langBtns=[['vi','Tiếng Việt'],['en','English']].map(([code,label])=>{const b=document.createElement('button');b.textContent=label;b.onclick=ev=>{ev.stopPropagation();CV.i18n.set(code);};langBar.appendChild(b);return [code,b];});
+        const markLang=lang=>langBtns.forEach(([code,b])=>b.setAttribute('aria-pressed',String(code===lang)));markLang(CV.i18n.lang());loading.appendChild(langBar);
+        const offLang=CV.i18n.onChange&&CV.i18n.onChange(lang=>{if(loading.hidden)return;if(sloganBox&&typeof TW.sloganSVG==='function')sloganBox.innerHTML=TW.sloganSVG({lang});btn.textContent=lang==='vi'?'Chạm để ra khơi':'Tap to set sail';markLang(lang);});
+        loading.onclick=()=>{TW.awaitStart=false;loading.hidden=true;loading.onclick=null;if(offLang)offLang();}; }
       if (rdt > 0.25) { acc = 0; accN = 0; slow = 0; } else { acc += rdt; accN++; }
       if (accN >= 15) {
         const ms = (acc / accN) * 1000; acc = 0; accN = 0;

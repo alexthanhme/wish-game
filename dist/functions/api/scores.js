@@ -28,11 +28,11 @@ async function readScore(request,env){
   const run=await verify(env.RUN_SECRET,b.token);
   if(!run)return invalid();
   if(run.age>lifetime)return [null,json({reason:'expired'},410)];
-  const grace=run.age+15;
+  const grace=Math.max(0,run.age)+15;
   // Dinner and sleep can advance a full day instantly. Permit a generous two seconds
   // per menu cycle plus three immediate nights. Sea time advances at 270x.
   const maxSkip=Math.min(21,3+Math.floor(grace/2))*86400;
-  if(run.age<0 || !Number.isSafeInteger(b.skipped) || b.skipped<0 || b.skipped>maxSkip ||
+  if(run.age<-5 || !Number.isSafeInteger(b.skipped) || b.skipped<0 || b.skipped>maxSkip ||
      b.seconds>21*86400 || b.seconds>grace*270+b.skipped ||
      b.catches>Math.floor(grace)+2 || !validWeight(b))return invalid();
   b.run=run.id;
@@ -85,8 +85,7 @@ async function d1Request({request,env}){
   const boards=await db.batch(queries);
   if(!keys.some((k,i)=>b[k]>0&&(boards[i].results.length<10 || b[k]>boards[i].results[9].value)))return json({eligible:false});
   if(b.check===true)return json({eligible:true});
-  const name=typeof b.name==='string'?b.name.normalize('NFKC').trim():'';
-  if(!/^[\p{L}\p{N} ._-]{1,20}$/u.test(name)||/(fuck|shit|địt|đụ má|đéo|lồn)/iu.test(name)||!/^[-a-f0-9]{36}$/i.test(b.run||''))return json({error:'name'},422);
+  const name=nameOf(b);if(!name)return json({error:'name'},422);
   const hour=Math.floor(Date.now()/3600000);
   const address=request.headers.get('CF-Connecting-IP')||'local';
   const limit=await db.prepare('INSERT INTO limits VALUES(?,?,1) ON CONFLICT(address) DO UPDATE SET hour=excluded.hour,hits=CASE WHEN limits.hour=excluded.hour THEN hits+1 ELSE 1 END RETURNING hits').bind(address,hour).first();
