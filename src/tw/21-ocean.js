@@ -572,24 +572,6 @@ void main(){
   foamCol = max(foamCol, mix(vec3(0.068, 0.079, 0.094), vec3(0.98, 0.90, 0.76), D)*shoreFar);   // the distant surf line: never darker than mid-grey by night, cream by day
   col = mix(col, foamCol*mix(1.0, hullAO, 0.25), foam);
 
-  // ---- sinh vật phù du phát sáng xanh ban đêm thật: CHỈ bám vệt rẽ nước sau lái (uWake), dùng nhiễu mượt hết ô lưới
-  float trueNight = smoothstep(0.02, -0.04, uSunDir.y);
-  float bioNight = trueNight*(1.0 - D)*(1.0 - 0.45*storm);
-  if (bioNight > 0.01) {
-    float trail = clamp(wk.r*1.90 + wk.g*1.45, 0.0, 1.5);
-    float hullTrail = exp(-hx*hx*1.4)*sat(uBoatVel.z*0.45)*0.65;
-    float mask = trail + hullTrail;
-    if (mask > 0.015) {
-      vec4 bn1 = twTexNoise(vP.xz*0.16 - vec2(tt*0.03, tt*0.02));
-      vec4 bn2 = twTexNoise(vP.xz*1.10 + vec2(tt*0.06, -tt*0.05));
-      float flow = 0.55 + 0.45*smoothstep(0.22, 0.82, bn1.r);
-      float sparks = pow(sat(bn2.g*1.12), 5.0)*1.45;
-      float bio = mask*(flow*0.75 + sparks)*bioNight;
-      vec3 bioCol = mix(vec3(0.02, 0.65, 1.00), vec3(0.42, 1.00, 1.00), sat(bio*1.15 + sparks*0.6));
-      col += bioCol*(bio*1.45);
-    }
-  }
-
   // ---- vệt sáng vàng trên mặt nước báo cá vàng (đọc TW.goldGlow = {on, x, z, strength})
   if (uGoldGlow.w > 0.005) {
     float gd = length(vP.xz - uGoldGlow.xz)/max(uGoldGlow.y, 1.0);
