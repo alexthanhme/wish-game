@@ -47,6 +47,10 @@
   }
   const local=(a,b)=>CV.i18n.lang()==='en'?b:a;
   const delay=(first,r=Math.random)=>first?45+45*r():90+90*r();
+  const mood=()=>TW.weather?.mood?.id;
+  const rough=()=>['rain','storm','squall'].includes(mood());
+  // Cá mập xuất hiện nhiều hơn khi trời xấu: mưa ×1,5, bão ×2,5, giông ×3 (so với một sự kiện bất kỳ).
+  const SHARK_WEIGHT={rain:1.5,storm:2.5,squall:3};
   let card, choices, forced=TW.q.get('event'), current=null;
   function hide(){
     current=null; Object.assign(visual,{phase:'off',type:null,t:0});
@@ -72,8 +76,10 @@
     function finish(msg){
       visual.phase='leave';visual.t=0;draw(msg);save();
     }
-    if((id==='shark'||id==='boat') && h.basket.length)choice(id==='shark'?local('Ném một con cá · mất 1 cá','Throw one fish · lose 1 fish'):local('Đổi một con cá · +5 xu','Trade one fish · +5 coins'),()=>{
-      h.basket.pop();if(id==='boat')p.coins+=5;
+    // Mưa/bão/giông: cá mập đòi con đắt nhất trong giỏ, không cho chọn con rẻ để ném.
+    const greedy=id==='shark'&&rough();
+    if((id==='shark'||id==='boat') && h.basket.length)choice(id==='shark'?(greedy?local('Ném con to nhất · mất cá đắt nhất','Throw the best fish · lose your priciest catch'):local('Ném một con cá · mất 1 cá','Throw one fish · lose 1 fish')):local('Đổi một con cá · +5 xu','Trade one fish · +5 coins'),()=>{
+      if(greedy){let best=0,bv=-1;h.basket.forEach((fid,i)=>{const v=TW.home?.value?TW.home.value(fid):0;if(v>bv){bv=v;best=i;}});h.basket.splice(best,1);}else h.basket.pop();if(id==='boat')p.coins+=5;
       finish(id==='boat'?local('“Cảm ơn bác!” +5 xu.','“Thanks, skipper!” +5 coins.'):local('Cái vây quay đi. −1 cá.','The fin turns away. −1 fish.'));
     });
     const coins=['buoy','net','fog','boat'].includes(id);
@@ -102,8 +108,11 @@
     }
     s.remaining-=dt;
     if(s.remaining>0 && !entries[forced])return;
-    const pool=Object.keys(entries).filter(id=>id!==s.last && (!s.last || danger.includes(id)!==danger.includes(s.last)));
-    current=entries[forced]?forced:pool[Math.floor(Math.random()*pool.length)];forced=null;
+    const pool=Object.keys(entries).filter(id=>id!==s.last && (!s.last || rough() || danger.includes(id)!==danger.includes(s.last)));
+    const sw=SHARK_WEIGHT[mood()]||1,wsum=pool.reduce((a,id)=>a+(id==='shark'?sw:1),0);
+    let pickAt=Math.random()*wsum,picked=pool[pool.length-1];
+    for(const id of pool){pickAt-=id==='shark'?sw:1;if(pickAt<0){picked=id;break;}}
+    current=entries[forced]?forced:picked;forced=null;
     s.last=current;s.remaining=delay(false);
     const b=TW.boat.rest;
     const side=(Math.random()<.5?-1:1)*0.9,ring=current==='shark';

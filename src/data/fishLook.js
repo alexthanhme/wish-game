@@ -1413,6 +1413,59 @@
   };
 
   // Tính sẵn mảng màu tuyến tính [r, g, b] để shader WebGL của Fable dùng thẳng không tốn phép mũ mỗi khung hình
+  // Regional species reuse the rig of a related body type. Each has its own
+  // proportions, fins, and markings. Material colours are compiled below.
+  function regionalLook(id, model, aspect, back, flank, accent, details) {
+    const base = LOOKS[model];
+    LOOKS[id] = {
+      ...base, id, commonName: CV.data.fish.find(f => f.id === id).name,
+      body: { ...base.body, aspect, ...details.body },
+      gradient: { ...base.gradient, dorsal: back, upperFlank: back, lateral: flank, lowerFlank: flank },
+      fins: { ...base.fins, baseColor: accent, tipColor: accent, pectoralColor: accent, ...details.fins },
+      eye: { ...base.eye, ...details.eye },
+      tail: { ...base.tail, ...details.tail },
+      markings: details.markings || {}
+    };
+  }
+  const stripe = (color, y) => ({ color, y, width: .045, alpha: .95, metallic: .5 });
+  const lamps = (color, count) => ({ color, count, size: .045, zone: 'flank-sparkle', alpha: .95 });
+  regionalLook('ca-ngu-vay-vang', 'ca-thu', 3.6, '#173963', '#509bd0', '#ffdb40',
+    { tail: { shape: 'lunate', spread: .8 }, fins: { finlets: 7 }, markings: { lateralStripe: stripe('#509bd0', .48) } });
+  regionalLook('ca-heo-co', 'ca-bop', 3.8, '#096659', '#75d788', '#ffdf37',
+    { body: { headRatio: .32, snoutSharpness: .14 }, markings: { spots: lamps('#ffdf37', 24) } });
+  regionalLook('ca-chuon', 'ca-com', 4.8, '#274477', '#85c3dd', '#687bb9',
+    { fins: { lengthScale: 2.1 }, tail: { spread: .78 } });
+  regionalLook('ca-thu-ngang', 'ca-thu', 6.1, '#183651', '#74cbd9', '#2054ac',
+    { markings: { bars: { color: '#2054ac', count: 14, tilt: .16, alpha: .94, xMin: .18, xMax: .89, yMin: .35, yMax: .96, width: .035 } } });
+  regionalLook('ca-cam', 'ca-bac-ma', 3.1, '#514e39', '#b7ac76', '#edb74c',
+    { markings: { lateralStripe: stripe('#edb74c', .56) } });
+  regionalLook('ca-mat-to', 'ca-chim', 2.9, '#274656', '#a3c7ca', '#345461',
+    { eye: { sizeRatio: .12 }, tail: { shape: 'lunate', spread: .85 } });
+  regionalLook('ca-ngu-soc', 'ca-bac-ma', 3.35, '#152e4b', '#9faebd', '#2e3253',
+    { markings: { stripes: [.24,.33,.42].map(y => stripe('#2e3253',y)) } });
+  regionalLook('ca-nham', 'ca-bop', 5.6, '#3d373d', '#948985', '#5e5552',
+    { body: { headRatio: .35, snoutSharpness: .12 }, markings: { patches: [{color: '#5e5552',x:.19,y:.86,rx:.16,ry:.12,softness:.12,alpha:.94}] } });
+  regionalLook('ca-riu', 'ca-chim', 2.0, '#314052', '#c9edfa', '#6eedff',
+    { body: { thickness: .23 }, markings: { spots: lamps('#6eedff', 12) } });
+  regionalLook('ca-vay-quat', 'ca-den-long', 1.95, '#382650', '#79659d', '#daaddc',
+    { fins: { lengthScale: 1.65 }, tail: { shape: 'rounded', spread: .77 } });
+  regionalLook('ca-rong-den', 'luon-bien', 8.2, '#191c36', '#494562', '#c9a3ff',
+    { markings: { spots: lamps('#c9a3ff', 19) } });
+  regionalLook('ca-mu-do', 'ca-mu', 2.65, '#733826', '#e99751', '#f3744a',
+    { eye: { sizeRatio: .095, irisInner: '#f3744a' }, markings: { spots: { ...lamps('#e99751', 40), zone: 'all-over', alpha: .5 } } });
+  regionalLook('ca-duoi-chuot', 'ca-bop', 5.2, '#414051', '#968696', '#c0a9a1',
+    { body: { profileCurve: [[0,0,0,0],[.1,.85,.8,.72],[.28,1,.9,.98],[.48,.65,.62,.72],[.76,.28,.24,.3],[1,.025,.025,.03]] }, tail: { lengthRatio: .055, spread: .12 } });
+  regionalLook('ca-mat-ong', 'ca-noc', 2.8, '#205653', '#799d93', '#9dff8b',
+    { body: { form: 'normal', translucency: .45, headRatio: .39 }, eye: { irisInner: '#9dff8b', sizeRatio: .13 }, tail: { shape: 'rounded' } });
+  regionalLook('ca-dai-bac', 'luon-bien', 11, '#777689', '#d3d8df', '#f05558',
+    { fins: { lengthScale: 1.55 }, markings: { lateralStripe: stripe('#d3d8df',.52) } });
+  regionalLook('ca-mieng-tui', 'luon-bien', 6.4, '#211e32', '#635479', '#e897aa',
+    { body: { form: 'normal', headRatio: .35, profileCurve: [[0,0,0,0],[.08,.46,.8,.65],[.22,.6,1.9,.85],[.38,.48,1,.63],[.65,.21,.29,.3],[1,.04,.04,.04]] }, tail: { lengthRatio:.05, spread:.1 } });
+  regionalLook('ca-rang-nanh', 'ca-mu', 2.35, '#3c2b30', '#916b5e', '#e9cfa5',
+    { body: { headRatio: .38, snoutSharpness: .21 }, eye: { sizeRatio: .046 }, markings: { gillSpot: {color:'#e9cfa5',x:.21,y:.35,radius:.055,alpha:.95} } });
+  regionalLook('ca-den-sau', 'ca-nuc', 3.95, '#263858', '#7698c2', '#8affe6',
+    { eye: { sizeRatio:.088 }, markings: { spots: lamps('#8affe6', 9), lateralStripe: stripe('#7698c2',.53) } });
+
   Object.keys(LOOKS).forEach(function (id) {
     var L = LOOKS[id], G = L.gradient, I = L.iridescence, F = L.fins, E = L.eye;
     L.linear = {

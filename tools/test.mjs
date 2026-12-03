@@ -98,7 +98,7 @@ for (const fish of CV.data.fish) for (const p of fish.patterns) {
   }
 }
 
-check(CV.data.fish.filter(f => !f.retired).length === 23, 'Phải có đúng 23 loài câu được');
+check(CV.data.fish.filter(f => !f.retired).length === 41, 'Phải có đúng 41 loài câu được');
 const originalIds = ['ca-nuc','ca-com','ca-bac-ma','ca-thu','ca-bop','ca-vang'];
 function sample(table) {
   seed = 12345;
@@ -115,7 +115,7 @@ function sample(table) {
   return counts;
 }
 const before = sample(CV.data.fish.filter(f => originalIds.includes(f.id)));
-const after = sample(CV.data.fish.filter(f => f.id !== 'ca-kiem-anh-kim'));
+const after = sample(CV.data.fish.filter(f => f.id !== 'ca-kiem-anh-kim' && !f.zone));
 seed = 20261202;
 for (const [id,night,mood,afterDolphins] of [
   ['hac-ngu',true,'storm',false], ['hac-ngu',true,'squall',false],
@@ -129,7 +129,24 @@ for (const [id,night,mood,afterDolphins] of [
     if(fish.rarity==='golden'){check(fish.id===id,'Sai điều kiện huyền thoại');count++;}
   }
   console.log(mood,night?'đêm':'ngày',id,count+'/1000');
-  check(id ? count>=35 && count<=70 : count===0,'Tần suất huyền thoại');
+  const want = id==='hac-ngu' ? (mood==='squall'?140:100) : id ? 100 : 0;
+  check(id ? Math.abs(count-want)<=35 : count===0,'Tần suất huyền thoại');
+}
+// 03/12: Hắc Ngư không ở Vịnh; hạng 65/27/8 ở cả ba vùng; cá hiếm tối đa 39%.
+{
+  let black=0;
+  for (let i=0;i<2000;i++) if (CV.logic.roll({fishTable:CV.data.fish,zone:0,night:true,hour:23,weather:{id:'storm',uncommonFactor:1.5},dryStreak:0,rand}).fish.id==='hac-ngu') black++;
+  check(black===0,'Hắc Ngư không cắn ở Vịnh');
+  vm.runInContext(readFileSync(join(root,'src/data/zones.js'),'utf8'),ctx);
+  const tableFor = z => CV.logic.zones.fishTable({family:{seaZone:z,day:21},boat:'thuyen-go',line:2});
+  for (const z of [0,1,2]) {
+    const c={common:0,uncommon:0,rare:0,golden:0};
+    for (let i=0;i<20000;i++) c[CV.logic.roll({fishTable:tableFor(z),zone:z,hour:12,weather:{id:'calm',uncommonFactor:1},rareRule:{bonus:0},dryStreak:0,rand}).tier]++;
+    console.log('vùng',z,c);
+    check(Math.abs(c.common/200-65)<2 && Math.abs(c.uncommon/200-27)<2 && Math.abs(c.rare/200-8)<1.2,'Hạng 65/27/8 vùng '+z);
+  }
+  check(CV.logic.rareChance({bonus:.16},{id:'squall'})<=.39 && CV.logic.rareChance({bonus:.3},{id:'squall'})===.39,'Trần cá hiếm 39%');
+  check(Math.abs(CV.logic.rareChance({bonus:0},{id:'rain'})-.14)<1e-9,'Mưa 14% cá hiếm');
 }
 console.table({before, after});
 for (const tier of RARITY) check(Math.abs(before[tier] - after[tier]) === 0, 'Tỷ lệ hạng ' + tier);

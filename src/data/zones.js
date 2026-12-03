@@ -32,7 +32,9 @@
     return left == null ? 1 : Math.pow(.95, Math.max(0, h.day - left));
   }
   function rent(h, day) {
-    return day >= 8 && h.house >= 2 ? 12 : 0;
+    // 03/12: nhà gạch 12 xu (GĐ3 15), nhà ngói 25 xu (GĐ3 35), tính từ ngày 8.
+    if (day < 8 || h.house < 2) return 0;
+    return h.house >= 3 ? (day >= 15 ? 35 : 25) : (day >= 15 ? 15 : 12);
   }
   function settleRent(p, day) {
     const h = p.family;

@@ -120,7 +120,6 @@ for (const [id, name, rarity, min, max, short, long, description, scientificName
   function r(ms, pull) { return { ms, pull, tell: null }; }
   function s(ms, pull, tell, tellMs) { return { ms, pull, tell, tellMs }; }
   const extra = [
-    // Ban ngày (5 loài)
     {
       id: 'ca-noc', name: 'Cá nóc', scientificName: 'Takifugu rubripes',
       rarity: 'uncommon', weightKg: [0.25, 1.4], lengthCm: [15, 32],
@@ -212,7 +211,116 @@ for (const [id, name, rarity, min, max, short, long, description, scientificName
       strength: 1.20, stamina: 9.0, sellPrice: 48,
       description: 'Thân tròn dẹt như chiếc đĩa khổng lồ với đôi vây dựng cao đối xứng, trôi chậm giữa đại dương.',
       patterns: [{ id: 'chao-nang', segments: [r(1750, 0.34), s(1100, 0.88, 'line', 680), r(1100, 0.36), s(820, 0.86, 'bob', 540)] }]
-    }
+    },
+    {
+      id: 'ca-ngu-vay-vang', name: 'Cá ngừ vây vàng', scientificName: 'Thunnus albacares', zone: 1, rarity: 'rare',
+      weightKg: [2,40], lengthCm: [50,145], strength: 1.08, stamina: 7, sellPrice: 75,
+      description: 'Đôi vây vàng cong như lưỡi liềm rạch nước ngay sau ghe.',
+      patterns: [{ id: 'ca-ngu-vay-vang-quay', segments: [r(1600, 0.24), s(1000, 0.87, 'line', 650), r(1050, 0.28)] }]
+    },
+    {
+      id: 'ca-heo-co', name: 'Cá nục heo cờ', scientificName: 'Coryphaena hippurus', zone: 1, rarity: 'rare',
+      weightKg: [1,18], lengthCm: [45,125], strength: 1.10, stamina: 7.5, sellPrice: 70,
+      description: 'Trán cao ló khỏi sóng, lưng xanh chớp vàng mỗi lần trở mình.',
+      patterns: [{ id: 'ca-heo-co-quay', segments: [r(1200, 0.28), s(423, 0.89, 'line', 550), r(950, 0.30), s(580, 0.84, 'line', 500)] }]
+    },
+    {
+      id: 'ca-chuon', name: 'Cá chuồn cánh dài', scientificName: 'Exocoetus volitans', zone: 1, rarity: 'rare',
+      weightKg: [0.08,0.9], lengthCm: [18,43], strength: 1.12, stamina: 8, sellPrice: 55,
+      description: 'Hai vây ngực xòe dài đưa con cá bạc lướt qua ngọn sóng.',
+      patterns: [{ id: 'ca-chuon-quay', segments: [r(1300, 0.28), s(496, 0.89, 'bob', 550), r(950, 0.30), s(680, 0.84, 'line', 500)] }]
+    },
+    {
+      id: 'ca-thu-ngang', name: 'Cá thu ngàng', scientificName: 'Acanthocybium solandri', zone: 1, rarity: 'rare',
+      weightKg: [2,25], lengthCm: [60,150], strength: 1.14, stamina: 8.5, sellPrice: 72,
+      description: 'Những vạch lam lướt qua nhanh đến nỗi ông Tư tưởng nước vừa nứt đôi.',
+      patterns: [{ id: 'ca-thu-ngang-quay', segments: [r(1400, 0.28), s(569, 0.89, 'line', 550), r(950, 0.30), s(780, 0.84, 'line', 500)] }]
+    },
+    {
+      id: 'ca-cam', name: 'Cá cam sọc', scientificName: 'Seriola dumerili', zone: 1, rarity: 'rare',
+      weightKg: [1,20], lengthCm: [40,110], strength: 1.16, stamina: 9, sellPrice: 68,
+      description: 'Một vệt hổ phách chạy dọc sườn con cá đang ghì dây sát mạn.',
+      patterns: [{ id: 'ca-cam-quay', segments: [r(1500, 0.28), s(642, 0.89, 'bob', 550), r(950, 0.30), s(480, 0.84, 'line', 500)] }]
+    },
+    {
+      id: 'ca-mat-to', name: 'Cá tráo mắt to', scientificName: 'Caranx sexfasciatus', zone: 1, rarity: 'rare',
+      weightKg: [0.4,9], lengthCm: [25,85], strength: 1.18, stamina: 7, sellPrice: 58,
+      description: 'Con mắt tròn ánh bạc dõi theo chiếc phao giữa đàn cá đang xoay vòng.',
+      patterns: [{ id: 'ca-mat-to-quay', segments: [r(1600, 0.24), s(1000, 0.87, 'line', 650), r(1050, 0.28)] }]
+    },
+    {
+      id: 'ca-ngu-soc', name: 'Cá ngừ vằn', scientificName: 'Katsuwonus pelamis', zone: 1, rarity: 'rare',
+      weightKg: [0.8,8], lengthCm: [32,75], strength: 1.20, stamina: 7.5, sellPrice: 62,
+      description: 'Những sọc mực chạy dài dưới bụng bạc khi con cá ngừ nghiêng mình.',
+      patterns: [{ id: 'ca-ngu-soc-quay', segments: [r(1200, 0.28), s(788, 0.89, 'bob', 550), r(950, 0.30), s(680, 0.84, 'line', 500)] }]
+    },
+    {
+      id: 'ca-nham', name: 'Cá ép đĩa', scientificName: 'Remora remora', zone: 1, rarity: 'rare',
+      weightKg: [0.2,2], lengthCm: [24,64], strength: 1.08, stamina: 8, sellPrice: 55,
+      description: 'Chiếc đĩa dẹt trên đầu chú cá đi nhờ trông như đế dép tí hon.',
+      patterns: [{ id: 'ca-nham-quay', segments: [r(1300, 0.28), s(861, 0.89, 'line', 550), r(950, 0.30), s(780, 0.84, 'line', 500)] }]
+    },
+    {
+      id: 'ca-riu', name: 'Cá rìu bạc', scientificName: 'Argyropelecus aculeatus', zone: 2, rarity: 'rare',
+      weightKg: [0.003,0.03], lengthCm: [3,8], strength: 1.10, stamina: 8.5, sellPrice: 80,
+      description: 'Bụng dẹp như lưỡi rìu mang một hàng đèn xanh bé xíu.',
+      patterns: [{ id: 'ca-riu-quay', segments: [r(1400, 0.28), s(934, 0.89, 'bob', 550), r(950, 0.30), s(480, 0.84, 'line', 500)] }]
+    },
+    {
+      id: 'ca-vay-quat', name: 'Cá vây quạt', scientificName: 'Caulophryne jordani', zone: 2, rarity: 'rare',
+      weightKg: [0.02,0.4], lengthCm: [7,20], strength: 1.12, stamina: 9, sellPrice: 105,
+      description: 'Những tia vây dài đung đưa như nan quạt quanh thân tròn.',
+      patterns: [{ id: 'ca-vay-quat-quay', segments: [r(1500, 0.28), s(367, 0.89, 'line', 550), r(950, 0.30), s(580, 0.84, 'line', 500)] }]
+    },
+    {
+      id: 'ca-rong-den', name: 'Cá rồng đen', scientificName: 'Idiacanthus antrostomus', zone: 2, rarity: 'rare',
+      weightKg: [0.01,0.3], lengthCm: [12,55], strength: 1.14, stamina: 7, sellPrice: 90,
+      description: 'Hai hàng chấm sáng đánh dấu đường đi của thân cá mảnh như dải lụa.',
+      patterns: [{ id: 'ca-rong-den-quay', segments: [r(1600, 0.24), s(1000, 0.87, 'line', 650), r(1050, 0.28)] }]
+    },
+    {
+      id: 'ca-mu-do', name: 'Cá tráp cam biển sâu', scientificName: 'Hoplostethus atlanticus', zone: 2, rarity: 'rare',
+      weightKg: [0.5,5], lengthCm: [24,55], strength: 1.16, stamina: 7.5, sellPrice: 110,
+      description: 'Chiếc đầu sần màu gạch nhô ra khỏi bóng nước trước đôi vây cam.',
+      patterns: [{ id: 'ca-mu-do-quay', segments: [r(1200, 0.28), s(513, 0.89, 'line', 550), r(950, 0.30), s(780, 0.84, 'line', 500)] }]
+    },
+    {
+      id: 'ca-duoi-chuot', name: 'Cá đuôi chuột', scientificName: 'Coryphaenoides rupestris', zone: 2, rarity: 'rare',
+      weightKg: [0.3,3], lengthCm: [35,95], strength: 1.18, stamina: 8, sellPrice: 95,
+      description: 'Đầu tròn lắc nhẹ rồi chiếc đuôi nhọn ngoắt mất trong tối.',
+      patterns: [{ id: 'ca-duoi-chuot-quay', segments: [r(1300, 0.28), s(586, 0.89, 'bob', 550), r(950, 0.30), s(480, 0.84, 'line', 500)] }]
+    },
+    {
+      id: 'ca-mat-ong', name: 'Cá mắt ống', scientificName: 'Macropinna microstoma', zone: 2, rarity: 'rare',
+      weightKg: [0.015,0.15], lengthCm: [7,15], strength: 1.20, stamina: 8.5, sellPrice: 115,
+      description: 'Hai mắt xanh hướng lên qua vòm đầu trong veo.',
+      patterns: [{ id: 'ca-mat-ong-quay', segments: [r(1400, 0.28), s(659, 0.89, 'line', 550), r(950, 0.30), s(580, 0.84, 'line', 500)] }]
+    },
+    {
+      id: 'ca-dai-bac', name: 'Cá mái chèo', scientificName: 'Regalecus glesne', zone: 2, rarity: 'rare',
+      weightKg: [2,40], lengthCm: [110,370], strength: 1.08, stamina: 9, sellPrice: 120,
+      description: 'Một chiếc mào đỏ lướt theo dải thân bạc dài hơn cả mái chèo.',
+      patterns: [{ id: 'ca-dai-bac-quay', segments: [r(1500, 0.28), s(732, 0.89, 'bob', 550), r(950, 0.30), s(680, 0.84, 'line', 500)] }]
+    },
+    {
+      id: 'ca-mieng-tui', name: 'Lươn miệng túi', scientificName: 'Eurypharynx pelecanoides', zone: 2, rarity: 'rare',
+      weightKg: [0.06,0.9], lengthCm: [28,85], strength: 1.10, stamina: 7, sellPrice: 100,
+      description: 'Hàm dưới xòe như túi lưới và cuối đuôi lóe một đốm hồng.',
+      patterns: [{ id: 'ca-mieng-tui-quay', segments: [r(1600, 0.24), s(1000, 0.87, 'line', 650), r(1050, 0.28)] }]
+    },
+    {
+      id: 'ca-rang-nanh', name: 'Cá răng nanh', scientificName: 'Anoplogaster cornuta', zone: 2, rarity: 'rare',
+      weightKg: [0.03,0.25], lengthCm: [8,17], strength: 1.12, stamina: 7.5, sellPrice: 85,
+      description: 'Hai chiếc răng màu ngà nhô ra khi chú cá bé xíu ngoạm đầu dây.',
+      patterns: [{ id: 'ca-rang-nanh-quay', segments: [r(1200, 0.28), s(878, 0.89, 'bob', 550), r(950, 0.30), s(480, 0.84, 'line', 500)] }]
+    },
+    {
+      id: 'ca-den-sau', name: 'Cá đèn chấm ngọc', scientificName: 'Myctophum punctatum', zone: 2, rarity: 'rare',
+      weightKg: [0.003,0.04], lengthCm: [4,11], strength: 1.14, stamina: 8, sellPrice: 80,
+      description: 'Chuỗi chấm ngọc dưới sườn cứ chớp lên mỗi lần cá đảo mình.',
+      patterns: [{ id: 'ca-den-sau-quay', segments: [r(1300, 0.28), s(951, 0.89, 'line', 550), r(950, 0.30), s(580, 0.84, 'line', 500)] }]
+    },
+    // Ban ngày (5 loài)
   ];
   for (const f of extra) {
     if (CV.data.fish.some(x => x.id === f.id)) continue;
@@ -232,6 +340,42 @@ for (const [id, name, rarity, min, max, short, long, description, scientificName
 
   // Bản dịch tiếng Anh đặt ngay trong fish.js (không sửa i18n.js của Sol)
   const enMap = {
+    'Cá ngừ vây vàng': 'Yellowfin tuna',
+    "Đôi vây vàng cong như lưỡi liềm rạch nước ngay sau ghe.": "Two yellow sickle fins cut the wake behind the boat.",
+    'Cá nục heo cờ': 'Common dolphinfish',
+    "Trán cao ló khỏi sóng, lưng xanh chớp vàng mỗi lần trở mình.": "A steep forehead breaks the swell and green flanks flash gold on the turn.",
+    'Cá chuồn cánh dài': 'Flying fish',
+    "Hai vây ngực xòe dài đưa con cá bạc lướt qua ngọn sóng.": "Long winglike fins carry this silver fish over the crests.",
+    'Cá thu ngàng': 'Wahoo',
+    "Những vạch lam lướt qua nhanh đến nỗi ông Tư tưởng nước vừa nứt đôi.": "Blue bars streak past so fast that Tư thinks the sea has split.",
+    'Cá cam sọc': 'Greater amberjack',
+    "Một vệt hổ phách chạy dọc sườn con cá đang ghì dây sát mạn.": "An amber band flashes along the fish as it pulls beside the hull.",
+    'Cá tráo mắt to': 'Bigeye trevally',
+    "Con mắt tròn ánh bạc dõi theo chiếc phao giữa đàn cá đang xoay vòng.": "A large silver eye follows the float as the school wheels around.",
+    'Cá ngừ vằn': 'Skipjack tuna',
+    "Những sọc mực chạy dài dưới bụng bạc khi con cá ngừ nghiêng mình.": "Dark ribbons appear along the silver belly as the tuna rolls.",
+    'Cá ép đĩa': 'Common remora',
+    "Chiếc đĩa dẹt trên đầu chú cá đi nhờ trông như đế dép tí hon.": "The hitchhiker’s flat head disc looks like the sole of a tiny shoe.",
+    'Cá rìu bạc': 'Silvery hatchetfish',
+    "Bụng dẹp như lưỡi rìu mang một hàng đèn xanh bé xíu.": "A row of tiny blue lamps lines a silver hatchet-shaped belly.",
+    'Cá vây quạt': 'Fanfin angler',
+    "Những tia vây dài đung đưa như nan quạt quanh thân tròn.": "Long fin rays drift like fan ribs around a round body.",
+    'Cá rồng đen': 'Pacific blackdragon',
+    "Hai hàng chấm sáng đánh dấu đường đi của thân cá mảnh như dải lụa.": "Twin rows of lights trace the passage of a ribbon-thin body.",
+    'Cá tráp cam biển sâu': 'Orange roughy',
+    "Chiếc đầu sần màu gạch nhô ra khỏi bóng nước trước đôi vây cam.": "A brick-red ridged head emerges from the dark ahead of orange fins.",
+    'Cá đuôi chuột': 'Roundnose grenadier',
+    "Đầu tròn lắc nhẹ rồi chiếc đuôi nhọn ngoắt mất trong tối.": "A blunt head tilts and a slender tapering tail slips into darkness.",
+    'Cá mắt ống': 'Barreleye',
+    "Hai mắt xanh hướng lên qua vòm đầu trong veo.": "Two green eyes peer upward through a transparent dome.",
+    'Cá mái chèo': 'Giant oarfish',
+    "Một chiếc mào đỏ lướt theo dải thân bạc dài hơn cả mái chèo.": "A scarlet crest ripples over a silver ribbon longer than an oar.",
+    'Lươn miệng túi': 'Pelican eel',
+    "Hàm dưới xòe như túi lưới và cuối đuôi lóe một đốm hồng.": "A netlike pouch opens under its jaw and its tail tip glimmers pink.",
+    'Cá răng nanh': 'Common fangtooth',
+    "Hai chiếc răng màu ngà nhô ra khi chú cá bé xíu ngoạm đầu dây.": "Two ivory teeth peek out as the little fish tugs the line.",
+    'Cá đèn chấm ngọc': 'Spotted lanternfish',
+    "Chuỗi chấm ngọc dưới sườn cứ chớp lên mỗi lần cá đảo mình.": "A string of pearly lights flashes beneath the flank at each turn.",
     'Cá nóc': 'Pufferfish',
     'Hễ nhấc khỏi nước là phồng tròn căng như quả bóng gai đầy cá tính.': 'Puffs straight into a cheeky spiky sphere the moment it leaves the water.',
     'Cá đuối': 'Blue-spotted Stingray',

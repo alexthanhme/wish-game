@@ -38,6 +38,7 @@
   "src/wish/sea-events.js",
   "src/wish/game.js",
   "src/wish/art.js",
+  "src/wish/arc-nha-om.js",
   "src/wish/story.js",
   "functions/lib/name-rule.js",
   "src/wish/leaderboard.js",

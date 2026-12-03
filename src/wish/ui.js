@@ -547,7 +547,7 @@
       else G.loveTip = false;
     }
     const hint = lesson || loveTip || (G.panel ? '' : G.state === 'result' ? t(G.msg) :
-      G.state === 'fight' ? [G.fight.feedback && t(G.fight.feedback) + ' · ' + t('Dây bền giữ lại cá!'), G.fight.needed > 1 && (G.fight.hits + '/' + G.fight.needed)].filter(Boolean).join(' · ') : '');
+      G.state === 'fight' ? [G.cast && G.cast.sharkBite && (CV.i18n.lang() === 'en' ? '🦈 A shark fin trails your line!' : '🦈 Vây cá mập bám theo dây!'), G.fight.feedback && t(G.fight.feedback) + ' · ' + t('Dây bền giữ lại cá!'), G.fight.needed > 1 && (G.fight.hits + '/' + G.fight.needed)].filter(Boolean).join(' · ') : '');
     if (hint !== lastHint) { lastHint = hint; el.hint.textContent = hint; el.hint.classList.toggle('w-big', G.state === 'result' || G.state === 'fight'); el.hint.classList.toggle('w-goldtxt', halo.on && (sail || G.state === 'wait')); }
     // lời nhắc từng nhịp mờ dần từ con cá thứ tư
     const fighting = G.state === 'fight' && G.fight;

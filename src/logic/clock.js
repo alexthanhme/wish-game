@@ -38,13 +38,20 @@
     const progress = globalThis.TW?.game?.prog?.();
     const pack = CV.data.packs[progress?.packId || 'vinh-nha'];
     const wishes = progress?.wishes || 0;
+    // Mạch Nhã ốm: đêm có trong h.stormNights thì từ ~17 giờ tới rạng sáng hôm sau là bão.
+    const fam = progress?.family, stormy = fam?.arcTarget === 'hac-ngu' && Array.isArray(fam.stormNights) ? fam.stormNights.join(',') : '';
     day += Math.floor(hour / 24);
     hour %= 24;
     if (hour < 0) hour += 24;
-    if (!cache || cache.day !== day || cache.wishes !== wishes || cache.pack !== pack) {
+    if (!cache || cache.day !== day || cache.wishes !== wishes || cache.pack !== pack || cache.stormy !== stormy) {
+      const nights = stormy ? stormy.split(',').map(Number) : [];
       const slots = forecast(day, pack, wishes);
       slots.push({ start: 24, mood: forecast(day + 1, pack, wishes)[0].mood });
-      cache = { day, pack, wishes, slots };
+      slots.forEach((slot, i) => {
+        if (slot.start === 24) { if (nights.includes(day)) slot.mood = 'storm'; }
+        else if ((nights.includes(day) && slot.start >= 17) || (nights.includes(day - 1) && i === 0)) slot.mood = slot.start >= 20 ? 'squall' : 'storm';
+      });
+      cache = { day, pack, wishes, slots, stormy };
     }
     const i = cache.slots.findIndex(slot => slot.start > hour);
     const { mood } = cache.slots[i - 1];
