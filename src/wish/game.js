@@ -126,7 +126,7 @@
     if (halo.on) { const dx = halo.x - b.px, dz = halo.z - b.pz, d = Math.hypot(dx, dz); if (d < 10.5) { h = Math.atan2(dx, dz); dist = Math.max(2.6, Math.min(8, d)); } }
     rig.rx = b.px + Math.sin(h) * dist; rig.rz = b.pz + Math.cos(h) * dist;
     const school = prog.family.encounters?.shoal;
-    G.atSchool = school && Math.hypot(rig.rx-school.x,rig.rz-school.z)<4;
+    G.atSchool = !!school && school.day===prog.family.day && Math.hypot(b.px-school.x,b.pz-school.z)<10;
     G.inHalo = halo.on && Math.hypot(rig.rx - halo.x, rig.rz - halo.z) < 3;
     rig.active = true; rig.fighting = false; rig.landed = null; rig.grace = false; rig.flight = 0; rig.tension = 0; rig.tell = null; rig.pull = 0; rig.shadow.a = 0;
     G.msg = ''; G.sub = '';
@@ -278,7 +278,7 @@
 
   function fishTable() {
     const want = TW.q.get('fish');   // ?fish=ca-nuc: chỉ để thử một loài
-    return want ? CV.data.fish.filter((f) => f.id === want) : CV.data.fish.filter((f) => !f.retired);
+    return want ? CV.data.fish.filter((f) => f.id === want) : CV.logic.zones.fishTable(prog);
   }
 
   function update(dt) {
@@ -290,7 +290,7 @@
     if(G.menu){input.mx=input.mz=0;return;}
     if(!reading && tornado.phase==='off') TW.seaEvents.tick(h,G,dt,bearing(),persist);
     if(TW.seaEvents.busy()){input.mx=input.mz=0;return;}
-    const elapsed=reading ? 0 : dt*CV.logic.clock.now().speed/3600;
+    const elapsed=(reading||G.tutStep) ? 0 : dt*CV.logic.clock.now().speed/3600;
     spendSeaTime(elapsed);
     if(h.atHome)return;
     if(Math.floor(before*6)!==Math.floor(h.hour*6))persist();
@@ -339,11 +339,12 @@
       sd.a = 0.5 * near;
       if (left <= 0) {
         const mood = TW.weather && TW.weather.mood;
-        G.cast = CV.logic.roll({ rod: prog.rod, spot: 'vinh', bait: 'co-ban', rareRule:{chance:((h.baitActive||h.nightLamp&&S.night)?.09:.05)+(TW.seaEvents.useBoost(h,'rare')?.15:0),guaranteeAt:Infinity}, afterDolphins:CV.logic.afterDolphins(h), hour:S.hour, night:S.night, dryStreak: G.dry, rand: Math.random, fishTable: fishTable(), weather: mood || undefined, inHalo: !!G.inHalo });
+        G.cast = CV.logic.roll({ rod: prog.rod, spot: ['vinh','khoi-xa','vuc-sau'][CV.logic.zones.current(prog)]||'vinh', bait: 'co-ban', rareRule:{chance:((h.baitActive||h.nightLamp&&S.night)?.09:.05)+(TW.seaEvents.useBoost(h,'rare')?.15:0),guaranteeAt:Infinity}, afterDolphins:CV.logic.afterDolphins(h), hour:S.hour, night:S.night, dryStreak: G.dry, rand: Math.random, fishTable: fishTable(), weather: mood || undefined, inHalo: !!G.inHalo });
+        { const owe=h.legendOwed&&CV.data.fish.find(x=>x.id===h.legendOwed); if(owe&&!G.tutStep&&G.cast.fish.rarity!=='golden'&&(h.day>=19||Math.random()<.1)) G.cast=CV.logic.roll({ rod: prog.rod, spot:'vinh', bait:'co-ban', rareRule:{chance:0,guaranteeAt:Infinity}, hour:S.hour, night:S.night, dryStreak:G.dry, rand:Math.random, fishTable:[owe], weather: mood || undefined, inHalo:false }); }
         G.dry = G.cast.dryStreak;
         if(G.cast.fish.id==='ca-vang'){h.goldMet=true;h.goldMisses=0;}
-        { const fam = prog.family; if (fam.bitesDay !== fam.day) { fam.bitesDay = fam.day; fam.bites = 0; } fam.bites++; }
-        G.fight = reel.timing(G.cast.fish, prog.rod, prog.line, G.tutStep === 3, ['squall','storm'].includes(mood?.id), Math.random, reel.comfort(h.day,h.stamina));
+        { const fam = prog.family; if (fam.bitesDay !== fam.day) { fam.bitesDay = fam.day; fam.bites = 0; } fam.bites++; tally(fam.day,'b'); }
+        G.fight = reel.timing(G.cast.fish, prog.rod, prog.line, G.tutStep === 3, ['squall','storm'].includes(mood?.id), Math.random, reel.comfort(h.day,h.stamina), h.day);
         if (TW.fx && TW.fx.emit) TW.safe('fx.splash', () => {
           const bx = TW.boat.bobber.wx, by = TW.boat.bobber.wy + 0.05, bz = TW.boat.bobber.wz;
           TW.fx.emit('splash', bx, by, bz, { n: 14, up: 2.4, spread: 1.5 });
@@ -360,6 +361,7 @@
       const f = G.fight;
       rig.grace = G.t < .32;
       if(f.black)rig.tell=f.warning>0?'line':null;
+      if(f.legend&&!(f.black&&f.warning>0))rig.tell=f.thrashTell>0?'line':null;
       reel.bless(f,!!f.boostWide);
       reel.advance(f, dt);
       rig.pull = .35 + .4 * Math.sin(f.position * Math.PI);
@@ -412,10 +414,11 @@
             }
             if (TW.ocean && TW.ocean.addWake) TW.ocean.addWake(bx, bz, 1.0, 1.5 + szK * 1.2);
           });
-          G.caught++; play('fishThrash', G.cast.weightKg); setTimeout(() => play('landed'), 160); buzz(50); record(G.cast,f.perfect); if (golden) prog.goldenCaught++; if (prog && !golden) prog.family.basket.push(mutant ? [fish.id,f.perfect?"gold":"",mutant,mult].join(":") : fish.id+(f.perfect?":gold":"")); persist();
+          G.caught++; play('fishThrash', G.cast.weightKg); setTimeout(() => play('landed'), 160); buzz(50); record(G.cast,f.perfect); if (golden) prog.goldenCaught++; if (prog && !golden) {const zn=CV.logic.zones.current(prog);prog.family.basket.push((mutant ? [fish.id,f.perfect?"gold":"",mutant,mult].join(":") : fish.id+(f.perfect?":gold":""))+(zn>0?':z'+zn:''));} persist();
           G.msg = ''; if (G.inHalo) haloEnd();
         } else if (f.done === 'snapped') { G.lost++; play('snap'); buzz(200); G.msg = 'Đứt dây'; }
         else { G.lost++; G.msg = f.feedback || 'Cá sổng'; }
+        if (prog) { tally(prog.family.day, f.done==='landed'?'l':'m'); if(['hac-ngu','ca-kiem-anh-kim'].includes(fish.id)) prog.family.legendOwed = f.done==='landed' ? null : fish.id; }
         if (f.done !== 'landed' && fish.rarity === 'golden') {
           const {wx:x,wz:z}=TW.boat.bobber;
           rig.escape={id:fish.id,x,z,t:0,len:TW.clamp(cmVal/65,1,2.6)};
@@ -516,12 +519,15 @@
     }
   }
 
-  TW.game = { init, update, camera, hud, input, rig, stick, state: G, tap, halo, view, buy, price, answerWish, canWishFamily, fishTable, total: landedTotal,
+  // 03/12: bộ đếm ngầm để chỉnh độ khó (cắn câu, trượt, lên cá, xu trước bữa tối), lưu trên máy
+  function tally(day,key,n=1){try{const k='wish.tally',d=JSON.parse(localStorage.getItem(k)||'{}');const run=d.run||(d.run=Date.now());const r=(d[day]||(d[day]={b:0,m:0,l:0,c:null}));if(key==='c')r.c=n;else r[key]+=n;localStorage.setItem(k,JSON.stringify(d));}catch(e){}}
+  function tallyReset(){try{const k='wish.tally',d=JSON.parse(localStorage.getItem(k)||'{}');const old=JSON.parse(localStorage.getItem('wish.tally.old')||'[]');if(d.run){old.unshift(d);localStorage.setItem('wish.tally.old',JSON.stringify(old.slice(0,5)));}localStorage.setItem(k,'{}');}catch(e){}}
+  TW.game = { tally, tallyReset, init, update, camera, hud, input, rig, stick, state: G, tap, halo, view, buy, price, answerWish, canWishFamily, fishTable, total: landedTotal,
     blocked, spendSeaTime, strength:()=>prog.family.stamina,
     prog() { return prog; }, pack, persist,
     dock() { const h=prog.family; if(!h.goldMet) h.goldMisses=(h.goldMisses||0)+1; tornado.phase='off'; delete prog.family.race; TW.seaEvents.hide(); rig.escape=null; reelIn(); haloEnd(); G.holding = false; stick.sx = stick.sy = input.mx = input.mz = 0; input.anchored = true; G.panel = false; TW.emit('panel', false); G.wish = null; go('home'); },
     depart() { const h=prog.family;h.baitActive=h.baitReady||h.baitUntil>=h.day;h.baitReady=false;prog.family.goldMet=false; go('sail'); },
-    restart() {
+    restart() { tallyReset();
       const old = prog; prog = Object.assign(CV.logic.save.fresh(), { lang: old.lang, journal: old.journal, escapedTornado: old.escapedTornado, tutorialSeen: false, bestDays: old.bestDays, endings: old.endings });
       TW.rankings.begin(prog);
       TW.seaEvents.hide();rig.escape=null;haloEnd();tornado.phase='off';G.menu=false;G.caught = G.lost = G.dry = 0; G.show = G.wish = G.pending = null; G.tutStep = 1; paddleSeconds = 0; tutorialReplay = true; reelIn(); persist();

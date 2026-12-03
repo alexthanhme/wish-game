@@ -454,15 +454,15 @@
         const preview=mk(shop,'w-up-preview');look.renderPreview(preview,lvl);
       }
       if(boatLevel<2){
-        const cost=boatLevel?220:80;
-        const buyBoat=button(shop,'w-row',(boatLevel?'Mui và đèn bão':'Sơn mắt thuyền')+' · '+cost+t(' xu'),()=>{
+        const cost=boatLevel?220:CV.logic.zones.woodenBoatPrice;
+        const buyBoat=button(shop,'w-row',(boatLevel?'Mui và đèn bão':'Ghe gỗ (đi Khơi xa)')+' · '+cost+t(' xu'),()=>{
           if(P.coins<cost)return;P.coins-=cost;P.boat='thuyen-go';P.family.boatLevel=boatLevel+1;g.persist();renderPanel();
         });buyBoat.disabled=P.coins<cost;
       }
       // 02/12: mỗi dòng ghi đúng tác dụng của bậc kế tiếp
       const vi = CV.i18n.lang() === 'vi';
-      const nextRod = n => vi ? 'Bậc ' + n + ': vùng xanh rộng thêm 10%, cá nặng thêm 4%' : 'Level ' + n + ': green zone +10%, fish 4% heavier';
-      const nextLine = n => (vi ? 'Bậc ' + n + ': kim chậm hơn 5%' : 'Level ' + n + ': needle 5% slower') +
+      const nextRod = n => vi ? 'Bậc ' + n + ': vùng xanh rộng thêm 16%, cá nặng thêm 4%' : 'Level ' + n + ': green zone +16%, fish 4% heavier';
+      const nextLine = n => (vi ? 'Bậc ' + n + ': kim chậm hơn 10%' : 'Level ' + n + ': needle 10% slower') +
         (Math.ceil(n / 2) > Math.ceil((n - 1) / 2) ? (vi ? ', thêm 1 lượt bấm lệch' : ', +1 miss allowed') : '');
       const maxed = vi ? 'Đã nâng tối đa' : 'Fully upgraded';
       [['rod', t('Cần câu'), P.rod < 5 ? nextRod(P.rod + 1) : maxed], ['line', t('Dây câu'), P.line < 5 ? nextLine(P.line + 1) : maxed]].forEach((it) => {

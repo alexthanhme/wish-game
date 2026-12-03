@@ -145,7 +145,7 @@ for (const fish of CV.data.fish) {
   for (let level=0;level<=5;level++) {
     const rig=reel.timing(fish,level,level,false);
     check(rig.retries===Math.ceil(level/2)+(fish.rarity==='golden'?1:0),'Lượt bấm lệch');
-    check(rig.lineSpeed===1-.05*level,'Tốc độ kim');
+    check(Math.abs(rig.lineSpeed-(1-.05*level)/(1+.055*level))<1e-9,'Tốc độ kim');
   }
   const better = reel.timing(fish, 1, 2, false);
   check(better.hi - better.lo > f.hi - f.lo, 'Nâng cần');
@@ -184,8 +184,8 @@ for (const rarity of ['common','uncommon','rare','golden']) {
   for (const gear of [0,5]) {
     const score = simulateFight(rarity, gear);
     console.log(rarity, gear, score);
-    // 02/12: giảm độ khó thêm ~5% (vùng xanh *1.11, tốc độ kim giảm ~5%)
-    const target = rarity === 'rare' ? (gear ? [920,960] : [380,440]) :
+    // 02/12: giảm độ khó thêm ~5% (vùng xanh *1.11, tốc độ kim giảm ~5%) · 03/12: mỗi bậc dễ thêm 5,5%
+    const target = rarity === 'rare' ? (gear ? [960,1000] : [380,440]) :
       rarity === 'common' && !gear ? [800,870] : rarity === 'golden' ? (gear ? [985,1000] : [620,695]) : null;
     if (target) check(score >= target[0] && score <= target[1], 'Độ khó ' + rarity + ' bậc ' + gear);
   }

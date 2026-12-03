@@ -48,10 +48,11 @@
     const node=add(dialog||document.body,'p',message,'w-rank-toast');
     node.setAttribute('role','status');setTimeout(()=>node.remove(),4000);
   }
-  function nameDialog(initial,save,renaming=false){
+  function nameDialog(initial,save,renaming=false,board=''){
     return new Promise(resolve=>{
-      const d=editor=add(document.body,'dialog','','w-name');
-      add(d,'strong',renaming?lang('Đổi tên trên bảng','Rename player'):lang('Lần đầu lọt top 10!','Your first top 10!'));
+      const d=editor=add(document.body,'dialog','','w-rank-name');
+      add(d,'strong',renaming?lang('Đổi tên trên bảng','Rename player'):'🏆 '+lang('Lọt top 10!','Top 10!'));
+      if(board)add(d,'em',lang('Bảng: ','Board: ')+board,'w-rank-board');
       const input=add(d,'input');input.maxLength=20;input.placeholder=lang('Tên trên bảng','Display name');
       input.setAttribute('aria-label',input.placeholder);input.value=initial;
       const hint=add(d,'small');
@@ -76,7 +77,7 @@
       };
       d.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter'&&e.target===input&&!submit.disabled){e.preventDefault();submit.click();}};
       d.onkeyup=e=>e.stopPropagation();
-      d.showModal();
+      if(renaming)d.showModal();else d.show();
     });
   }
   const fairPlay=()=>lang('Hãy chơi vui vẻ, tận hưởng game. Đừng ăn gian nhé 😊','Play for fun and enjoy the game. No cheating, please 😊');
@@ -117,9 +118,11 @@
         }
         return;
       }
-      if(!(await fetchScores({...body,check:true})).eligible)return;
+      const check=await fetchScores({...body,check:true});
+      if(!check.eligible)return;
+      const names=titles(),board=(check.boards||[]).map(k=>names[k]||names[k.split(':')[0]]).filter(Boolean).join(' · ')||(fish?names[fish.fish.id]:lang('Bảng xếp hạng','Leaderboard'));
       const suggestion=lang('Ngư thủ ','Angler ')+(1000+Math.floor(Math.random()*9000));
-      if(!await nameDialog(suggestion,submit))dismissed=p;
+      if(!await nameDialog(suggestion,submit,false,board))dismissed=p;
     }).catch(err=>{if(err.reason==='implausible')toast(fairPlay());});
     return chain;
   }
@@ -201,5 +204,5 @@
     try{await refresh();if(d.isConnected)entry(form,p);}
     catch{list.replaceChildren();add(list,'li',lang('Chưa kết nối được bảng xếp hạng.','Rankings are currently offline.'),'w-empty');}
   }
-  TW.rankings={begin,open,entry,rename,checkpoint,seconds,duration,get active(){return !!(dialog||editor);}};
+  TW.rankings={begin,open,entry,rename,checkpoint,seconds,duration,get active(){return !!(dialog||editor?.open&&editor.matches?.(':modal'));}};
 })();

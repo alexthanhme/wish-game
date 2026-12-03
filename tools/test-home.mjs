@@ -27,7 +27,7 @@ const storage = {getItem:key=>saved.get(key) ?? null,setItem:(key,value)=>saved.
 const ctx = vm.createContext({ crypto, setTimeout, localStorage:storage,navigator:{language:'vi-VN'}, document: {body:new Element(),querySelector:()=>new Element(),createElement: () => new Element()}, URLSearchParams, performance });
 vm.runInContext(readFileSync(new URL('../functions/lib/name-rule.js',import.meta.url),'utf8'),ctx);
 ctx.window = ctx;
-for (const file of ['core/ns','data/i18n','data/fish','logic/save','wish/game','wish/sea-events','logic/events','wish/art','wish/story','wish/leaderboard','wish/home']) {
+for (const file of ['core/ns','data/i18n','data/fish','data/zones','logic/save','wish/game','wish/sea-events','logic/events','wish/art','wish/story','wish/leaderboard','wish/stages','wish/home']) {
   if (file === 'wish/game') {
     vm.runInContext(readFileSync(new URL('../src/logic/reel.js',import.meta.url),'utf8'),ctx);
     ctx.TW = {state:{},q:new URLSearchParams(),emit(){},boat:{rest:{}}};
@@ -230,8 +230,8 @@ assert.equal(label('w-ptitle'),'Journal · Home Bay');
 game.panel('shop');
 i18n.set('vi'); i18n.set('en');
 assert.equal(label('w-ptitle'),'Upgrades');
-assert.ok(hud.all().some(el => el.textContent === 'Level 1: green zone +10%, fish 4% heavier'));
-assert.ok(hud.all().some(el => el.textContent === 'Level 1: needle 5% slower, +1 miss allowed'));
+assert.ok(hud.all().some(el => el.textContent === 'Level 1: green zone +16%, fish 4% heavier'));
+assert.ok(hud.all().some(el => el.textContent === 'Level 1: needle 10% slower, +1 miss allowed'));
 game.panel(false);
 game.state.state='wish';
 game.state.wish=ctx.CV.data.wishes[0];
@@ -290,13 +290,13 @@ h.hour=23.75;game.spendSeaTime(1.25);
 assert.equal(h.day,2);assert.equal(h.hour,1);
 home.enter();currentUI=hud;press('Nhịn');press('Sang ngày');
 assert.equal(h.day,2);assert.equal(h.hour,5.5);
-game.restart();game.depart();
+game.restart();game.depart();game.state.tutStep=0;
 Object.assign(game.prog().family,{hour:12,seaHours:35.99,stamina:.01/36,forecastDay:1,badDay:false,love:60});
 game.update(2);
 assert.equal(game.prog().family.atHome,true);
 assert.equal(game.prog().family.love,59);
 assert.equal(game.prog().family.seaHours,36);
-assert.ok(hud.all().some(el=>el.textContent==='Ra biển' && el.disabled));
+assert.ok(hud.all().some(el=>el.textContent?.startsWith('Ra biển') && el.disabled));
 assert.ok(hud.all().some(el=>el.textContent?.startsWith('Sổ kết cục')));
 console.log('Đạt: mở Nâng cấp, thả câu, bấm đúng nhịp, ghi cá vào giỏ và dừng giờ khi ngắm cá.');
 
@@ -399,7 +399,7 @@ for(const attentive of [true,false]){
   f.news=null;
   const beforeSale=game.prog().coins;
   f.basket=['ca-nuc::giant:3'];home.enter();press('Bán ');assert.equal(game.prog().coins-beforeSale,18);
-  press('Ra biển');
+  press('Ra biển');game.state.tutStep=0;
   const r=ctx.TW.tornado;
   Object.assign(r,{phase:'warn',t:4.99,dur:5,dist01:.65,angle:0,weak:false});
   vm.runInContext('Math.random=()=>.6',ctx);

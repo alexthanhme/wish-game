@@ -88,14 +88,17 @@
     const fatigue = Math.max(0, Math.min(1, (.10-stamina)/.05));
     return (1 + .25*early) / (1 + .10*fatigue);
   }
-  function timing(fish, rod, line, novice, rough, random = Math.random, scale = 1) {
+  function timing(fish, rod, line, novice, rough, random = Math.random, scale = 1, day = 8) {
+    // 03/12 (anh Thanh): ngày 1-6 dễ hơn 5%, 7-10 giữ nguyên, 11-21 khó hơn 5%; mỗi bậc cần/dây dễ thêm 5,5%.
+    const curve = day <= 6 ? 1.05 : day <= 10 ? 1 : .95;
     const tier = { common: 0, uncommon: 1, rare: 2, golden: 3 }[fish.rarity];
     // 02/12: giảm độ khó thêm ~5% cho toàn game (hệ số vùng xanh 1.06 -> 1.11, tốc độ kim giảm ~5%).
-    const width = (novice ? .42 : [.141, .145, .132, .15][tier] * 1.11) * (1 + .10 * rod) * scale * (tier === 3 ? 1.015 : 1.04) * (tier === 3 ? 1.25 : 1);
-    const s = { tier, width, novice, random, lineSpeed: 1 - .05 * line, weather: rough && !novice ? 1.15 : 1,
+    const width = (novice ? .42 : [.141, .145, .132, .15][tier] * 1.11) * (1 + .10 * rod) * scale * (tier === 3 ? 1.015 : 1.04) * (tier === 3 ? 1.25 : 1) * (novice ? 1 : curve * (1 + .055 * rod));
+    const s = { tier, width, novice, random, lineSpeed: (1 - .05 * line) / (novice ? 1 : curve * (1 + .055 * line)), weather: rough && !novice ? 1.15 : 1,
       position: 0, direction: 1, speed: .5, changeIn: 0, pause: 0, elapsed: 0,
       needed: novice ? 1 : [2, 3, 3, 3][tier], hits: 0, perfect: true,
       retries: Math.ceil(line / 2) + (tier === 3 ? 1 : 0), done: null, feedback: '' };
+    if(['hac-ngu','ca-kiem-anh-kim'].includes(fish.id)){s.legend=true;s.thrashIn=2.5+1.5*random();s.thrashTell=0;s.thrash=0;s.retries=Math.max(1,s.retries);}
     if(fish.id==='hac-ngu'){s.black=true;s.warning=.6;s.needed=5;s.width*=.75;}
     else if(fish.id==='ca-kiem-anh-kim'){s.needed=4;s.width*=.88;}
     setZone(s, .56);
@@ -133,6 +136,11 @@
     if (s.done) return;
     if(s.black && s.warning>0){s.warning-=dt;return;}
     s.elapsed += dt;
+    if (s.legend) {
+      if (s.thrash > 0) { s.thrash -= dt; s.position = Math.max(0, Math.min(1, s.position + Math.sin(s.elapsed * 38) * .012)); }
+      else if (s.thrashTell > 0) { s.thrashTell -= dt; if (s.thrashTell <= 0) s.thrash = .55; }
+      else if ((s.thrashIn -= dt) <= 0) { s.thrashTell = .45; s.thrashIn = 3.2 + 1.6 * s.random(); }
+    }
     if (!s.novice && s.elapsed >= 7) { judge(s, true); return; }
     if (!s.novice && (s.changeIn -= dt) <= 0) {
       s.changeIn = .2 + .7 * s.random();

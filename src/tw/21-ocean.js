@@ -214,6 +214,7 @@ uniform sampler2D uDetA;      // baked chop, pattern A: RG = normal.xz, B = heig
 uniform sampler2D uDetB;      // baked chop, pattern B
 uniform sampler2D uLace;      // baked foam lace: R = equalised threshold field, G = relief, B = fbm, A = bubbles
 uniform vec4 uWakeRect;       // xy = centre (world xz), z = 1/size, w = 1 when valid
+uniform float uSeaZone;
 uniform vec4 uGoldGlow;       // xz = world pos, y = radius (m), w = strength 0..1 (TW.goldGlow)
 uniform vec4 uJac[8];         // per wave: cos/sin of the two fixed foam-age phase lags (1.2 s, 2.6 s)
 uniform vec4 uDetK;           // x, y = gains that bring pattern A / B to unit rms slope; z, w = their mean heights
@@ -560,6 +561,14 @@ void main(){
   wcol *= mix(1.0, 0.70 + 0.62*smoothstep(0.30, 0.70, gm.g), smoothstep(50.0, 380.0, dist)*(1.0 - 0.85*D));   // far sea: broad cloud-shadow-like patches instead of flat navy
 #endif
   wcol = mix(wcol, vec3(0.78, 0.93, 1.0)*dot(wcol, vec3(0.3, 0.5, 0.2)), 0.34*(1.0 - D))*mix(0.70, 1.0, D);
+  if (uSeaZone < 0.5) {
+    wcol = wcol*vec3(0.75,1.13,0.94) + vec3(0.0,0.034,0.025)*(0.30+0.70*D);
+  } else if (uSeaZone < 1.5) {
+    float swell = vP.z*0.43 + sin(vP.x*0.095)*0.9 - tt*0.85;
+    // Broad moving wave faces, broken by the same chop as the open water.
+    float faceLight = (0.5+0.5*sin(swell+hd*2.5))*(1.0-smoothstep(18.0,85.0,dist));
+    wcol *= vec3(0.70,0.89,1.13)*(0.90+0.30*faceLight);
+  }
   vec3 col = wcol + sss*(1.0 - 0.5*F0) + spec;
   col *= hullAO;
 
@@ -599,6 +608,17 @@ void main(){
   float spray = 1.0 - exp(-max(dist - 140.0, 0.0)*mix(0.00042, 0.00095, storm)*mix(1.0, 0.55, D));
   float fa = max(max(twFogAmount(vP), spray*0.97), smoothstep(5200.0, 6800.0, dist));
   col *= 1.0 - 0.22*uHeartA.w;                              // the hush: the sea holds its breath too
+  if (uSeaZone > 1.5) {
+    // Grade the whole surface, including solar glitter and foam. Keep the currents emissive.
+    float l = dot(col,vec3(0.21,0.72,0.07));
+    float tone = l/(0.16+l);
+    col = vec3(0.009,0.005,0.010) + tone*vec3(0.025,0.012,0.024);
+    vec2 bed = vP.xz + N.xz*0.6;
+    float drift = bed.x*1.13 + 1.8*sin(bed.y*0.35-tt*0.61) + sin(bed.y*0.18+tt*0.25);
+    float strands = pow(0.5+0.5*cos(drift),19.0)*smoothstep(-0.4,0.65,sin(bed.y*0.28+bed.x*0.55+tt*0.38));
+    col += vec3(0.025,0.095,0.13)*strands*(1.0-smoothstep(9.0,32.0,dist));
+    fogc = twAbyssAir(fogc);
+  }
   o = vec4(mix(col, fogc, fa), 1.0);
 #ifdef OCEAN_DEBUG_SHORE
   o = vec4(fract(shore/10.0)*step(shore, 249.0), clamp(shore/60.0, 0.0, 1.0), clamp(depth/10.0, 0.0, 1.0), 1.0)*0.5;
@@ -831,6 +851,7 @@ void main(){
         stepWake();
         const gl = TW.gl;
         prog.use();
+        prog.set1f('uSeaZone', TW.stages.current());
         prog.set1f('uCell0', cell0);
         prog.set1f('uLodK', lodK);
         prog.set1f('uRingM', ringM);

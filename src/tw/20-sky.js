@@ -273,6 +273,11 @@ vec3 twSky(vec3 dir){
 }
 
 // Cheaper, softer sky for water reflections (2 fetches): fewer octaves, no scud / stars / discs / veils.
+// Shared horizon colour for the sky and the far water in the abyss.
+vec3 twAbyssAir(vec3 c){
+  float l = dot(c, vec3(0.21,0.72,0.07));
+  return (l/(1.0+2.5*l))*vec3(0.29,0.26,0.32)*mix(0.9,0.68,uDawn);
+}
 vec3 twSkyReflect(vec3 dir){
   vec3 d = normalize(dir);
   vec3 fogc = twFogColor(d);
@@ -337,11 +342,31 @@ vec3 twSkyReflect(vec3 dir){
       init() {
         prog = TW.glx.program(TW.glsl.fsvs, `
 #include <sky>
+uniform float uSeaZone;
 in vec2 vUV; out vec4 o;
 void main(){
   vec4 p = uInvViewProj*vec4(vUV*2.0 - 1.0, 1.0, 1.0);
   vec3 d = normalize(p.xyz/p.w - uCamPos.xyz);
   vec3 c = twSky(d);
+  if (uSeaZone > 1.5) c = twAbyssAir(c);
+  // Distant bay panorama in view-ray coordinates; the lights stay on the shore as you turn.
+  if (uSeaZone < 0.5 && d.y < 0.13) {
+    float angle = atan(d.z, d.x);
+    float ridge = 0.033 + 0.018*sin(3.0*angle) + 0.014*cos(7.0*angle);
+    float shore = 1.0-smoothstep(ridge-0.002,ridge,d.y);
+    c = mix(c, vec3(0.033,0.095,0.097), shore*0.88);
+    float along = angle * (54.0/6.2831853);
+    float id = mod(floor(along),54.0), x = fract(along)-0.5;
+    float base = 0.003 + 0.002*cos(id*2.0);
+    float y = d.y-base, width = 0.20+0.05*sin(id);
+    float wall = step(abs(x),width)*step(-0.009,y)*step(y,0.013);
+    float roof = step(abs(x),width+0.06)*step(0.013,y)*step(y,0.014+0.016*(1.0-abs(x)/(width+0.06)));
+    float village = step(-0.7,cos(angle*3.0));
+    c = mix(c,vec3(0.095,0.067,0.043)*(0.85+0.15*cos(55.0*x)),wall*village);
+    c = mix(c,vec3(0.12,0.048,0.031)*(0.83+0.17*cos(65.0*x)),roof*village);
+    vec2 windowDist = vec2((abs(x)-0.087)*0.116,y-0.006);
+    c += village*vec3(0.75,0.37,0.08)*exp(-dot(windowDist,windowDist)*160000.0);
+  }
   // static dither: keeps the dark gradients from banding on 8-bit fallback targets
   c *= 1.0 + (twHash(gl_FragCoord.xy*0.731) - 0.5)*0.035;
   o = vec4(max(c, vec3(0.0)), 1.0);
@@ -389,6 +414,7 @@ void main(){
         const gl = TW.gl;
         gl.disable(gl.DEPTH_TEST); gl.depthMask(false);
         prog.use();
+        prog.set1f("uSeaZone", TW.stages.current());
         gl.uniform4fv(prog.loc('uSkyDrift'), drift);
         gl.uniform4fv(prog.loc('uRainbow'), rainbowU);
         heartU(); gl.uniform4fv(prog.loc('uHeartA'), heart.subarray(0, 4)); gl.uniform4fv(prog.loc('uHeartB'), heart.subarray(4, 8));

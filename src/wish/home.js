@@ -52,8 +52,8 @@
     if (h.ending || h.meal || !game().strength()) return;
     delete h.giftScene;h.atHome=false; h.newsSlot=0; delete h.tripCapacity; game().depart(); commit();
   }
-  function basketFish(id) { return CV.data.fish.find(f => f.id === id.split(':')[0]); }
-  function value(id) { return Math.round((family().day>=15?1.5:1)*TW.seaEvents.price(family()) * Math.max(1, Math.round((basketFish(id)?.sellPrice || 1) * (Number(id.split(':')[3]) || 1) * (id.split(':').includes('gold') ? 1.5 : 1)))); }
+  function basketFish(id) { return CV.data.fish.find(f => f.id === String(id).split(':')[0]); }
+  function value(id) { return Math.round((family().day>=15?1.5:1)*TW.seaEvents.price(family()) * Math.max(1, Math.round((basketFish(id)?.sellPrice || 1) * (Number(id.split(':')[3]) || 1) * (id.split(':').includes('gold') ? 1.5 : 1)) * CV.logic.zones.saleFactor(family(), id))); }
   const local = (vi,en) => CV.i18n.lang()==='en' ? en : vi;
   function message(value) { return typeof value==='string' ? t(value) : value?.[CV.i18n.lang()] || value?.vi || ''; }
   function ensureRequest() {
@@ -80,6 +80,7 @@
   function settle(mode) {
     const p=progress(), h=p.family, cost=meals[h.house], count=portions[h.house];
     if (h.meal || h.ending) return;
+    game().tally?.(h.day,'c',p.coins);
     if (mode==='fish' && h.basket.length<count || mode==='rice' && p.coins<cost) return;
     ensureRequest();
     const r=h.request;
@@ -129,7 +130,7 @@
   function calendar(day){
     const h=family();
     if(h.lastCalendar>=day || h.ending)return;
-    h.lastCalendar=day;
+    h.lastCalendar=day;CV.logic.zones.settleRent(progress(), day);
     feelings(-[4,4,4,2][h.house]);
     const ending=TW.story.dayEnd(progress());
     if(ending)finish(ending);
@@ -292,10 +293,11 @@
     }
     node(content,'p','Nhã · '+t(lines[h.scene]||lines.visit));
     if (!h.meal) node(content,'p',reminder());
+    { const rent=CV.logic.zones.rent(h,h.day); if(rent||h.rentOwed) node(content,'p',local('Tiền nhà lớn: '+rent+' xu/ngày'+(h.rentOwed?' · còn nợ '+h.rentOwed+' xu':''),'Big house rent: '+rent+' coins/day'+(h.rentOwed?' · owed '+h.rentOwed:''))); }
     if (h.reply && h.reply!==t(lines[h.scene]||lines.visit)) node(content,'p',h.reply);
     const nav=node(content,'nav');
     if(!h.meal) {
-      button(nav,t('Ra biển'),depart,!game().strength()).className='primary';
+      TW.stages.departures(nav, p, depart, !game().strength());
       if(!game().strength()) node(content,'p',local('Ông Tư kiệt sức. Dùng bữa rồi nghỉ qua đêm.','Tư is exhausted. Have supper and rest overnight.'));
     }
     if(h.meal){
@@ -345,15 +347,15 @@
   }
   function dialogue(parent,p){
     const h=p.family,id=h.storyPending,scene=TW.story.scenes[id];
-    node(parent,'p',t(id==='final'&&!p.goldenCaught?'Ông Tư: Bão sắp tới rồi. Mình về nhà thôi.':scene[1])).className='w-dialogue';
+    node(parent,'p',id==='meal'?(h.mealText||=TW.story.mealLine(p)):t(id==='final'&&!p.goldenCaught?'Ông Tư: Bão sắp tới rồi. Mình về nhà thôi.':scene[1])).className='w-dialogue';
     for(const [label,love,base,action] of scene[2]){
       const actualLove=Math.max(-h.love,Math.min(love,caps[h.house]-h.love));
       if(id==='final'&&p.goldenCaught&&p.wishes>=4&&action!=='wish')continue;
       if(action==='village'&&!h.flags.temple || id==='final'&&!p.goldenCaught&&action!=='home' || action==='roof'&&h.house>0)continue;
-      const cost=action==='pay'?Math.min(h.debt,base):fee(base);
+      const cost=action==='pay'?Math.min(h.debt,base):base;
       button(parent,t(label)+' ('+(actualLove>=0?'+':'')+actualLove+' ♥'+(cost?', −'+cost+t(' xu'):'')+')',()=>{
         if(h.storyPending!==id||p.coins<cost)return;
-        p.coins-=cost;feelings(love);(h.storySeen||={})[id]=true;h.storyPending=null;
+        p.coins-=cost;feelings(love);(h.storySeen||={})[id]=true;h.storyPending=null;h.mealText=null;
         if(action==='roof')h.house=Math.max(1,h.house);
         if(action==='pay')h.debt-=cost;
         if(action==='interest')h.debt+=20;
@@ -381,11 +383,11 @@
     const gear=group(local('Đồ nghề','Equipment'));
     for(const [k,name] of [['rod','Cần'],['line','Dây']])if(game().price(k))button(gear,name+' · '+game().price(k)+' xu',()=>{game().buy(k);commit();},p.coins<game().price(k));
     const level=h.boatLevel||(p.boat==='thuyen-go'?1:0);
-    if(level<2)buy(gear,level?'Mui và đèn bão':'Sơn mắt thuyền',level?220:80,0,()=>{p.boat='thuyen-go';h.boatLevel=level+1;});
+    if(level<2)buy(gear,level?'Mui và đèn bão':'Ghe gỗ (đi Khơi xa)',level?220:CV.logic.zones.woodenBoatPrice,0,()=>{p.boat='thuyen-go';h.boatLevel=level+1;},false,true);
     buy(gear,'Mồi đặc biệt · một chuyến',15,0,()=>{h.baitReady=true;},h.baitReady);
     buy(gear,'Đèn câu đêm',50,0,()=>{h.nightLamp=true;},h.nightLamp);
     const house=group(local('Nhà cửa','House'));
-    if(h.house<3)buy(house,'Nâng nhà · '+houses[h.house+1],prices[h.house],0,()=>{h.house++;});
+    if(h.house<3)buy(house,'Nâng nhà · '+houses[h.house+1]+local(' · bữa tối '+portions[h.house]+'→'+portions[h.house+1]+' con cá',' · dinner '+portions[h.house]+'→'+portions[h.house+1]+' fish'),prices[h.house],0,()=>{h.house++;});
     const gifts=group(local('Quà cho Nhã','Gifts for Nhã'));
     buy(gifts,'Tặng quà · vải hoa',8,5,()=>{h.scene='gift';});
     for(const [id,name,cost,love] of TW.story.gifts)buy(gifts,name,cost,love,()=>{(h.jewels||={})[id]=true;h.giftScene=id;},h.jewels?.[id]);

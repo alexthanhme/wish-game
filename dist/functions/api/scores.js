@@ -93,7 +93,7 @@ async function kvRequest({request,env}){
   const prior=b.kind==='legend'?{}:Object.fromEntries(keys.map(k=>[k,all[k].find(r=>r.run===b.run)]));
   const qualified=boards.filter(board=>improves(board,all[board.key],b,prior[board.key]?.value));
   if(!qualified.length)return json({eligible:false});
-  if(b.check===true)return json({eligible:true});
+  if(b.check===true)return json({eligible:true,boards:qualified.map(q=>q.key)});
   const name=nameOf(b);if(!name)return json({error:'name'},422);
   if(!await takeSlot())return json({},429);
   const receipt='legend:'+b.run+':'+b.catches;
@@ -143,8 +143,9 @@ async function d1Request({request,env}){
   const relevant=boards.filter(board=>b.kind==='legend'?board.fish===b.fish:!board.fish);
   const data=await db.batch(relevant.map(query));
   const mine=b.kind==='legend'?null:await db.prepare('SELECT seconds,grams,catches FROM scores WHERE run=?').bind(b.run).first();
-  if(!relevant.some((board,i)=>improves(board,data[i].results,b,mine?.[board.metric])))return json({eligible:false});
-  if(b.check===true)return json({eligible:true});
+  const better=relevant.filter((board,i)=>improves(board,data[i].results,b,mine?.[board.metric]));
+  if(!better.length)return json({eligible:false});
+  if(b.check===true)return json({eligible:true,boards:better.map(q=>q.key)});
   const name=nameOf(b);if(!name)return json({error:'name'},422);
   if(!await takeSlot())return json({},429);
   const sql=b.kind==='legend'

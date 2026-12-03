@@ -80,7 +80,7 @@
     const kind=BOOST[id],reward=coins?local('+8 xu','+8 coins'):id==='rainbow'?local('giá cá ×2','double prices'):local(BOOST_TEXT[kind][0],BOOST_TEXT[kind][1]);
     choice(local(data[2],data[3])+' · '+reward+local(' / rủi ro −5% sức',' / risk −5% stamina'),()=>{
       if(Math.random()<.25){h.stamina=Math.max(0,h.stamina-.05);finish(local('Ông Tư chống chèo ngược sóng. −5% sức.','You paddle against the swell. −5% stamina.'));}
-      else{if(coins)p.coins+=8;else if(id==='rainbow')s.doublePrice=true;else{s.boost={kind,left:BOOST_COUNT};delete s.blessing;}finish(local('Thuận dòng! ','Fair current! ')+reward);}
+      else{if(coins)p.coins+=8;else if(id==='rainbow')s.doublePrice=true;else{s.boost={kind,left:BOOST_COUNT};delete s.blessing;if(id==='shoal'){const r=TW.boat?.rest;if(r)s.shoal={x:r.px,z:r.pz,day:h.day};}}finish(local('Thuận dòng! ','Fair current! ')+reward);}
     });
     choice(local('Chèo tránh · an toàn','Paddle clear · safe'),()=>finish(local('Thuyền đã qua an toàn.','Your boat passes safely.')));
   }
