@@ -322,6 +322,7 @@
         G.waitT = G.tutStep === 3 ? 1.4 : (1.6 + Math.random() * 3.0) * (prog.family.seaHours>=12 ? 1.5 : 1);
         G.waitT /= Math.max(1,reel.comfort(h.day,h.stamina));
         if (G.atSchool) G.waitT *= .45;
+        if (!G.tutStep && TW.seaEvents.useBoost(h,'bite')) G.waitT = Math.min(G.waitT, 0.7 + Math.random() * 0.6);
         const nibbles = G.tutStep ? 0 : Math.floor(Math.random() * 3);
         G.nibbles = Array.from({length: nibbles}, (_, i) => G.waitT * (i + .45 + .2 * Math.random()) / (nibbles + .35));
         sd.orbit = Math.random() * 6.283; go('wait');
@@ -338,7 +339,7 @@
       sd.a = 0.5 * near;
       if (left <= 0) {
         const mood = TW.weather && TW.weather.mood;
-        G.cast = CV.logic.roll({ rod: prog.rod, spot: 'vinh', bait: 'co-ban', rareRule:{chance:(h.baitActive||h.nightLamp&&S.night)?.09:.05,guaranteeAt:Infinity}, afterDolphins:CV.logic.afterDolphins(h), hour:S.hour, night:S.night, dryStreak: G.dry, rand: Math.random, fishTable: fishTable(), weather: mood || undefined, inHalo: !!G.inHalo });
+        G.cast = CV.logic.roll({ rod: prog.rod, spot: 'vinh', bait: 'co-ban', rareRule:{chance:((h.baitActive||h.nightLamp&&S.night)?.09:.05)+(TW.seaEvents.useBoost(h,'rare')?.15:0),guaranteeAt:Infinity}, afterDolphins:CV.logic.afterDolphins(h), hour:S.hour, night:S.night, dryStreak: G.dry, rand: Math.random, fishTable: fishTable(), weather: mood || undefined, inHalo: !!G.inHalo });
         G.dry = G.cast.dryStreak;
         if(G.cast.fish.id==='ca-vang'){h.goldMet=true;h.goldMisses=0;}
         { const fam = prog.family; if (fam.bitesDay !== fam.day) { fam.bitesDay = fam.day; fam.bites = 0; } fam.bites++; }
@@ -349,6 +350,7 @@
           TW.fx.emit('spray', bx, by, bz, { n: 12, up: 1.8, spread: 1.4 });
         });
         if(h.seaHours>=24) G.fight.weather*=1.2;
+        if (!G.tutStep) { G.fight.boostWide = TW.seaEvents.useBoost(h,'wide'); if (TW.seaEvents.useBoost(h,'slow')) G.fight.lineSpeed *= .72; }
         rig.grace = true; rig.fighting = true; rig.fishId = G.cast.fish.id; sd.len = 0.45 + Math.min(0.95, G.cast.weightKg * 0.32);
         splashDelay = .25;
         if (G.tutStep) G.tutStep = 4;
@@ -358,7 +360,7 @@
       const f = G.fight;
       rig.grace = G.t < .32;
       if(f.black)rig.tell=f.warning>0?'line':null;
-      reel.bless(f,h.encounters?.blessing>0);
+      reel.bless(f,!!f.boostWide);
       reel.advance(f, dt);
       rig.pull = .35 + .4 * Math.sin(f.position * Math.PI);
       rig.tension = rig.pull;
@@ -520,9 +522,9 @@
     dock() { const h=prog.family; if(!h.goldMet) h.goldMisses=(h.goldMisses||0)+1; tornado.phase='off'; delete prog.family.race; TW.seaEvents.hide(); rig.escape=null; reelIn(); haloEnd(); G.holding = false; stick.sx = stick.sy = input.mx = input.mz = 0; input.anchored = true; G.panel = false; TW.emit('panel', false); G.wish = null; go('home'); },
     depart() { const h=prog.family;h.baitActive=h.baitReady||h.baitUntil>=h.day;h.baitReady=false;prog.family.goldMet=false; go('sail'); },
     restart() {
-      const old = prog; prog = Object.assign(CV.logic.save.fresh(), { lang: old.lang, journal: old.journal, escapedTornado: old.escapedTornado, tutorialSeen: old.tutorialSeen, bestDays: old.bestDays, endings: old.endings });
+      const old = prog; prog = Object.assign(CV.logic.save.fresh(), { lang: old.lang, journal: old.journal, escapedTornado: old.escapedTornado, tutorialSeen: false, bestDays: old.bestDays, endings: old.endings });
       TW.rankings.begin(prog);
-      TW.seaEvents.hide();rig.escape=null;haloEnd();tornado.phase='off';G.menu=false;G.caught = G.lost = G.dry = 0; G.show = G.wish = G.pending = null; G.tutStep = 0; reelIn(); persist();
+      TW.seaEvents.hide();rig.escape=null;haloEnd();tornado.phase='off';G.menu=false;G.caught = G.lost = G.dry = 0; G.show = G.wish = G.pending = null; G.tutStep = 1; paddleSeconds = 0; tutorialReplay = true; reelIn(); persist();
     },
     panel(v) { if(v && blocked())return; if (v && G.state !== 'sail' && G.state !== 'result') return; G.panel = v; TW.emit('panel', G.panel); }, pause() {}, start() {},
     // cho việc thử tự động: giữ hoặc nhả dây mà không cần ngón tay

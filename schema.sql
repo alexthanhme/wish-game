@@ -12,4 +12,6 @@ CREATE TABLE IF NOT EXISTS legend_scores (
  fish TEXT NOT NULL, grams INTEGER NOT NULL, cm INTEGER NOT NULL, UNIQUE(run,catches)
 );
 CREATE INDEX IF NOT EXISTS legend_weight ON legend_scores(fish,grams DESC,id);
-CREATE INDEX IF NOT EXISTS legend_length ON legend_scores(fish,cm DESC,id);
+DROP INDEX IF EXISTS legend_length;
+CREATE TABLE IF NOT EXISTS rank_owners (run TEXT PRIMARY KEY, owner TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS rank_owner ON rank_owners(owner);

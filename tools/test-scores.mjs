@@ -93,12 +93,26 @@ for(const storage of [{DB},{BOARD}]){
   assert.deepEqual(await (await send(other,'legend')).json(),{accepted:true});
   const standings=await (await send()).json();
   assert.equal(standings['ca-kiem-anh-kim:grams'][0].name,'Mai');
-  assert.equal(standings['ca-kiem-anh-kim:cm'][0].name,'Lan');
-  assert.equal(standings['hac-ngu:cm'].length,0);
+  assert.equal(standings['ca-kiem-anh-kim:grams'][1].name,'Lan');
+  assert.equal(Object.keys(standings).length,5);assert.ok(Object.keys(standings).every(k=>!k.endsWith(':cm')));
   const black={...legend,catches:14,fish:'hac-ngu',grams:80000,cm:290};
   assert.deepEqual(await (await send(black,'legend')).json(),{accepted:true});
-  assert.equal((await (await send()).json())['hac-ngu:grams'][0].cm,290);
+  assert.equal((await (await send()).json())['hac-ngu:grams'][0].value,80000);
   assert.deepEqual(await (await send({...entry,token:legend.token,name:'Mai',grams:120000,fish:legend.fish},'legend')).json(),{accepted:true});
+  const owner=crypto.randomUUID(),otherOwner=crypto.randomUUID(),name='Ngư thủ 4827';
+  for(const badName of ['f.u.c.k','ĐỊT','SHIT','']){
+    assert.equal((await own({seconds:75000,skipped:30000,owner,name:badName},'filter')).status,422);
+  }
+  assert.deepEqual(await (await own({seconds:75000,skipped:30000,owner,name},'owner')).json(),{accepted:true});
+  assert.deepEqual(await (await own({seconds:75001,skipped:30000,owner:otherOwner,name},'owner')).json(),{accepted:true});
+  const namedFish={...black,catches:15,owner,token:await getToken(),name};
+  now+=180000;
+  assert.deepEqual(await (await send(namedFish,'owner')).json(),{accepted:true});
+  assert.deepEqual(await (await send({action:'rename',owner,name:'Mai Anh'})).json(),{accepted:true});
+  const renamed=await (await send()).json();
+  assert.ok(renamed.seconds.some(r=>r.name==='Mai Anh') && renamed.seconds.some(r=>r.name===name));
+  assert.ok(renamed['hac-ngu:grams'].some(r=>r.name==='Mai Anh'));
+  assert.equal(JSON.stringify(renamed).includes('owner'),false);
   const expired=await getToken();now+=91*86400000;
   assert.equal((await send({...entry,token:expired})).status,410);
   assert.equal((await onRequest({env:storage,request:post(url,replay)})).status,503);
@@ -112,17 +126,19 @@ Date.now=actualNow;
 const client=readFileSync(new URL('../src/wish/leaderboard.js',import.meta.url),'utf8');
 async function noticeCase(language,status,reason,testRun,submit){
   const elements=[],timers=[];
-  function element(tag){const el={tag,style:{},isConnected:true,appendChild(){},replaceChildren(){},setAttribute(k,v){this[k]=v;},remove(){this.isConnected=false;}};elements.push(el);return el;}
+  function element(tag){const el={tag,style:{},isConnected:true,appendChild(){},showModal(){},close(){this.onclose();},replaceChildren(){},setAttribute(k,v){this[k]=v;},remove(){this.isConnected=false;}};elements.push(el);return el;}
   let posts=0;
   const TW={q:new URLSearchParams(testRun?'event=shark':''),game:{persist(){}}};
-  runInNewContext(client,{TW,document:{createElement:element},crypto,CV:{i18n:{lang:()=>language}},setTimeout:(fn,ms)=>timers.push({fn,ms}),fetch:async(_,opts)=>{
+  runInNewContext(client,{TW,document:{body:element('body'),createElement:element},crypto,wishRankName,CV:{i18n:{lang:()=>language}},setTimeout:(fn,ms)=>timers.push({fn,ms}),fetch:async(_,opts)=>{
     if(!opts.method)return Response.json({grams:[],seconds:[],catches:[]});
     if(++posts===1 && submit)return Response.json({eligible:true});
     if(status===0)throw new Error('offline');
     return Response.json({reason},{status});
   }});
-  await TW.rankings.entry(element('div'),{rankToken:'fixture',family:{day:2,hour:6,ending:true}});
-  if(submit)await elements.find(e=>e.tag==='button').onclick();
+  const sent=TW.rankings.entry(element('div'),{rankToken:'fixture',family:{day:2,hour:6,ending:true}});
+  await new Promise(r=>setImmediate(r));
+  if(submit){await elements.find(e=>e.tag==='button').onclick();const d=elements.find(e=>e.tag==='dialog');if(d.isConnected)d.close();}
+  await sent;
   const notice=elements.find(e=>e.role==='status');
   if(testRun)assert.equal(posts,0);
   if(status===422 && reason==='implausible' && !testRun){

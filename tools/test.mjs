@@ -231,6 +231,8 @@ vm.runInContext(readFileSync(join(root, 'src/logic/clock.js'), 'utf8'), ctx);
 check(Math.abs(CV.logic.clock.now().hour - 17.8) < 1e-8, 'Giờ khởi điểm tùy chọn');
 elapsed += 24000;
 check(CV.logic.clock.now().day === 2 && CV.logic.sky.at(12, 1).mood === 'squall' && CV.logic.sky.at(23, 9).next === 'squall', 'Tham số day hoặc mood sai');
+vm.runInContext(readFileSync(join(root,'functions/lib/name-rule.js'),'utf8'),ctx);
+check(ctx.wishRankName('  Ngư thủ 4827 ') === 'Ngư thủ 4827' && !ctx.wishRankName('ĐỤ MÁ') && !ctx.wishRankName('s.h.i.t'), 'Lọc tên VI/EN');
 await import('./test-home.mjs');
 console.log(fail ? `\n${fail} lỗi` : '\nTất cả đạt');
 process.exit(fail ? 1 : 0);

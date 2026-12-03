@@ -89,10 +89,11 @@
     el.hand.setAttribute('aria-hidden', 'true');
     el.skip = document.createElement('button');
     el.skip.className = 'w-skip';
-    el.skip.textContent = t('Bỏ qua');
+    el.skip.textContent = t('Bỏ qua hướng dẫn');
     el.skip.onclick = () => TW.game.finishTutorial();
     ui.appendChild(el.skip);
     el.clock = mk(ui, 'w-clock');
+    el.boost = mk(ui, 'w-boost'); el.boost.hidden = true;
     el.haloArrow=mk(ui,'w-halo-arrow','➤');
   }
 
@@ -269,6 +270,7 @@
     el.crown=button(ui,'w-crown','',()=>{toggleMenu(false);TW.rankings.open(TW.game.prog());});
     el.crown.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="#ffd36b" stroke="#6b4318" stroke-width=".8" stroke-linejoin="round"><rect x="8.5" y="8" width="7" height="13" rx="1"/><rect x="2" y="12" width="6.5" height="9" rx="1" fill="#e8edf0"/><rect x="15.5" y="15" width="6.5" height="6" rx="1" fill="#e0a46a"/><path fill="#fff3b8" stroke="none" d="m12 2 1 2.2 2.4.3-1.8 1.6.5 2.4L12 7.3 9.9 8.5l.5-2.4-1.8-1.6 2.4-.3Z"/></svg>';
     el.restore = button(ui, 'w-restore', '', () => setPhoto(false));
+    const rename=button(actions,'w-rename','',()=>{toggleMenu(false);TW.rankings.rename(TW.game.prog());});
     const reset=button(settings, 'w-reset', '', () => {
       if(resetArmed){TW.game.restart();location.reload();return;}
       resetArmed=true;reset.textContent='OK?';
@@ -276,6 +278,7 @@
     settings.addEventListener('toggle',()=>{if(!settings.open){resetArmed=false;reset.textContent=t('Chơi lại từ đầu');}});
     const done=button(actions,'w-menu-done','',()=>{toggleMenu(false);menu.focus?.();});
     function photoLabels() {
+      rename.textContent=CV.i18n.lang()==='vi'?'Đổi tên trên bảng':'Rename player';
       resetArmed=false;done.textContent=t('Đóng');
       menu.setAttribute('aria-label', CV.i18n.lang()==='vi'?'Tùy chọn':'Options');
       reset.textContent=t('Chơi lại từ đầu');
@@ -291,7 +294,7 @@
       el.card.querySelector('.w-catch-photo').textContent=CV.i18n.lang()==='vi'?'Lưu ảnh':'Save photo';
       lang.setAttribute('aria-label', CV.i18n.lang() === 'vi' ? 'Switch to English' : 'Chuyển sang tiếng Việt');
       el.stick.setAttribute('aria-label', t('Cần chèo'));
-      el.skip.textContent = t('Bỏ qua');
+      el.skip.textContent = t('Bỏ qua hướng dẫn');
       el.book.textContent = t('Sổ cá');
       el.shop.textContent = t('Nâng cấp');
       el.wLead.textContent = t('Cá vàng cất tiếng: “Thả ta về biển, ta cho ông một điều ước.”');
@@ -509,9 +512,11 @@
   function update(dt) {
     const G = TW.game.state, T = CV.logic.reel.TUNE, halo = TW.game.halo;
     TW.home.update();
+    if(!TW.awaitStart && !G.tutStep && (G.state==='sail'||G.state==='home'||G.state==='show'))TW.rankings.checkpoint(TW.game.prog());
     TW.seaNews.update(dt);
     const race=TW.tornado, racing=race.phase!=='off', question=TW.seaEvents.busy();
     el.ui.classList.toggle('w-question',question);
+    el.ui.classList.toggle('w-circling',question&&TW.seaEvent.type==='shark'&&TW.seaEvent.phase==='warn');
     el.ui.classList.toggle('w-racing',racing);
     el.race.hidden=!racing;
     if(racing){
@@ -562,6 +567,7 @@
     el.ui.classList.toggle('w-dim',el.dim);
     el.photo.hidden=modal||racing||question||!['sail','wait'].includes(G.state)||!!TW.game.rig.tell;
     el.clock.hidden = modal;
+    { const label = TW.seaEvents.boostLabel(P.family); if (el.boost.textContent !== label) el.boost.textContent = label; el.boost.hidden = modal || atHome || !label || G.state === 'show'; }
     TW.cleanHUD.update(P,modal || G.state==='show');
     if (el.lang) el.lang.hidden = modal;
     el.crown.hidden=atHome||el.photo.hidden;

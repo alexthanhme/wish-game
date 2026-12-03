@@ -494,15 +494,17 @@ void main(){
     const ph = src.phase || 'active';
     const targetVis = ph === 'leave' ? Math.max(0, 1 - (src.t || 0) / 2.2) : 1.0;
     shark.vis = TW.damp(shark.vis, targetVis, 4.5, dt);
-    const targetY = ph === 'warn' ? -0.18 : ph === 'active' ? 0.04 : -1.05;
+    const ring = ev && ev.type === 'shark';
+    const targetY = ph === 'warn' ? (ring ? 0.06 : -0.18) : ph === 'active' ? 0.04 : -1.05;
     shark.yOff = TW.damp(shark.yOff, targetY, 3.0, dt);
 
     const camYaw = Math.atan2(c.target[0] - c.pos[0], c.target[2] - c.pos[2]);
     if (ev && Number.isFinite(ev.x) && Number.isFinite(ev.z)) {
       // TW.seaEvent.x,z là tâm vòng lượn; vây cá mập lượn quanh tâm ở cả warn/active/leave
-      const targetRad = ph === 'warn' ? 5.2 : ph === 'active' ? 3.8 : 5.8 + (src.t || 0) * 1.4;
+      // Cá mập vòng quanh chính thuyền: ~7 m, một vòng trọn trong 6 giây cảnh báo rồi áp sát lúc hiện bảng.
+      const targetRad = ph === 'warn' ? 7.0 : ph === 'active' ? 5.6 : 6.6 + (src.t || 0) * 1.4;
       shark.rad = TW.damp(shark.rad, targetRad, 2.2, dt);
-      shark.ang += dt * (ph === 'active' ? 0.85 : ph === 'warn' ? 0.55 : 0.45);
+      shark.ang += dt * (ph === 'active' ? 0.7 : ph === 'warn' ? 1.05 : 0.45);
       const nx = ev.x + Math.sin(shark.ang) * shark.rad;
       const nz = ev.z + Math.cos(shark.ang) * shark.rad;
       const dx = nx - shark.x, dz = nz - shark.z;

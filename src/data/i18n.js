@@ -156,6 +156,7 @@
   "Thả câu": "Cast",
   "👇": "👇",
   "Bỏ qua": "Skip",
+  "Bỏ qua hướng dẫn": "Skip tutorial",
   "NHẢ TAY!": "RELEASE!",
   "GIỮ KÉO": "Hold tight",
   "Chờ cá…": "Wait for a bite…",

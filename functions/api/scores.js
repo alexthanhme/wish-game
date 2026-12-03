@@ -1,3 +1,4 @@
+import '../lib/name-rule.js';
 import {verify,lifetime} from '../lib/run.js';
 import {ranges,legendLengths,validLength} from '../lib/fish.js';
 const keys=['seconds','grams','catches'];
@@ -21,6 +22,17 @@ async function readScore(request,env){
   if(!request.headers.get('content-type')?.startsWith('application/json'))return [null,json({},415)];
   const raw=await request.text();if(raw.length>600)return [null,json({},413)];
   let b;try{b=JSON.parse(raw);}catch{return [null,json({},400)];}
+  if(b?.owner!==undefined){
+    if(typeof b.owner!=='string'||!/^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i.test(b.owner))return [null,json({},400)];
+    const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(b.owner));
+    b.owner=Array.from(new Uint8Array(hash),v=>v.toString(16).padStart(2,'0')).join('');
+  }
+  if(b?.action==='rename'){
+    if(!b.owner || !wishRankName(b.name))return [null,json({error:'name'},422)];
+    const run=b.token && env.RUN_SECRET && await verify(env.RUN_SECRET,b.token);
+    b.run=run?.id||null;
+    return [b,null];
+  }
   if(!b || !keys.every((k,i)=>Number.isSafeInteger(b[k])&&b[k]>=0&&b[k]<=[22*86400,2000000,2500][i]) ||
      b.catches>Math.ceil(b.seconds/180)+2 || (!b.catches)!==(!b.grams))return [null,json({reason:'implausible'},422)];
   const invalid=()=>[null,json({reason:'implausible'},422)];
@@ -39,12 +51,8 @@ async function readScore(request,env){
   b.run=run.id;
   return [b,null];
 }
-const nameOf=b=>{
-  const name=typeof b.name==='string'?b.name.normalize('NFKC').trim():'';
-  if(!/^[\p{L}\p{N} ._-]{1,20}$/u.test(name)||/(fuck|shit|địt|đụ má|đéo|lồn)/iu.test(name)||!/^[-a-f0-9]{36}$/i.test(b.run||''))return null;
-  return name;
-};
-const legendKeys=[...legendLengths.keys()].flatMap(fish=>['grams','cm'].map(metric=>({key:fish+':'+metric,fish,metric})));
+const nameOf=b=>wishRankName(b.name);
+const legendKeys=[...legendLengths.keys()].map(fish=>({key:fish+':grams',fish,metric:'grams'}));
 const boards=[...keys.map(key=>({key,metric:key})),...legendKeys];
 function fits(board,rows,b){
   return (b.kind==='legend'?board.fish===b.fish:!board.fish) && b[board.metric]>0 &&
@@ -57,31 +65,47 @@ const improves=(board,rows,b,old)=>fits(board,rows,b) && (b.kind==='legend' || b
 async function kvRequest({request,env}){
   const kv=env.BOARD;
   const load=async()=>{const v=await kv.get('boards','json');return Object.fromEntries(boards.map(({key})=>[key,v?.[key]||[]]));};
-  const pub=all=>Object.fromEntries(boards.map(({key})=>[key,all[key].map(({run,at,...row})=>row)]));
+  const pub=all=>Object.fromEntries(boards.map(({key})=>[key,all[key].map(({name,value,grams})=>({name,value,grams}))]));
   if(request.method==='GET')return json(pub(await load()));
   if(request.method!=='POST')return json({},405);
   const [b,err]=await readScore(request,env);if(err)return err;
   const all=await load();
+  async function takeSlot(){
+  const address=request.headers.get('CF-Connecting-IP')||'local';
+  const rk='rl:'+address+':'+Math.floor(Date.now()/3600000);
+  const hits=(parseInt(await kv.get(rk),10)||0)+1;
+  if(hits>8)return false;
+  await kv.put(rk,String(hits),{expirationTtl:7200});
+    return true;
+  }
+  const rows=Object.values(all).flat();
+  if(rows.some(r=>r.run===b.run && r.owner && r.owner!==b.owner))return json({},403);
+  if(b.action==='rename'){
+    const name=nameOf(b);
+    const mine=rows.filter(r=>r.owner===b.owner || (!r.owner && r.run===b.run));
+    if(mine.some(r=>r.name!==name || !r.owner)){
+      if(!await takeSlot())return json({},429);
+      for(const r of mine){r.name=name;r.owner=b.owner;}
+      await kv.put('boards',JSON.stringify(all));
+    }
+    return json({accepted:true});
+  }
   const prior=b.kind==='legend'?{}:Object.fromEntries(keys.map(k=>[k,all[k].find(r=>r.run===b.run)]));
   const qualified=boards.filter(board=>improves(board,all[board.key],b,prior[board.key]?.value));
   if(!qualified.length)return json({eligible:false});
   if(b.check===true)return json({eligible:true});
   const name=nameOf(b);if(!name)return json({error:'name'},422);
-  const address=request.headers.get('CF-Connecting-IP')||'local';
-  const rk='rl:'+address+':'+Math.floor(Date.now()/3600000);
-  const hits=(parseInt(await kv.get(rk),10)||0)+1;
-  if(hits>8)return json({},429);
-  await kv.put(rk,String(hits),{expirationTtl:7200});
+  if(!await takeSlot())return json({},429);
   const receipt='legend:'+b.run+':'+b.catches;
   if(b.kind==='legend' && await kv.get(receipt))return json({reason:'duplicate'},409);
   const at=Date.now();
   const place=k=>{all[k].sort((x,y)=>y.value-x.value||x.at-y.at);all[k]=all[k].slice(0,10);};
   if(b.kind==='legend')for(const {key:k,metric} of qualified){
-    all[k].push({name,value:b[metric],run:b.run,at,grams:b.grams,cm:b.cm});place(k);
+    all[k].push({name,value:b[metric],run:b.run,at,grams:b.grams,owner:b.owner});place(k);
   }else for(const k of keys){
     const old=prior[k];all[k]=all[k].filter(r=>r.run!==b.run);
     const value=Math.max(old?.value||0,b[k]);
-    if(value>0)all[k].push({name,value,run:b.run,at:old&&old.value>=b[k]?old.at:at});
+    if(value>0)all[k].push({name,value,run:b.run,owner:b.owner,at:old&&old.value>=b[k]?old.at:at});
     place(k);
   }
   await kv.put('boards',JSON.stringify(all));
@@ -92,7 +116,7 @@ async function d1Request({request,env}){
   const db=env.DB;
   if(!db)return json({error:'offline'},503);
   const query=({fish,metric})=>fish
-    ?db.prepare('SELECT name,grams,cm,'+metric+' AS value FROM legend_scores WHERE fish=? ORDER BY '+metric+' DESC,id LIMIT 10').bind(fish)
+    ?db.prepare('SELECT name,grams,'+metric+' AS value FROM legend_scores WHERE fish=? ORDER BY '+metric+' DESC,id LIMIT 10').bind(fish)
     :db.prepare('SELECT name,'+metric+' AS value FROM scores WHERE '+metric+'>0 ORDER BY '+metric+' DESC,id LIMIT 10');
   if(request.method==='GET'){
     const data=await db.batch(boards.map(query));
@@ -100,19 +124,36 @@ async function d1Request({request,env}){
   }
   if(request.method!=='POST')return json({},405);
   const [b,err]=await readScore(request,env);if(err)return err;
+  async function takeSlot(){
+  const hour=Math.floor(Date.now()/3600000);
+  const address=request.headers.get('CF-Connecting-IP')||'local';
+  const limit=await db.prepare('INSERT INTO limits VALUES(?,?,1) ON CONFLICT(address) DO UPDATE SET hour=excluded.hour,hits=CASE WHEN limits.hour=excluded.hour THEN hits+1 ELSE 1 END RETURNING hits').bind(address,hour).first();
+  return limit.hits<=8;
+  }
+  const owner=b.run && await db.prepare('SELECT owner FROM rank_owners WHERE run=?').bind(b.run).first();
+  if(owner && owner.owner!==b.owner)return json({},403);
+  if(b.action==='rename'){
+    if(!await takeSlot())return json({},429);
+    const statements=[];
+    if(b.run)statements.push(db.prepare('INSERT OR IGNORE INTO rank_owners VALUES(?,?)').bind(b.run,b.owner));
+    for(const table of ['scores','legend_scores'])statements.push(db.prepare('UPDATE '+table+' SET name=? WHERE run IN (SELECT run FROM rank_owners WHERE owner=?)').bind(nameOf(b),b.owner));
+    await db.batch(statements);
+    return json({accepted:true});
+  }
   const relevant=boards.filter(board=>b.kind==='legend'?board.fish===b.fish:!board.fish);
   const data=await db.batch(relevant.map(query));
   const mine=b.kind==='legend'?null:await db.prepare('SELECT seconds,grams,catches FROM scores WHERE run=?').bind(b.run).first();
   if(!relevant.some((board,i)=>improves(board,data[i].results,b,mine?.[board.metric])))return json({eligible:false});
   if(b.check===true)return json({eligible:true});
   const name=nameOf(b);if(!name)return json({error:'name'},422);
-  const hour=Math.floor(Date.now()/3600000);
-  const address=request.headers.get('CF-Connecting-IP')||'local';
-  const limit=await db.prepare('INSERT INTO limits VALUES(?,?,1) ON CONFLICT(address) DO UPDATE SET hour=excluded.hour,hits=CASE WHEN limits.hour=excluded.hour THEN hits+1 ELSE 1 END RETURNING hits').bind(address,hour).first();
-  if(limit.hits>8)return json({},429);
-  const inserted=b.kind==='legend'
-    ?await db.prepare('INSERT OR IGNORE INTO legend_scores(run,catches,name,fish,grams,cm) VALUES(?,?,?,?,?,?)').bind(b.run,b.catches,name,b.fish,b.grams,b.cm).run()
-    :await db.prepare('INSERT INTO scores(run,name,seconds,grams,catches) VALUES(?,?,?,?,?) ON CONFLICT(run) DO UPDATE SET name=excluded.name,seconds=max(seconds,excluded.seconds),grams=max(grams,excluded.grams),catches=max(catches,excluded.catches)').bind(b.run,name,...keys.map(k=>b[k])).run();
-  if((inserted.meta?.changes ?? inserted.changes)===0)return json({reason:'duplicate'},409);
+  if(!await takeSlot())return json({},429);
+  const sql=b.kind==='legend'
+    ?'INSERT OR IGNORE INTO legend_scores(run,catches,name,fish,grams,cm) VALUES(?,?,?,?,?,?)'
+    :'INSERT INTO scores(run,name,seconds,grams,catches) VALUES(?,?,?,?,?) ON CONFLICT(run) DO UPDATE SET name=excluded.name,seconds=max(seconds,excluded.seconds),grams=max(grams,excluded.grams),catches=max(catches,excluded.catches)';
+  const args=b.kind==='legend'?[b.run,b.catches,name,b.fish,b.grams,b.cm]:[b.run,name,...keys.map(k=>b[k])];
+  const writes=[db.prepare(sql+' RETURNING id').bind(...args)];
+  if(b.owner)writes.push(db.prepare('INSERT OR IGNORE INTO rank_owners VALUES(?,?)').bind(b.run,b.owner));
+  const [inserted]=await db.batch(writes);
+  if(!inserted.results.length)return json({reason:'duplicate'},409);
   return json({accepted:true});
 }

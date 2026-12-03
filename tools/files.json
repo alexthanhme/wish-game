@@ -37,6 +37,7 @@
   "src/wish/game.js",
   "src/wish/art.js",
   "src/wish/story.js",
+  "functions/lib/name-rule.js",
   "src/wish/leaderboard.js",
   "src/wish/home.js",
   "src/wish/seanews.js",

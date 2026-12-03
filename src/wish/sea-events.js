@@ -25,6 +25,26 @@
     rainbow:'M3 24C3 2 29 2 29 24 M8 24C8 9 24 9 24 24'
   };
   const danger=['shark','siren','fog','net'];
+  const SHARK_CIRCLE=6;
+  // Buff tính theo số lần câu, không theo giây: mỗi sự kiện một kiểu buff riêng.
+  const BOOST={shark:'wide',siren:'slow',shoal:'bite',birds:'rare'},BOOST_COUNT=3;
+  const BOOST_TEXT={
+    wide:['vùng xanh rộng hơn 3 con cá','wider green zone for 3 fish','Vùng xanh rộng','Wide zone'],
+    slow:['kim chậm lại 3 con cá','slower needle for 3 fish','Kim chậm','Slow needle'],
+    bite:['cá cắn nhanh 3 lần thả','quick bites for 3 casts','Cá cắn nhanh','Quick bites'],
+    rare:['dễ gặp cá hiếm 3 lần cắn','rare fish more likely for 3 bites','Dễ gặp cá hiếm','Rare luck']
+  };
+  // Trừ một lượt khi buff đúng loại thực sự được dùng; trả về true nếu có.
+  function useBoost(h,kind){
+    const b=h?.encounters?.boost;
+    if(!b||b.kind!==kind||!(b.left>0))return false;
+    b.left--;if(b.left<=0)delete h.encounters.boost;
+    return true;
+  }
+  function boostLabel(h){
+    const b=h?.encounters?.boost;if(!b||!(b.left>0)||!BOOST_TEXT[b.kind])return '';
+    return '✦ '+local(BOOST_TEXT[b.kind][2],BOOST_TEXT[b.kind][3])+' ×'+b.left;
+  }
   const local=(a,b)=>CV.i18n.lang()==='en'?b:a;
   const delay=(first,r=Math.random)=>first?45+45*r():90+90*r();
   let card, choices, forced=TW.q.get('event'), current=null;
@@ -57,10 +77,10 @@
       finish(id==='boat'?local('“Cảm ơn bác!” +5 xu.','“Thanks, skipper!” +5 coins.'):local('Cái vây quay đi. −1 cá.','The fin turns away. −1 fish.'));
     });
     const coins=['buoy','net','fog','boat'].includes(id);
-    const reward=coins?local('+8 xu','+8 coins'):id==='rainbow'?local('giá cá ×2','double prices'):local('dễ kéo cá 30 giây','easier fishing for 30s');
+    const kind=BOOST[id],reward=coins?local('+8 xu','+8 coins'):id==='rainbow'?local('giá cá ×2','double prices'):local(BOOST_TEXT[kind][0],BOOST_TEXT[kind][1]);
     choice(local(data[2],data[3])+' · '+reward+local(' / rủi ro −5% sức',' / risk −5% stamina'),()=>{
       if(Math.random()<.25){h.stamina=Math.max(0,h.stamina-.05);finish(local('Ông Tư chống chèo ngược sóng. −5% sức.','You paddle against the swell. −5% stamina.'));}
-      else{if(coins)p.coins+=8;else if(id==='rainbow')s.doublePrice=true;else s.blessing=30;finish(local('Thuận dòng! ','Fair current! ')+reward);}
+      else{if(coins)p.coins+=8;else if(id==='rainbow')s.doublePrice=true;else{s.boost={kind,left:BOOST_COUNT};delete s.blessing;}finish(local('Thuận dòng! ','Fair current! ')+reward);}
     });
     choice(local('Chèo tránh · an toàn','Paddle clear · safe'),()=>finish(local('Thuyền đã qua an toàn.','Your boat passes safely.')));
   }
@@ -74,11 +94,11 @@
     const s=h.encounters ||= {};
     if(!Number.isFinite(s.remaining))s.remaining=delay(!s.last);
     if(s.day!==h.day)s.doublePrice=false;
-    s.day=h.day;s.blessing=Math.max(0,(s.blessing||0)-dt);
+    s.day=h.day;
     visual.t+=dt;
     if(visual.phase==='active')return;
     if(visual.phase==='warn'){
-      if(visual.t>=2.5){visual.phase='active';visual.t=0;offer(h,s,save);}return;
+      if(visual.t>=(current==='shark'?SHARK_CIRCLE:2.5)){visual.phase='active';visual.t=0;offer(h,s,save);}return;
     }
     s.remaining-=dt;
     if(s.remaining>0 && !entries[forced])return;
@@ -86,7 +106,10 @@
     current=entries[forced]?forced:pool[Math.floor(Math.random()*pool.length)];forced=null;
     s.last=current;s.remaining=delay(false);
     const b=TW.boat.rest;
-    const side=(Math.random()<.5?-1:1)*0.9;Object.assign(visual,{type:['siren','shark'].includes(current)?current:null,phase:'warn',t:0,x:b.px+Math.sin(heading+side)*8,z:b.pz+Math.cos(heading+side)*8});
+    const side=(Math.random()<.5?-1:1)*0.9,ring=current==='shark';
+    // Cá mập: tâm vòng lượn là chính chiếc thuyền, bảng sự kiện chỉ hiện sau khi vây lượn đủ một vòng.
+    Object.assign(visual,{type:['siren','shark'].includes(current)?current:null,phase:'warn',t:0,x:ring?b.px:b.px+Math.sin(heading+side)*8,z:ring?b.pz:b.pz+Math.cos(heading+side)*8});
+    if(ring){if(card)card.hidden=true;TW.emit('sea-cue',current);save();return;}
     draw(local(entries[current][0],entries[current][1]));
     const sign=document.createElement('span');
     sign.innerHTML='<svg viewBox="0 0 32 32" width="44" height="44" fill="none" stroke="#f3d591" stroke-width="1.8" aria-hidden="true"><path d="'+signs[current]+'"/></svg>';
@@ -94,5 +117,5 @@
     if(current==='rainbow')TW.sky?.triggerRainbow?.(55);
     TW.emit('sea-cue',current);save();
   }
-  TW.seaEvents={tick,hide,busy,delay,price:h=>h.encounters?.day===h.day && h.encounters.doublePrice?2:1};
+  TW.seaEvents={tick,hide,busy,delay,useBoost,boostLabel,price:h=>h.encounters?.day===h.day && h.encounters.doublePrice?2:1};
 })();

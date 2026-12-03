@@ -33,38 +33,138 @@
   }
   const titles=()=>({seconds:lang('Trụ lâu nhất','Longest run'),grams:lang('Cá nặng nhất','Heaviest fish'),catches:lang('Tổng số cá','Most fish'),'hac-ngu':lang('Hắc Ngư','Blackfish'),'ca-kiem-anh-kim':lang('Cá Kiếm','Swordfish')});
   const kg=g=>(g/1000).toLocaleString(CV.i18n.lang(),{maximumFractionDigits:3})+' kg';
-  async function entry(parent,p,fish,onSuccess){
-    if(isTest() || !p.rankToken || p.rankEligible===false)return;
-    if(fish ? fish.view || !['hac-ngu','ca-kiem-anh-kim'].includes(fish.fish.id) : false)return;
-    const own={...scores(p),token:p.rankToken,fish:p.rankFish,mutant:p.rankMutant||null,perfect:!!p.rankPerfect,skipped:Math.ceil(p.rankSkipped||0)};
-    if(fish)Object.assign(own,{kind:'legend',fish:fish.fish.id,grams:Math.round(fish.weightKg*1000),cm:fish.lengthCm,perfect:!!fish.perfect,mutant:fish.mutant||null});
-    function error(err){
-      if(!parent.isConnected)return;
-      if(err.status===422 && err.reason==='implausible'){
-        const note=add(parent,'p',lang('Hãy chơi vui vẻ, tận hưởng game. Đừng ăn gian nhé 😊','Play for fun and enjoy the game. No cheating, please 😊'));
-        note.setAttribute('role','status');setTimeout(()=>note.remove(),4000);
-      }else add(parent,'p',err.status===429?lang('Đã đạt giới hạn gửi trong giờ.','Hourly limit reached.'):lang('Chưa thể ghi tên.','Could not submit.'));
+  const profileKey='wish.ranking.player';
+  let profile, editor, refreshBoard, dismissed, lastAuto, chain=Promise.resolve();
+  function player(p){
+    if(!profile){
+      try{profile=JSON.parse(localStorage.getItem(profileKey));}catch{}
+      if(!profile?.owner)profile={owner:crypto.randomUUID(),name:wishRankName(p.rankName)};
+      storePlayer();
     }
-    try{
-      if(!(await fetchScores({...own,check:true})).eligible || !parent.isConnected)return;
-      const update=!fish && !!p.rankName;
-      add(parent,'strong',update?lang('Thành tích mới của ván này','New best for this run'):lang('Lọt top 10','Top 10 catch'));
-      const field=add(parent,'input');field.maxLength=20;field.placeholder=lang('Tên trên bảng','Display name');
-      if(p.rankName)field.value=p.rankName;
-      field.setAttribute('aria-label',field.placeholder);
-      const submit=add(parent,'button',update?lang('Cập nhật','Update'):lang('Ghi tên','Submit')),skip=add(parent,'button',lang('Bỏ qua','Skip'));
-      skip.onclick=()=>parent.replaceChildren();
+    return profile;
+  }
+  function storePlayer(){try{localStorage.setItem(profileKey,JSON.stringify(profile));}catch{}}
+  function toast(message){
+    const node=add(dialog||document.body,'p',message,'w-rank-toast');
+    node.setAttribute('role','status');setTimeout(()=>node.remove(),4000);
+  }
+  function nameDialog(initial,save,renaming=false){
+    return new Promise(resolve=>{
+      const d=editor=add(document.body,'dialog','','w-name');
+      add(d,'strong',renaming?lang('Đổi tên trên bảng','Rename player'):lang('Lần đầu lọt top 10!','Your first top 10!'));
+      const input=add(d,'input');input.maxLength=20;input.placeholder=lang('Tên trên bảng','Display name');
+      input.setAttribute('aria-label',input.placeholder);input.value=initial;
+      const hint=add(d,'small');
+      const submit=add(d,'button',renaming?lang('Lưu tên','Save name'):lang('Ghi tên','Submit'));
+      const skip=add(d,'button',lang('Để sau','Later'));
+      let accepted=false;
+      d.onclose=()=>{editor=null;d.remove();resolve(accepted);};
+      d.oncancel=e=>{if(submit.disabled)e.preventDefault();};
+      skip.onclick=()=>d.close();
       submit.onclick=async()=>{
-        submit.disabled=true;
+        const name=wishRankName(input.value);
+        if(!name){hint.textContent=lang('Chọn tên lịch sự, từ 1 đến 20 ký tự.','Choose a respectful name, 1–20 characters.');input.focus?.();return;}
+        submit.disabled=skip.disabled=true;
         try{
-          const result=await fetchScores({...own,name:field.value});
-          if(result.accepted){p.rankName=field.value.normalize('NFKC').trim();TW.game.persist();}
-          parent.replaceChildren();
-          add(parent,'p',result.accepted?(update?lang('Đã cập nhật','Record updated'):lang('Đã ghi tên','Record saved')):lang('Bảng vừa có kỷ lục mới.','The standings have changed.'));
-          if(result.accepted && onSuccess)await onSuccess();
-        }catch(err){submit.disabled=false;if(err.field==='name')field.focus();else error(err);}
+          accepted=await save(name);d.close();
+        }catch(err){
+          submit.disabled=skip.disabled=false;
+          if(err.reason==='implausible'){d.close();toast(fairPlay());return;}
+          hint.textContent=err.field==='name'?lang('Vui lòng chọn tên khác.','Please choose another name.'):
+            err.status===429?lang('Đã đạt giới hạn trong giờ.','Hourly limit reached.'):lang('Chưa lưu được. Thử lại nhé.','Could not save. Please retry.');
+        }
       };
-    }catch(err){error(err);}
+      d.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter'&&e.target===input&&!submit.disabled){e.preventDefault();submit.click();}};
+      d.onkeyup=e=>e.stopPropagation();
+      d.showModal();
+    });
+  }
+  const fairPlay=()=>lang('Hãy chơi vui vẻ, tận hưởng game. Đừng ăn gian nhé 😊','Play for fun and enjoy the game. No cheating, please 😊');
+  function rename(p){
+    if(editor)return;
+    const user=player(p);
+    if(!user.name){toast(lang('Tên được chọn khi lần đầu lọt top 10.','Choose your name on your first top 10.'));return;}
+    return nameDialog(user.name,async name=>{
+      await fetchScores({action:'rename',owner:user.owner,name,token:p.rankToken});
+      user.name=p.rankName=name;storePlayer();TW.game.persist();toast(lang('Đã đổi tên','Name updated'));return true;
+    },true);
+  }
+  function entry(parent,p,fish){
+    if(isTest() || !p.rankToken || p.rankEligible===false || fish?.view)return;
+    const body={...scores(p),token:p.rankToken,fish:p.rankFish,mutant:p.rankMutant||null,perfect:!!p.rankPerfect,skipped:Math.ceil(p.rankSkipped||0)};
+    if(fish)Object.assign(body,{kind:'legend',fish:fish.fish.id,grams:Math.round(fish.weightKg*1000),cm:fish.lengthCm,perfect:!!fish.perfect,mutant:fish.mutant||null});
+    if(!body.seconds && !body.catches)return;
+    // Queue both kinds of record so one catch can qualify for two boards with one name prompt.
+    chain=chain.then(async()=>{
+      if(TW.game.prog && TW.game.prog()!==p)return;
+      const user=player(p);
+      if(!user.name && dismissed===p && (!parent || fish))return;
+      body.owner=user.owner;
+      const submit=async name=>{
+        const result=await fetchScores({...body,name});
+        if(!result.accepted)return false;
+        if(!fish){lastGeneralToken=p.rankToken;nextGeneral=Date.now()+600000;}
+        user.name=p.rankName=name;storePlayer();TW.game.persist();
+        if(refreshBoard)await refreshBoard().catch(()=>{});
+        toast(lang('Đã ghi tên lên bảng','Added to the leaderboard'));return true;
+      };
+      if(user.name){
+        if(user.pending?.length && Date.now()<user.retryAt){deferScore(user,body);return;}
+        try{await submit(user.name);}
+        catch(err){
+          if(!err.status || err.status===429 || err.status>=500)deferScore(user,body,err.status);
+          else throw err;
+        }
+        return;
+      }
+      if(!(await fetchScores({...body,check:true})).eligible)return;
+      const suggestion=lang('Ngư thủ ','Angler ')+(1000+Math.floor(Math.random()*9000));
+      if(!await nameDialog(suggestion,submit))dismissed=p;
+    }).catch(err=>{if(err.reason==='implausible')toast(fairPlay());});
+    return chain;
+  }
+  function deferScore(user,body,status){
+    const queue=user.pending ||= [];
+    const same=row=>row.token===body.token && row.kind===body.kind && (!body.kind || row.catches===body.catches);
+    const i=queue.findIndex(same);
+    if(i>=0)queue[i]=body;else queue.push(body);
+    if(status!==undefined || !user.retryAt || Date.now()>=user.retryAt)user.retryAt=status===429?(Math.floor(Date.now()/3600000)+1)*3600000+1000:Date.now()+30000;
+    storePlayer();
+  }
+  let retrying=false;
+  function retryScores(user){
+    if(retrying || !user?.pending?.length || Date.now()<user.retryAt)return;
+    retrying=true;
+    chain=chain.then(async()=>{
+      while(user.pending.length){
+        const body=user.pending[0];
+        try{
+          const result=await fetchScores({...body,name:user.name});
+          if(result.accepted)toast(lang('Đã ghi tên lên bảng','Added to the leaderboard'));
+        }catch(err){
+          if(!err.status || err.status===429 || err.status>=500){deferScore(user,body,err.status);break;}
+        }
+        user.pending.shift();storePlayer();
+      }
+    }).finally(()=>{retrying=false;});
+  }
+  let lastGeneralToken, nextGeneral=0, nextCheck=0;
+  function checkpoint(p){
+    if(!p?.rankToken || p.rankEligible===false)return;
+    if(performance.now()<nextCheck)return;
+    nextCheck=performance.now()+1000;
+    const user=player(p);
+    retryScores(user);
+    const stamp=[p.rankToken,p.family.day,p.family.atHome,p.family.ending||'',p.runCatches||0,Math.floor(seconds(p.family)/86400)].join('/');
+    if(lastAuto===stamp || (!p.family.atHome && !p.runCatches && seconds(p.family)<3600))return;
+    if(profile?.name && p.rankToken===lastGeneralToken && !p.family.ending && Date.now()<nextGeneral)return;
+    lastAuto=stamp;entry(null,p);
+  }
+  function fishIcon(id){
+    const sword=id==='ca-kiem-anh-kim';
+    const body=sword?'M18 24Q33 10 56 19L89 12 60 23Q43 39 18 27L6 36 10 25 5 16Z':'M19 24Q28 13 40 13L47 5 48 13Q61 12 70 19L78 20 73 26Q58 38 34 33L20 28 7 37 10 25 5 14Z';
+    const fins=sword?'M30 18Q35 6 45 4L42 17M40 27L28 38 48 29':'M30 17L33 8 35 15M43 28L35 36 51 30';
+    return '<svg viewBox="0 0 94 44" width="76" height="40" fill="none"><defs><linearGradient id="scale" x2=".3" y2="1"><stop stop-color="'+(sword?'#ffe9a3':'#739b96')+'"/><stop offset=".55" stop-color="'+(sword?'#c48e41':'#243e50')+'"/><stop offset="1" stop-color="'+(sword?'#fff3ca':'#111e30')+'"/></linearGradient></defs><g stroke="#e5c77c" stroke-width="1.2" stroke-linejoin="round"><path fill="url(#scale)" d="'+body+'"/><path fill="'+(sword?'#d9aa57':'#364756')+'" d="'+fins+'"/><path opacity=".7" d="M23 25Q39 28 53 24"/></g><circle cx="'+(sword?54:66)+'" cy="20" r="2.4" fill="#ffe69b"/><circle cx="'+(sword?55:67)+'" cy="20" r="1" fill="#211e27"/></svg>';
   }
   let dialog;
   async function open(p){
@@ -73,32 +173,33 @@
     const wrap=add(d,'article'),head=add(wrap,'header');
     add(head,'h2',lang('Bảng xếp hạng','Leaderboard'));
     const close=add(head,'button','×');close.setAttribute('aria-label',lang('Đóng','Close'));close.onclick=()=>d.close();
-    d.onclose=()=>{dialog=null;d.remove();};
+    d.onclose=()=>{dialog=null;refreshBoard=null;d.remove();};
     d.onkeydown=d.onkeyup=e=>e.stopPropagation();
     d.showModal();
-    const tabs=add(wrap,'nav'),sub=add(wrap,'nav'),list=add(wrap,'ol'),form=add(wrap,'div','','w-entry');
+    const tabs=add(wrap,'nav'),sub=add(wrap,'h3','','w-fish-head'),list=add(wrap,'ol'),form=add(wrap,'div','','w-entry');
     const labels=titles(), buttons={};
-    let tab='seconds',metric='grams',boards=null;
+    let tab='seconds',boards=null;
     function render(){
       for(const [key,button] of Object.entries(buttons))button.setAttribute('aria-pressed',String(key===tab));
       const legend=tab.includes('-');sub.replaceChildren();list.replaceChildren();
-      if(legend)for(const [id,title] of [['grams',lang('Nặng nhất','Heaviest')],['cm',lang('Dài nhất','Longest')]]){
-        const button=add(sub,'button',title);button.setAttribute('aria-pressed',String(id===metric));button.onclick=()=>{metric=id;render();};
+      if(legend){
+        const icon=add(sub,'span');icon.setAttribute('aria-hidden','true');icon.innerHTML=fishIcon(tab);
+        add(sub,'span',labels[tab]+' · '+lang('Nặng nhất','Heaviest'));
       }
-      const rows=boards?.[legend?tab+':'+metric:tab]||[];
+      const rows=boards?.[legend?tab+':grams':tab]||[];
       if(!rows.length)add(list,'li',boards?lang('Chưa có kỷ lục','No records yet'):lang('Đang tải…','Loading…'),'w-empty');
       rows.forEach((r,i)=>{const row=add(list,'li');add(row,'b',i+1);add(row,'span',r.name);
-        add(row,'strong',legend?kg(r.grams)+' · '+r.cm+' cm':tab==='seconds'?duration(r.value):tab==='grams'?kg(r.value):String(r.value));});
+        add(row,'strong',legend?kg(r.value):tab==='seconds'?duration(r.value):tab==='grams'?kg(r.value):String(r.value));});
     }
     for(const [id,title] of Object.entries(labels)){
-      const button=buttons[id]=add(tabs,'button',title);button.onclick=()=>{tab=id;metric='grams';render();};
+      const button=buttons[id]=add(tabs,'button',title);button.onclick=()=>{tab=id;render();};
     }
     add(wrap,'h3',lang('Cách lên bảng','How to qualify'));
-    add(wrap,'p',lang('Bắt đầu ván mới khi có mạng. Lọt top 10 là ghi tên được ngay tại đây, không cần chơi hết game. Mỗi ván một dòng: chơi tiếp rồi bấm cập nhật để nâng thành tích. Với Hắc Ngư và Cá Kiếm, ghi tên ngay khi câu được con lọt top 10 cân nặng hoặc chiều dài.','Start a new run online. Place in the top 10 and you can enter right here, no need to finish the game. One row per run: keep playing and update it with your new best. Enter a Blackfish or Swordfish on the catch screen if its weight or length makes the top 10.'));
+    add(wrap,'p',lang('Bắt đầu ván khi có mạng. Lần đầu lọt top 10, chọn tên để ghi điểm. Các kỷ lục sau tự lên bảng. Đổi tên trong menu ⋯.','Start online. Choose a name on your first top 10. Later records are submitted automatically. Rename yourself in the ⋯ menu.'));
     async function refresh(){boards=await fetchScores();render();}
-    render();
-    try{await refresh();if(d.isConnected)await entry(form,p,null,refresh);}
+    refreshBoard=refresh;render();
+    try{await refresh();if(d.isConnected)entry(form,p);}
     catch{list.replaceChildren();add(list,'li',lang('Chưa kết nối được bảng xếp hạng.','Rankings are currently offline.'),'w-empty');}
   }
-  TW.rankings={begin,open,entry,seconds,duration,get active(){return !!dialog;}};
+  TW.rankings={begin,open,entry,rename,checkpoint,seconds,duration,get active(){return !!(dialog||editor);}};
 })();

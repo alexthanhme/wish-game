@@ -24,7 +24,8 @@ class Element {
 }
 const saved = new Map();
 const storage = {getItem:key=>saved.get(key) ?? null,setItem:(key,value)=>saved.set(key,value)};
-const ctx = vm.createContext({ localStorage:storage,navigator:{language:'vi-VN'}, document: {body:new Element(),querySelector:()=>new Element(),createElement: () => new Element()}, URLSearchParams, performance });
+const ctx = vm.createContext({ crypto, setTimeout, localStorage:storage,navigator:{language:'vi-VN'}, document: {body:new Element(),querySelector:()=>new Element(),createElement: () => new Element()}, URLSearchParams, performance });
+vm.runInContext(readFileSync(new URL('../functions/lib/name-rule.js',import.meta.url),'utf8'),ctx);
 ctx.window = ctx;
 for (const file of ['core/ns','data/i18n','data/fish','logic/save','wish/game','wish/sea-events','logic/events','wish/art','wish/story','wish/leaderboard','wish/home']) {
   if (file === 'wish/game') {
@@ -99,8 +100,8 @@ const p=game.prog();
 p.family.request={fish:'ca-nuc'};
 p.family.basket.push('ca-nuc:gold','ca-nuc','ca-com');
 home.enter();
-press('Bán ');assert.equal(p.coins,14);
-press('Nấu cá');assert.equal(p.family.love,80);assert.equal(p.family.basket.length,0);
+press('Bán ');assert.equal(p.coins,17);
+press('Nấu ');assert.equal(p.family.love,80);assert.equal(p.family.basket.length,0);
 press('Sang ngày');assert.equal(p.family.day,2);assert.equal(p.family.love,71);
 press('Nhịn');assert.equal(p.family.love,51);
 press('Sang ngày');assert.equal(p.family.stamina,1);
@@ -255,6 +256,8 @@ const h = game.prog().family;
 game.update(1);
 assert.equal(h.hour,5.5);
 game.panel(false);
+// Chơi lại từ đầu giờ mở lại hướng dẫn; phần này kiểm màn biển khi đã qua hướng dẫn.
+assert.equal(game.state.tutStep,1);game.state.tutStep=0;
 game.finishTutorial();
 ctx.TW.ui.update(0);
 assert.equal(label('w-hint') || '', '');
@@ -323,7 +326,7 @@ for(const attentive of [true,false]){
       const upgrade=currentUI.all().find(el=>el.textContent?.startsWith('Nâng nhà') && !el.disabled);
       if(upgrade && [5,12,20][h.house]<=day && h.basket.length>portions)upgrade.onclick();
       if(h.love<50 && p.coins>=8)press('Tặng quà');
-      press('Nấu cá');
+      press('Nấu ');
     } else press('Nhịn');
     const event=ctx.CV.logic.events.pending(h);
     if(event){
@@ -344,14 +347,22 @@ for(const attentive of [true,false]){
 {
   game.restart(); game.depart();
   const h=game.prog().family, g=game.state, events=ctx.TW.seaEvents;
+  assert.equal(g.tutStep,1);g.tutStep=0;
   const tick=dt=>events.tick(h,g,dt,0,()=>{});
   tick(0);assert.ok(h.encounters.remaining>=45 && h.encounters.remaining<=90);
   const remaining=h.encounters.remaining;
   g.state='fight';tick(60);assert.equal(h.encounters.remaining,remaining);
   g.state='sail';tick(remaining);assert.equal(ctx.TW.seaEvent.phase,'warn');
-  tick(3);assert.equal(ctx.TW.seaEvent.phase,'active');
-  assert.ok(h.encounters.remaining>=120 && h.encounters.remaining<=240);
+  tick(3);assert.equal(ctx.TW.seaEvent.phase,h.encounters.last==='shark'?'warn':'active');
+  tick(3.5);assert.equal(ctx.TW.seaEvent.phase,'active');
+  assert.ok(h.encounters.remaining>=90 && h.encounters.remaining<=180);
   events.hide();
+  // Buff theo số lần câu: chỉ trừ khi đúng loại được dùng, hết 3 lượt thì mất.
+  h.encounters.boost={kind:'wide',left:3};
+  assert.equal(events.useBoost(h,'slow'),false);assert.equal(h.encounters.boost.left,3);
+  assert.ok(events.boostLabel(h).includes('×3'));
+  assert.equal(events.useBoost(h,'wide'),true);assert.equal(events.useBoost(h,'wide'),true);assert.equal(events.useBoost(h,'wide'),true);
+  assert.equal(events.useBoost(h,'wide'),false);assert.equal(h.encounters.boost,undefined);assert.equal(events.boostLabel(h),'');
   const comfort=ctx.CV.logic.reel.comfort;
   assert.equal(comfort(1,1)/comfort(7,1),1.25);
   assert.ok(comfort(7,.08)>comfort(7,.05));assert.equal(comfort(7,.01),comfort(7,.05));
@@ -386,7 +397,8 @@ for(const attentive of [true,false]){
   const f=game.prog().family;
   ctx.TW.seaEvent.phase='active';game.actionDown();assert.equal(game.state.state,'sail');ctx.TW.seaEvents.hide();
   f.news=null;
-  f.basket=['ca-nuc::giant:3'];home.enter();press('Bán ');assert.equal(game.prog().coins,23);
+  const beforeSale=game.prog().coins;
+  f.basket=['ca-nuc::giant:3'];home.enter();press('Bán ');assert.equal(game.prog().coins-beforeSale,18);
   press('Ra biển');
   const r=ctx.TW.tornado;
   Object.assign(r,{phase:'warn',t:4.99,dur:5,dist01:.65,angle:0,weak:false});
@@ -436,11 +448,26 @@ for(const attentive of [true,false]){
     assert.equal(p.family.ending,'ve-ngoai');
     const panel=new Element();Element.prototype.isConnected=true;
     ctx.document.body=panel;
-    await ctx.TW.rankings.open(p);
-    panel.all().find(e=>e.placeholder).value='Tu';
-    await panel.all().find(e=>e.textContent==='Ghi tên').onclick();
+    const turn=()=>new Promise(r=>setImmediate(r));
+    ctx.TW.rankings.checkpoint(p);
+    for(let i=0;i<100 && !panel.all().some(e=>e.placeholder);i++)await turn();
+    const field=panel.all().find(e=>e.placeholder);
+    assert.match(field.value,/^Ngư thủ \d{4}$/);
+    const submit=panel.all().find(e=>e.textContent==='Ghi tên');
+    field.value='f.u.c.k';await submit.onclick();assert.equal(posts,0);
+    field.value='Tu';await submit.onclick();
     assert.equal(posts,1);assert.equal(p.rankName,'Tu');
     assert.equal(JSON.parse(data.get('boards')).seconds[0].value,ctx.TW.rankings.seconds(p.family));
+    ctx.TW.rankings.begin=p=>(started=begin(p));game.restart();ctx.TW.rankings.begin=begin;await started;
+    const newRun=game.prog();now+=180000;newRun.family.hour=8;
+    await ctx.TW.rankings.entry(null,newRun);
+    assert.equal(posts,2);assert.equal(panel.all().filter(e=>e.placeholder).length,1);
+    assert.equal(JSON.parse(data.get('boards')).seconds.filter(r=>r.name==='Tu').length,2);
+    const rename=ctx.TW.rankings.rename(newRun);
+    panel.all().filter(e=>e.placeholder).at(-1).value='Tu Moi';
+    await panel.all().find(e=>e.textContent==='Lưu tên').onclick();await rename;
+    assert.equal(JSON.parse(storage.getItem('wish.ranking.player')).name,'Tu Moi');
+    assert.ok(JSON.parse(data.get('boards')).seconds.every(r=>r.name==='Tu Moi'));
     console.log('180s: real game, three dinners, saved signed token and leaderboard submit passed.');
   }finally{Date.now=actualNow;delete Element.prototype.isConnected;}
 }
