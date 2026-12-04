@@ -1,6 +1,14 @@
 (function () {
   'use strict';
   const english = {
+    "Loài đã câu": "Species caught",
+    "Thoát vòi rồng": "Waterspout survivor",
+    "Trang trước": "Previous page",
+    "Trang sau": "Next page",
+    "Trang": "Page",
+    "Tất cả": "All",
+    "Chưa gặp": "Undiscovered",
+    " con": " fish",
     "Cá Vàng sẽ ban cho ông một điều ước": "The Goldfish will grant you one wish.",
     "Đêm có bão, Hắc Ngư mới xuất hiện": "The Dark Fish appears only on stormy nights.",
     "Thả câu lúc gặp đàn cá heo, biết đâu gặp điều kỳ diệu": "Cast your line when the dolphins pass. A little wonder may be waiting.",

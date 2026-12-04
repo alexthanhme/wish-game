@@ -178,29 +178,50 @@
     d.onkeydown=d.onkeyup=e=>e.stopPropagation();
     d.showModal();
     const tabs=add(wrap,'nav'),sub=add(wrap,'h3','','w-fish-head'),list=add(wrap,'ol'),form=add(wrap,'div','','w-entry');
+    const mine=add(wrap,'aside','','w-standing');
     const labels=titles(), buttons={};
-    let tab='seconds',boards=null;
+    const format=n=>tab==='seconds'?duration(n):tab==='catches'?n.toLocaleString(CV.i18n.lang()):kg(n);
+    let tab='seconds',boards=null,offline=false;
+    d.setAttribute('aria-label',head.firstChild.textContent);
     function render(){
       for(const [key,button] of Object.entries(buttons))button.setAttribute('aria-pressed',String(key===tab));
       const legend=tab.includes('-');sub.replaceChildren();list.replaceChildren();
+      if(!legend)add(sub,'span',labels[tab]);
       if(legend){
         const icon=add(sub,'span');icon.setAttribute('aria-hidden','true');icon.innerHTML=fishIcon(tab);
         add(sub,'span',labels[tab]+' · '+lang('Nặng nhất','Heaviest'));
       }
       const rows=boards?.[legend?tab+':grams':tab]||[];
-      if(!rows.length)add(list,'li',boards?lang('Chưa có kỷ lục','No records yet'):lang('Đang tải…','Loading…'),'w-empty');
-      rows.forEach((r,i)=>{const row=add(list,'li');add(row,'b',i+1);add(row,'span',r.name);
-        add(row,'strong',legend?kg(r.value):tab==='seconds'?duration(r.value):tab==='grams'?kg(r.value):String(r.value));});
+      if(!rows.length)add(list,'li',offline?lang('Chưa kết nối được bảng xếp hạng.','Rankings are currently offline.'):boards?lang('Chưa có kỷ lục','No records yet'):lang('Đang tải…','Loading…'),'w-empty');
+      rows.forEach((r,i)=>{
+        const row=add(list,'li','','w-place');
+        add(row,'b',String(i+1),'w-medal');
+        add(row,'span',r.name);
+        add(row,'strong',format(r.value));
+      });
+      mine.replaceChildren();
+      // Public scores contain no player identifier. Show the actual local run separately.
+      if(!legend){
+        const value=scores(p)[tab];
+        add(mine,'span',lang('Ván của bạn','Your run'));
+        add(mine,'strong',format(value));
+        const above=rows.filter(r=>r.value>=value);
+        if(above.length){
+          const gap=above[above.length-1].value-value+1;
+          add(mine,'small',lang('Thêm ','Improve by ')+format(gap)+lang(' để vượt mốc hạng ',' to beat the score at #')+above.length);
+        }
+      }
     }
     for(const [id,title] of Object.entries(labels)){
       const button=buttons[id]=add(tabs,'button',title);button.onclick=()=>{tab=id;render();};
     }
-    add(wrap,'h3',lang('Cách lên bảng','How to qualify'));
-    add(wrap,'p',lang('Bắt đầu ván khi có mạng. Điểm tự lên bảng, tối đa 15 phút một lần và ngay khi hết ván hay câu được cá huyền thoại. Đổi tên trong menu ⋯.','Start online. Scores are submitted automatically, at most every 15 minutes and right away at the end of a run or on a legendary catch. Rename yourself in the ⋯ menu.'));
+    const help=add(wrap,'details','','w-rank-help');
+    add(help,'summary',lang('Cách lên bảng','How to qualify'));
+    add(help,'p',lang('Bắt đầu ván khi có mạng. Điểm tự lên bảng, tối đa 15 phút một lần và ngay khi hết ván hay câu được cá huyền thoại. Đổi tên trong menu ⋯.','Start online. Scores are submitted automatically, at most every 15 minutes and right away at the end of a run or on a legendary catch. Rename yourself in the ⋯ menu.'));
     async function refresh(){boards=await fetchScores();render();}
     refreshBoard=refresh;render();
     try{await refresh();if(d.isConnected)entry(form,p);}
-    catch{list.replaceChildren();add(list,'li',lang('Chưa kết nối được bảng xếp hạng.','Rankings are currently offline.'),'w-empty');}
+    catch{offline=true;render();}
   }
   TW.rankings={begin,open,entry,rename,checkpoint,seconds,duration,get active(){return !!(dialog||editor?.open&&editor.matches?.(':modal'));}};
 })();

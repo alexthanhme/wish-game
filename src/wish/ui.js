@@ -446,9 +446,58 @@
     const gid = 'g_' + f.id.replace(/[^a-z0-9]/g, '');
     return '<svg class="w-silh" viewBox="0 0 68 42" width="56" height="34" aria-hidden="true"><defs><linearGradient id="' + gid + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="' + cTop + '"/><stop offset="100%" stop-color="' + cMid + '"/></linearGradient></defs><path d="' + (d || 'M10,21 Q32,10 56,21 Q32,32 10,21 Z') + '" fill="url(#' + gid + ')" stroke="rgba(255,255,255,.35)" stroke-width="1" stroke-linejoin="round"/></svg>';
   }
+  function renderJournal(p, P, pack, journal) {
+    const fish=pack.fish.filter(f=>!f.retired || journal[f.id]);
+    const active=fish.filter(f=>!f.retired);
+    const got=active.filter(f=>journal[f.id]).length;
+    const stats=mk(p,'w-collection');
+    mk(stats,'w-collection-count',got+' / '+active.length);
+    mk(stats,'w-collection-label',t('Loài đã câu'));
+    const progress=document.createElement('progress');
+    progress.max=active.length || 1; progress.value=got;
+    progress.setAttribute('aria-label',t('Loài đã câu')); stats.appendChild(progress);
+    mk(stats,'w-ledger',P.coins+t(' xu')+' · '+P.wishes+t(' điều ước đã nhận'));
+    if(P.escapedTornado)mk(stats,'w-ledger',t('Thoát vòi rồng'));
+    const filters=mk(p,'w-catalog-filters'), grid=mk(p,'w-catalog-grid'), footer=mk(p,'w-catalog-pages');
+    const prev=button(footer,'', '‹',()=>draw(page-1));
+    prev.setAttribute('aria-label',t('Trang trước'));
+    const counter=mk(footer,'');
+    counter.setAttribute('aria-live','polite');
+    const next=button(footer,'', '›',()=>draw(page+1));
+    next.setAttribute('aria-label',t('Trang sau'));
+    let selected='all', page=0;
+    const tabs={};
+    for(const [id,label] of Object.entries({all:'Tất cả',...RARE})){
+      tabs[id]=button(filters,'',t(label),()=>{selected=id;draw(0);});
+    }
+    function draw(index){
+      page=index;
+      for(const [id,tab] of Object.entries(tabs))tab.setAttribute('aria-pressed',String(id===selected));
+      const group=fish.filter(f=>selected==='all'||f.rarity===selected);
+      grid.replaceChildren();
+      for(const f of group.slice(page*9,page*9+9)){
+        const e=journal[f.id];
+        const card=e?button(grid,'w-specimen','',()=>TW.game.view(f.id)):mk(grid,'w-specimen w-undiscovered');
+        mk(card,'w-specimen-art').innerHTML=codexSvg(f,!!e);
+        mk(card,'w-specimen-name',e?t(f.name):t('Chưa gặp'));
+        mk(card,'w-specimen-meta',e?kg(e.bestKg):rarityLabel(f));
+        if(e){
+          const details=[rarityLabel(f),e.count+t(' con'),f.sellPrice?f.sellPrice+t(' xu'):'',...Object.entries(e.variants||{}).map(([id,n])=>variant(id)+' ×'+n)].filter(Boolean).join(' · ');
+          card.title=details;card.setAttribute('aria-label',card.textContent+' · '+details);
+        }else if(f.id==='ca-vang')card.title=t('Chỉ gặp trong quầng sáng vàng');
+      }
+      const pages=Math.ceil(group.length/9);
+      counter.textContent=t('Trang')+' '+(page+1)+' / '+Math.max(1,pages);
+      prev.disabled=page===0;next.disabled=page+1>=pages;
+      footer.hidden=pages<=1;
+    }
+    draw(0);
+  }
+
   function renderPanel() {
     const g = TW.game, P = g.prog(), pack = g.pack(), j = (P.journal[P.packId] || {}), p = el.panel;
     p.textContent = '';
+    p.classList.toggle('w-journal',g.state.panel !== 'shop');
     const head = mk(p, 'w-phead');
     mk(head, 'w-ptitle', g.state.panel === 'shop' ? t('Nâng cấp') : t('Sổ cá · ') + t(pack.name));
     button(head, 'w-btn', t('Đóng'), () => g.panel(false));
@@ -490,23 +539,7 @@
       });
       return;
     }
-    if(P.escapedTornado)mk(p,'w-pstat',CV.i18n.lang()==='vi'?'✦ Thoát vòi rồng':'✦ Waterspout survivor');
-    const activeFish = pack.fish.filter((f) => !f.retired);
-    const visibleFish = pack.fish.filter((f) => !f.retired || j[f.id]);
-    const got = activeFish.filter((f) => j[f.id]).length;
-    mk(p, 'w-pstat', P.coins + t(' xu · ') + got + '/' + activeFish.length + t(' loài · ') + P.wishes + t(' điều ước đã nhận'));
-    const list = mk(p, 'w-plist');
-    visibleFish.forEach((f) => {
-      const e = j[f.id], r = e ? button(list, 'w-row w-r-' + f.rarity, '', () => g.view(f.id)) : mk(list, 'w-row w-unknown');
-      const icon = mk(r, 'w-rico');
-      icon.innerHTML = codexSvg(f, !!e);
-      const a = mk(r, 'w-rmain');
-      mk(a, 'w-rname', e ? t(f.name) : '???');
-      mk(a, 'w-rsub', e ? rarityLabel(f) + t(' · đã câu ') + e.count + t(' · nặng nhất ') + kg(e.bestKg) : f.id === 'ca-vang' ? t('Chỉ gặp trong quầng sáng vàng') : rarityLabel(f) + t(' · chưa câu được'));
-      for(const [id,n] of Object.entries(e?.variants||{}))mk(a,'w-rsub',variant(id)+' ×'+n);
-      mk(r, 'w-rprice', e ? (f.id === 'ca-vang' ? t('xem ›') : f.sellPrice + t(' xu ›')) : '');
-    });
-    mk(p, 'w-pnote', t('Cá nằm trong giỏ. Về nhà để bán hoặc nấu bữa tối. Chạm vào một loài để ngắm lại con nặng nhất.'));
+    renderJournal(p,P,pack,j);
 
   }
 
