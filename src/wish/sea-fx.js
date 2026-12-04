@@ -328,7 +328,7 @@ void main(){
     pod.prevY.fill(-5);
     const family=TW.game?.prog()?.family;
     if(family && !S.night){
-      family.dolphinsUntil=family.day*24+family.hour+2; // 04/12 anh Thanh: 2 giờ câu Cá Kiếm
+      family.dolphinsUntil=family.day*24+family.hour+3; // 04/12 anh Thanh: 3 giờ câu Cá Kiếm
       TW.game.persist();
     }
   }
