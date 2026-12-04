@@ -328,7 +328,7 @@ void main(){
     pod.prevY.fill(-5);
     const family=TW.game?.prog()?.family;
     if(family && !S.night){
-      family.dolphinsUntil=family.day*24+family.hour+1;
+      family.dolphinsUntil=family.day*24+family.hour+2; // 04/12 anh Thanh: 2 giờ câu Cá Kiếm
       TW.game.persist();
     }
   }
@@ -350,7 +350,7 @@ void main(){
       const slot = (S.day || 1) * 4 + (isSunset ? 3 : isFairDay ? 1 : 0);
       if ((isSunset || isFairDay) && pod.rolledSlot !== slot) {
         pod.rolledSlot = slot;
-        if (Math.random() < (isSunset ? 0.38 : 0.14)) spawnDolphins();
+        if (Math.random() < (isSunset ? 0.19 : 0.07) /* 04/12: cá heo giảm 1/2 */) spawnDolphins();
       }
     }
     if (!pod.active) return;

@@ -26,8 +26,8 @@ const RARITY = ['common', 'uncommon', 'rare', 'golden'];
 const family={day:2,hour:19.05},sea={state:{night:false,boat:{x:0,z:0},cam:{target:[0,0,1],pos:[0,0,0]}},game:{prog:()=>({family}),persist(){}}};
 vm.runInNewContext(readFileSync(join(root,'src/wish/sea-fx.js'),'utf8'),{window:{TW:sea}});
 sea.seaFx.spawnDolphins();check(CV.logic.afterDolphins(family),'Cá heo vừa xuất hiện');
-family.hour+=.99;check(CV.logic.afterDolphins(family),'Cửa sổ xuyên hoàng hôn');
-family.hour=20.05;check(!CV.logic.afterDolphins(family),'Đóng sau 60 phút');
+family.hour+=1.99;check(CV.logic.afterDolphins(family),'Cửa sổ xuyên hoàng hôn');
+family.hour=21.05;check(!CV.logic.afterDolphins(family),"Đóng sau 2 giờ");
 const legendaryIds = ['ca-kiem-anh-kim', 'ca-vang', 'hac-ngu'];
 check(CV.data.fish.filter(f => f.rarity === 'golden').map(f => f.id).sort().join() === legendaryIds.join(), 'Đúng ba loài huyền thoại');
 const ids = new Set();
@@ -129,7 +129,7 @@ for (const [id,night,mood,afterDolphins] of [
     if(fish.rarity==='golden'){check(fish.id===id,'Sai điều kiện huyền thoại');count++;}
   }
   console.log(mood,night?'đêm':'ngày',id,count+'/1000');
-  const want = id==='hac-ngu' ? (mood==='squall'?140:100) : id ? 100 : 0;
+  const want = id==='hac-ngu' ? (mood==='squall'?140:80) : id ? 80 : 0; // 04/12: Cá Kiếm 8%, Hắc Ngư bão 8%
   check(id ? Math.abs(count-want)<=35 : count===0,'Tần suất huyền thoại');
 }
 // 03/12: Hắc Ngư không ở Vịnh; hạng 65/27/8 ở cả ba vùng; cá hiếm tối đa 39%.

@@ -93,11 +93,11 @@
 
     var pool;
     const night = input.night ?? isNight;
-    // Hắc Ngư chỉ ở Khơi xa và Vực Sâu, đêm bão 10%, giông 14%; đủ 12 lần cắn chưa ra thì lần 13 chắc chắn.
+    // Hắc Ngư chỉ ở Khơi xa và Vực Sâu, đêm bão 8%, giông 14%; đủ 12 lần cắn chưa ra thì lần 13 chắc chắn.
     const stormy = ['storm','squall'].includes(weather?.id);
     const blackOk = black && night && stormy && (zone >= 1 || input.zone === undefined);
-    const blackChance = blackOk ? ((input.blackDry || 0) >= 12 ? 1 : weather.id === 'squall' ? .14 : .10) : 0;
-    const swordChance = sword && input.afterDolphins && (input.zone===undefined || input.zone>=1) ? (stormy ? .15 : .10) : 0;
+    const blackChance = blackOk ? ((input.blackDry || 0) >= 12 ? 1 : weather.id === 'squall' ? .14 : .08) : 0; // 04/12 anh Thanh: bão 8%
+    const swordChance = sword && input.afterDolphins && (input.zone===undefined || input.zone>=1) ? .08 : 0; // 04/12 anh Thanh: 8% mỗi lần cắn
     const draw = !(input.inHalo && pools.golden.length) && (swordChance || blackChance) ? rand() : 1;
     if (input.inHalo && pools.golden.length) {
       pool = pools.golden;
