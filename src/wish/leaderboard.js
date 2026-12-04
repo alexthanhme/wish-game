@@ -223,5 +223,5 @@
     try{await refresh();if(d.isConnected)entry(form,p);}
     catch{offline=true;render();}
   }
-  TW.rankings={begin,open,entry,rename,checkpoint,seconds,duration,get active(){return !!(dialog||editor?.open&&editor.matches?.(':modal'));}};
+  TW.rankings={isTest,begin,open,entry,rename,checkpoint,seconds,duration,get active(){return !!(dialog||editor?.open&&editor.matches?.(':modal'));}};
 })();

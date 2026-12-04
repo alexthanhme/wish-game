@@ -105,7 +105,7 @@
     if (mode==='fish' && h.basket.length<count || mode==='rice' && p.coins<cost) return;
     ensureRequest();
     const r=h.request;
-    if (mode==='rice') p.coins-=cost;
+    if (mode==='rice') {TW.analytics?.choice(p,1);p.coins-=cost;}
     const skip=mode==='hungry'?hunger(h):null;
     const asked=r.fish && h.basket.findIndex(id=>id.split(':')[0]===r.fish);
     const met=!skip && (r.fish ? asked>=0 : p.coins>=r.coins);
@@ -150,9 +150,14 @@
     else p.bestDays=Math.max(p.bestDays,h.day);
     commit();
   }
+  function payDebt(p,amount){
+    p.family.debt-=amount;
+    if(amount>0 && p.family.debt===0)TW.analytics?.mark(p,'debt_paid',p.family.day);
+  }
   function calendar(day){
     const h=family();
     if(h.lastCalendar>=day || h.ending)return;
+    TW.analytics?.mark(progress(),'day_end',day);
     h.lastCalendar=day;CV.logic.zones.settleRent(progress(), day);
     feelings(-Math.max(0,dailyDrop[h.house]-(has(h,'den-long')?2:0)));
     const ending=TW.story.dayEnd(progress());
@@ -162,7 +167,7 @@
   function nextDay() {
     const h=family(); if (!h.meal || h.ending || CV.logic.events.pending(h)) return;
     if(h.storyPending)return;
-    if(h.day>=21){if(!TW.arcNhaOm?.deadline(h))h.storyPending='final';commit();return;}
+    if(h.day>=21){TW.analytics?.mark(progress(),'day_end',h.day);if(!TW.arcNhaOm?.deadline(h))h.storyPending='final';commit();return;}
     const skipHours=h.hour>=5.5?29.5-h.hour:5.5-h.hour;
     progress().rankSkipped=(progress().rankSkipped||0)+skipHours*3600;
     if(h.hour>=5.5){calendar(h.day);if(h.ending){commit();return;}h.day++;}
@@ -336,7 +341,7 @@
       const stats=TW.rankings;node(content,'p',stats.duration(stats.seconds(h))+' · '+recordFish(p)+' · '+(p.runCatches||0)+t(' cá'));
       node(content,'p',message(endingData(h.ending)?.text || h.ending));
       node(content,'p',t('Kỷ lục ')+p.bestDays+t(' ngày · Kết cục đã gặp: ')+p.endings.length+'/'+catalogue.length+' · '+p.endings.map(k=>message(endingData(k)?.title || k)).join(', '));
-      button(node(content,'nav'),t('Chơi lại'),()=>{game().restart();render();});return;
+      button(node(content,'nav'),t('Chơi lại'),()=>{game().restart();TW.analytics?.mark(progress(),'start');game().persist();render();});return;
     }
     node(content,'p','Nhã · '+t(lines[h.scene]||lines.visit));
     if (!h.meal) node(content,'p',reminder());
@@ -424,7 +429,7 @@
         if(h.storyPending!==id||p.coins<cost)return;
         p.coins-=cost;feelings(love);(h.storySeen||={})[id]=true;h.storyPending=null;h.mealText=null;
         if(action==='roof')h.house=Math.max(1,h.house);
-        if(action==='pay')h.debt-=cost;
+        if(action==='pay')payDebt(p,cost);
         if(action==='interest')h.debt+=20;
         if(action==='ba'){h.baitUntil=h.day+3;h.flags.helpedBa=true;}
         if(action==='temple')h.flags.temple=true;
@@ -460,7 +465,7 @@
     if(h.day<10) node(shop,'p',local('Mở từ ngày 10. Mỗi món giúp Nhã vui lâu dài.','Opens on day 10. Each item helps Nhã for good.')).className='w-home-hint';
     for(const [id,vi,en,cost,love,fxVi,fxEn] of decor)buy(shop,local(vi+' · '+fxVi,en+' · '+fxEn),cost,love,()=>{(h.decor||={})[id]=true;h.giftScene='dc:'+id;},has(h,id)||h.day<10);
     const village=group(local('Nợ và làng','Debt and village'));
-    if(h.debt){const amount=Math.min(p.coins||h.debt,h.debt);buy(village,local('Trả nợ · còn ','Repay debt · balance ')+h.debt+t(' xu'),amount,0,()=>{h.debt-=amount;},false,true);}
+    if(h.debt){const amount=Math.min(p.coins||h.debt,h.debt);buy(village,local('Trả nợ · còn ','Repay debt · balance ')+h.debt+t(' xu'),amount,0,()=>payDebt(p,amount),false,true);}
     buy(village,'Thuốc cho bà Ba',30,0,()=>{h.flags.helpedBa=true;h.baitUntil=h.day+3;},h.flags.helpedBa);
     if(h.day>=15)buy(village,'Góp sửa đình',100,0,()=>{h.flags.temple=true;},h.flags.temple);
   }

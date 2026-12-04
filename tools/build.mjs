@@ -382,7 +382,7 @@ if (existsSync(join(root, 'docs/og-wish.jpg'))) {
 
 mkdirSync(join(root,'dist/functions/api'),{recursive:true});
 mkdirSync(join(root,'dist/functions/lib'),{recursive:true});
-for(const file of ['api/scores.js','api/run.js','lib/run.js','lib/fish.js','lib/name-rule.js'])
+for(const file of ['api/scores.js','api/run.js','api/event.js','lib/run.js','lib/fish.js','lib/name-rule.js'])
   copyFileSync(join(root,'functions',file),join(root,'dist/functions',file));
 let brand=logo, brandEn=logo.replaceAll('Ông lão đánh cá và người vợ đẹp','The Old Fisherman and His Beautiful Wife');
 if(files.includes('src/wish/slogan-svg.js')){

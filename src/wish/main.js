@@ -6,6 +6,7 @@
   'use strict';
   const TW = window.TW;
   const S = TW.state;
+  TW.analytics.visit();
   TW.stats = { fps: 0, frameMs: 0, scale: 1, frames: 0, errors: 0, renderer: '' };
   TW.quality = { level: 1, scale: 1, auto: true, dprCap: 2 };
 
@@ -142,7 +143,7 @@
         const langBtns=[['vi','Tiếng Việt'],['en','English']].map(([code,label])=>{const b=document.createElement('button');b.textContent=label;b.onclick=ev=>{ev.stopPropagation();CV.i18n.set(code);};langBar.appendChild(b);return [code,b];});
         const markLang=lang=>langBtns.forEach(([code,b])=>b.setAttribute('aria-pressed',String(code===lang)));markLang(CV.i18n.lang());loading.appendChild(langBar);
         const offLang=CV.i18n.onChange&&CV.i18n.onChange(lang=>{if(loading.hidden)return;if(sloganBox&&typeof TW.sloganSVG==='function')sloganBox.innerHTML=TW.sloganSVG({lang});btn.textContent=lang==='vi'?'Chạm để ra khơi':'Tap to set sail';markLang(lang);});
-        loading.onclick=()=>{TW.awaitStart=false;loading.hidden=true;loading.onclick=null;if(offLang)offLang();}; }
+        loading.onclick=()=>{TW.analytics.mark(TW.game.prog(),'start');TW.game.persist();TW.awaitStart=false;loading.hidden=true;loading.onclick=null;if(offLang)offLang();}; }
       if (rdt > 0.25) { acc = 0; accN = 0; slow = 0; } else { acc += rdt; accN++; }
       if (accN >= 15) {
         const ms = (acc / accN) * 1000; acc = 0; accN = 0;

@@ -58,7 +58,7 @@
           h.basket.pop();TW.emit('sea-warning');persist();
         }
       }
-      if(h.hour>=24){h.hour=0;h.day++;TW.home.calendar(h.day-1);}
+      if(h.hour>=24){h.hour=0;h.day++;TW.home.calendar(h.day-1);persist();}
       if(h.stamina<1e-8 && !h.atHome){
         h.stamina=0;h.basket.splice(Math.floor(h.basket.length/2));
         TW.home.enter(true);return;
@@ -211,6 +211,7 @@
   function price(k) { return prog && prog[k] < 5 ? COST[k] * (prog[k] + 1) : 0; }
   function buy(k) {
     const c = price(k); if (!c || prog.coins < c) return false;
+    TW.analytics?.choice(prog,2);
     prog.coins -= c; prog[k]++; persist(); play('landed'); return true;
   }
   function pack() { return CV.data.packs[(prog && prog.packId) || 'vinh-nha'] || CV.data.packs['vinh-nha']; }

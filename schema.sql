@@ -15,3 +15,11 @@ CREATE INDEX IF NOT EXISTS legend_weight ON legend_scores(fish,grams DESC,id);
 DROP INDEX IF EXISTS legend_length;
 CREATE TABLE IF NOT EXISTS rank_owners (run TEXT PRIMARY KEY, owner TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS rank_owner ON rank_owners(owner);
+
+CREATE TABLE IF NOT EXISTS events (
+ id INTEGER PRIMARY KEY, day TEXT NOT NULL, kind TEXT NOT NULL, lang TEXT NOT NULL,
+ country TEXT NOT NULL, device TEXT NOT NULL, ref TEXT NOT NULL, value INTEGER
+);
+CREATE INDEX IF NOT EXISTS events_kind_day ON events(kind,day);
+CREATE TABLE IF NOT EXISTS event_limits (bucket TEXT PRIMARY KEY, hour INTEGER NOT NULL, hits INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS event_limits_hour ON event_limits(hour);
