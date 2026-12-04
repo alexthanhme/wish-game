@@ -224,6 +224,17 @@
     img.onerror=()=>{img.onerror=null; if(src!==fallback)img.src=fallback;};
     img.src=src;
   }
+  // Mô tả ảnh riêng cho từng cảnh quà và sắm sửa (cho trình đọc màn hình).
+  const sceneAlt={
+    'dc:den-long':['Nhã treo đèn lồng đỏ trước hiên nhà lúc hoàng hôn trên biển','Nhã hangs red lanterns on the porch at sunset over the sea'],
+    'dc:xe-dap':['Nhã đạp xe dọc đường ven biển, giỏ xe đầy cá và rau','Nhã rides her bicycle along the seaside road, basket full of fish and greens'],
+    'dc:ao-dai':['Nhã mặc áo dài lụa xanh thêu sen, xoay người bên cửa sổ nhìn ra biển','Nhã twirls in a green silk áo dài embroidered with lotus, by a window over the sea'],
+    'dc:may-hat':['Nhã nhảy múa trong nhà cạnh máy hát đĩa, ngoài cửa sổ là trăng trên biển','Nhã dances at home beside the gramophone, the moon over the sea outside'],
+    'tram':['Nhã cài trâm bạc lên tóc','Nhã pins the silver hairpin into her hair'],
+    'vong-ngoc':['Nhã ngắm chiếc vòng ngọc trên cổ tay','Nhã admires the jade bracelet on her wrist'],
+    'ngoc-trai':['Nhã đeo chuỗi ngọc trai mới','Nhã wears her new pearl necklace'],
+    'hoa-tai':['Nhã đeo đôi hoa tai vàng','Nhã wears the gold earrings']
+  };
   function room(parent,h) {
     const ending=endingData(h.ending), departed=h.ending && !ending?.win;
     const portrait=node(parent,'img');
@@ -231,7 +242,7 @@
     setArt(portrait,ending?.img || scene,departed ? 'assets/empty-home.webp' : NHA);
     if(!h.ending){const pose=h.giftScene?(h.giftScene.startsWith('dc:')?'dc-'+h.giftScene.slice(3):'jw-'+h.giftScene):h.storyPending?'pose-'+TW.story.scenes[h.storyPending][0]:h.scene==='morning'?'pose-tien-ong':h.meal?'pose-nau-com':'pose-don-ben';
       TW.art.show(portrait,pose,scene);}
-    portrait.alt=h.ending ? message(ending?.title || h.ending) : t('Nhã ngồi trên ghế tre bên cửa sổ nhìn ra biển');
+    portrait.alt=h.ending ? message(ending?.title || h.ending) : (sceneAlt[h.giftScene] ? local(...sceneAlt[h.giftScene]) : t('Nhã ngồi trên ghế tre bên cửa sổ nhìn ra biển'));
     portrait.width=1000; portrait.height=563;
     const m=mood(), caption=node(parent,'div');
     caption.className='w-home-mood';
