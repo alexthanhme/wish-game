@@ -519,36 +519,6 @@ void main(){
   vec3 Rs = reflect(-V, normalize(mix(Nw, N, 0.80)));
   float lampK = (1.0 - smoothstep(0.012, 0.080, cov))*(1.0 - foam);       // foam is a diffuser: no lamp reflection where the water is foamy (soft ramp on coverage)
   spec += mix(uLanternColor.rgb, vec3(1.0, 0.84, 0.60), 0.45)*(uLantern.w*column(Rs, Lln, 70.0, 0.15)*0.19*lampK*exp(-dl2/36.0)*(1.0 - 0.55*D));
-#ifndef OCEAN_LOW
-  // lit beacons: the same, at any distance (thinned by the haze)
-  int nb = int(uMisc.x);
-  for (int i = 0; i < 8; i++){
-    if (i >= nb) break;
-    vec4 B = uBeacons[i];
-    if (B.w > 0.001){
-      vec3 Lb = B.xyz - vP; float db = length(Lb);
-      float hk = i == nb - 1 ? uHeartB.z : 0.0;                 // the Heartlight, once lit: a stronger, longer, lasting path (it yields to the sun)
-      spec += mix(uBeaconCol[i].rgb, vec3(1.0, 0.86, 0.64), 0.40)*(B.w*column(Rs, Lb/db, mix(460.0, 250.0, hk), mix(0.10, 0.075, hk))*0.16*(1.0 + 1.2*hk)*(1.0 - 0.8*D*hk)*mix(lampK, 1.0 - foam, 0.6*hk)*exp(-db*uFogColor.w*mix(0.9, 0.35, hk)));
-    }
-  }
-#endif
-  {
-    // the ignition: a band of gold sweeps the sea with the front that opens the sky (radius uHeartA.z from the lamp),
-    // carried by the wave faces turned to the lamp; and at the flash itself the water round the island lifts gold
-    vec2 Lhx = uHeartA.xy - vP.xz; float dH = length(Lhx);
-    vec3 Lh = normalize(vec3(Lhx.x, 60.0, Lhx.y));
-    float face = sat(0.5 + 2.4*dot(N.xz, Lhx/max(dH, 1.0))); face *= face;
-    float hxr = (dH - uHeartA.z)/24.0;
-    float ring = step(1.0, uHeartA.z)*exp(-hxr*hxr)*(1.0 - smoothstep(420.0, 900.0, uHeartA.z));
-    float hcolm = column(Rs, Lh, 380.0, 0.10)*(0.25 + 0.75*gmask);
-    // the Heartlight's glade: a long warm path of glints from the island's foot toward the eye (the moon glade, in gold)
-    vec2 ha = uCamPos.xz - uHeartA.xy; float hal = max(length(ha), 1.0); ha /= hal;
-    float hs = dot(vP.xz - uHeartA.xy, ha), hl = dot(vP.xz - uHeartA.xy, vec2(-ha.y, ha.x)), hw = 4.0 + 0.045*max(hs, 0.0);
-    float glade = exp(-hl*hl/(hw*hw))*smoothstep(10.0, 60.0, hs)*exp(-max(hs, 0.0)/700.0)*uHeartB.z*(1.0 - 0.85*D);
-    float hgl = gmask*(1.0/1.3); hgl *= hgl*hgl;                 // only the brightest facets: sparks, not a sheet
-    spec += vec3(1.0, 0.76, 0.42)*(glade*(0.002 + hgl*(0.026 + 0.10*smoothstep(-0.2, 0.8, hN + hd*2.0)))*(1.0 - foam));
-    spec += vec3(1.0, 0.76, 0.40)*((ring*(0.006 + 0.04*face + 0.13*hcolm)*mix(lampK, 1.0, 0.25) + uHeartB.y*exp(-dH/170.0)*(0.0005 + 0.004*face + 0.016*hcolm)*lampK)*(1.0 - foam));
-  }
   refl *= mix(1.0, 0.38 + 0.62*smoothstep(-0.5, 1.1, hN), fl);
   refl *= (1.0 - 0.45*throat)*(1.0 - 0.50*vDark)*mix(0.72, 1.0, occ)*clamp(0.90 + hd*2.6, 0.55, 1.25);   // chop troughs reflect less: keeps texture inside the moon glade
 
@@ -607,7 +577,6 @@ void main(){
   vec3 fogc = twFogColor(-V);
   float spray = 1.0 - exp(-max(dist - 140.0, 0.0)*mix(0.00042, 0.00095, storm)*mix(1.0, 0.55, D));
   float fa = max(max(twFogAmount(vP), spray*0.97), smoothstep(5200.0, 6800.0, dist));
-  col *= 1.0 - 0.22*uHeartA.w;                              // the hush: the sea holds its breath too
   if (uSeaZone > 1.5) {
     // Grade the whole surface, including solar glitter and foam. Keep the currents emissive.
     float l = dot(col,vec3(0.21,0.72,0.07));
@@ -620,9 +589,6 @@ void main(){
     fogc = twAbyssAir(fogc);
   }
   o = vec4(mix(col, fogc, fa), 1.0);
-#ifdef OCEAN_DEBUG_SHORE
-  o = vec4(fract(shore/10.0)*step(shore, 249.0), clamp(shore/60.0, 0.0, 1.0), clamp(depth/10.0, 0.0, 1.0), 1.0)*0.5;
-#endif
 }`;
 
     const WAKE_FS = `
@@ -771,7 +737,6 @@ void main(){
         gl.texParameterf(gl.TEXTURE_2D, ext.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(want, gl.getParameter(ext.MAX_TEXTURE_MAX_ANISOTROPY_EXT) || 1));
       }
       gl.enable(gl.DEPTH_TEST);
-      if (TW.q && TW.q.has('oceandbg')) (TW.ocean.debugTex || (TW.ocean.debugTex = {}))[name] = px;
       return { tex, out };
     }
     // statistics of a baked chop texture: gain that brings its slope to unit rms, and its mean height
@@ -797,9 +762,9 @@ void main(){
 
     const varCache = Object.create(null);
     function compileVariant(q) {
-      const k = (q <= 0 ? 0 : q >= 2 ? 2 : 1) + (TW.ocean.debugShore ? 8 : 0);
+      const k = (q <= 0 ? 0 : q >= 2 ? 2 : 1);
       if (varCache[k]) return varCache[k];
-      const def = (q <= 0 ? '#define OCEAN_LOW\n' : q >= 2 ? '#define OCEAN_RAIN\n' : '') + (TW.ocean.debugShore ? '#define OCEAN_DEBUG_SHORE\n' : '');
+      const def = (q <= 0 ? '#define OCEAN_LOW\n' : q >= 2 ? '#define OCEAN_RAIN\n' : '');
       return (varCache[k] = TW.glx.program(def + VS, def + FS, 'ocean-q' + q));
     }
 
@@ -821,7 +786,6 @@ void main(){
         detA = a.tex; detB = b.tex;
         detK[0] = a.out.gain; detK[1] = b.out.gain; detK[2] = a.out.mean; detK[3] = b.out.mean;
         laceTex = bake(BAKE_LACE_FS, 'ocean-bake-lace', null, equaliseLace).tex;
-        TW.ocean.bakeStats = { a: a.out, b: b.out };
         prog = compileVariant(q);
         wakeProg = TW.glx.program(TW.glsl.fsvs, WAKE_FS, 'ocean-wake');
         wakeN = q <= 0 ? 256 : 512;
@@ -872,7 +836,6 @@ void main(){
         else prog.set4f('uGoldGlow', 0, 5.2, 0, 0);
         prog.set4f('uDetK', detK[0], detK[1], detK[2], detK[3]);
         if (TW.sky && TW.sky.drift) gl.uniform4fv(prog.loc('uSkyDrift'), TW.sky.drift);
-        if (TW.sky && TW.sky.heartU) { const hu = TW.sky.heartU(); gl.uniform4fv(prog.loc('uHeartA'), hu.subarray(0, 4)); gl.uniform4fv(prog.loc('uHeartB'), hu.subarray(4, 8)); }
         mesh.draw();
         gl.activeTexture(gl.TEXTURE0);
       },

@@ -1,87 +1,7 @@
-// LÕI (Fable). Trò kéo dây, viết thuần để thử được bằng Node.
-//
-// Độ căng dây t chạy 0..1.
-//   Giữ tay: dây căng dần, cá kéo càng mạnh thì căng càng nhanh.
-//   Nhả tay: dây chùng dần.
-//   Giữ độ căng trong vùng an toàn [SAFE_LO, SAFE_HI] thì cá mỏi dần; đủ stamina giây là kéo lên.
-//   Căng tối đa quá SNAP_MS thì đứt dây. Chùng hẳn quá SLACK_MS thì cá sổng.
-//   Ngay sau khi cá cắn có một quãng GRACE_MS dây đứng yên, nhịp giãy chưa chạy.
-// Mọi con số chỉnh tay nằm trong TUNE để chỉnh trên điện thoại không phải lục code.
+// LÕI (Fable). Trò giật cá theo nhịp kim: timing tạo một ván, advance quay kim, judge chấm lần bấm.
 (function () {
-  var TUNE = {
-    SAFE_LO: 0.35,
-    SAFE_HI: 0.8,
-    REEL_RATE: 0.3,    // căng thêm mỗi giây khi giữ, cá đang nghỉ
-    PULL_RATE: 1.14,   // 02/12: giảm 5% (1.2 -> 1.14)
-    PULL_IDLE: 0.25,   // cá kéo vẫn làm căng dây một chút dù đã nhả tay
-    SLACK_RATE: 0.6,   // chùng đi mỗi giây khi nhả
-    SNAP_MS: 525,      // 02/12: tăng 5% (500 -> 525)
-    SLACK_MS: 1260,    // 02/12: tăng 5% (1200 -> 1260)
-    START: 0.45,
-    GRACE_MS: 700,     // sau khi cá cắn: dây đứng yên chừng này để người chơi kịp đặt tay
-    // Nương tay cho người mới (ease 0..1, lõi game tự giảm dần theo số cá đã kéo lên):
-    EASE_GRACE_MS: 700,   // thêm thời gian đặt tay
-    EASE_PULL: 0.4,       // cá kéo yếu đi tới 40%
-    EASE_SNAP: 1.6,       // dây chịu căng tối đa lâu hơn tới 2,6 lần
-    EASE_SLACK: 1.3,      // dây chùng lâu hơn tới 2,3 lần mới sổng
-    EASE_STAMINA: 0.3     // cá mau mỏi hơn tới 30%
-  };
-
-  function create(fish, pattern, opts) {
-    var ease = opts && opts.ease > 0 ? Math.min(1, opts.ease) : 0;
-    // bậc cần: cá mau mỏi hơn 7% mỗi bậc; bậc dây: chịu căng lâu hơn 20% mỗi bậc (tối đa 5 bậc)
-    var rod = Math.min(5, (opts && opts.rod) | 0), line = Math.min(5, (opts && opts.line) | 0);
-    return {
-      ease: ease,
-      graceMs: TUNE.GRACE_MS + TUNE.EASE_GRACE_MS * ease,
-      snapMs: TUNE.SNAP_MS * (1 + TUNE.EASE_SNAP * ease) * (1 + 0.2 * line),
-      slackMs0: TUNE.SLACK_MS * (1 + TUNE.EASE_SLACK * ease),
-      stamina: fish.stamina * (1 - TUNE.EASE_STAMINA * ease) * (1 - 0.07 * rod),
-      fish: fish,
-      pattern: pattern,
-      seg: 0,          // đoạn đang chạy
-      segMs: 0,        // đã chạy bao lâu trong đoạn
-      tension: TUNE.START,
-      tired: 0,        // số giây đã ghì trong vùng an toàn
-      overMs: 0,
-      slackMs: 0,
-      tell: null,      // 'bob' | 'line' | null: dấu báo đang hiện
-      pull: pattern.segments[0].pull,
-      done: null       // 'landed' | 'snapped' | 'escaped'
-    };
-  }
-
-  // Tiến một bước. Trả về trạng thái (sửa tại chỗ, không cấp phát mới).
-  function step(s, dtMs, holding) {
-    if (s.done) return s;
-    if (s.graceMs > 0) { s.graceMs -= dtMs; s.pull = 0; s.tell = null; return s; }
-    var segs = s.pattern.segments;
-    s.segMs += dtMs;
-    while (s.segMs >= segs[s.seg].ms) {
-      s.segMs -= segs[s.seg].ms;
-      s.seg = (s.seg + 1) % segs.length;
-    }
-    var cur = segs[s.seg];
-    var next = segs[(s.seg + 1) % segs.length];
-    s.pull = cur.pull * s.fish.strength * (1 - TUNE.EASE_PULL * s.ease);
-    var left = cur.ms - s.segMs;
-    s.tell = next.tell && left <= (next.tellMs || 0) ? next.tell : null;
-
-    var dt = dtMs / 1000;
-    if (holding) s.tension += (TUNE.REEL_RATE + TUNE.PULL_RATE * s.pull) * dt;
-    else s.tension += (TUNE.PULL_IDLE * s.pull - TUNE.SLACK_RATE) * dt;
-    if (s.tension > 1) s.tension = 1;
-    if (s.tension < 0) s.tension = 0;
-
-    if (s.tension >= 1) s.overMs += dtMs; else s.overMs = 0;
-    if (s.tension <= 0) s.slackMs += dtMs; else s.slackMs = 0;
-    if (s.tension >= TUNE.SAFE_LO && s.tension <= TUNE.SAFE_HI) s.tired += dt;
-
-    if (s.overMs >= s.snapMs) s.done = 'snapped';
-    else if (s.slackMs >= s.slackMs0) s.done = 'escaped';
-    else if (s.tired >= s.stamina) s.done = 'landed';
-    return s;
-  }
+  // Hai mốc màu dây câu (boat.js): dưới giữa vùng là chùng, trên SAFE_HI là căng báo động.
+  var TUNE = { SAFE_LO: 0.35, SAFE_HI: 0.8 };
 
   function comfort(day, stamina) {
     const early = Math.max(0, Math.min(1, (7-day)/4));
@@ -192,5 +112,5 @@
     s.blessed = on;
     setZone(s,(s.lo+s.hi)/2);
   }
-  CV.logic.reel = { comfort, bless, timing, judge, advance, TUNE: TUNE, create: create, step: step };
+  CV.logic.reel = { comfort, bless, timing, judge, advance, TUNE };
 })();

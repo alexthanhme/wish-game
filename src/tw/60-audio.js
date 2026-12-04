@@ -25,30 +25,6 @@
     squall: { sea: 1.00, lap: 0.92, breeze: 1.00, howl: 0.95, rain: 1.00, patter: 1.00, storm: 1.00 }
   };
 
-  // Danh mục 20 lớp âm thanh của Wish (phục vụ kiểm tra & báo cáo)
-  const LAYER_CATALOG = [
-    { id: 'musicPad',       group: 'music',   desc: 'Đệm pad ấm đổi màu theo 4 buổi (Bình minh, Trưa, Hoàng hôn, Đêm)' },
-    { id: 'musicPiano',     group: 'music',   desc: 'Đàn phím dạ & dây tơ nylon nhịp chậm, biến tấu dài 4 chương' },
-    { id: 'haloChime',      group: 'music',   desc: 'Chuông ngọc Rê Lydian khi Quầng sáng Cá Vàng hiện trên biển' },
-    { id: 'seaSwell',       group: 'amb',     desc: 'Sóng biển vỗ xa hai kênh trái/phải theo chu kỳ thở tự nhiên' },
-    { id: 'hullLap',        group: 'amb',     desc: 'Nước biển vỗ óc ách sát mạn thúng tre' },
-    { id: 'breeze',         group: 'amb',     desc: 'Gió biển thoảng nhẹ ấm áp ngoài vịnh' },
-    { id: 'windHowl',       group: 'amb',     desc: 'Gió rít trầm và gió giật từng cơn khi giông bão' },
-    { id: 'oarSplash',      group: 'sfx',     desc: 'Mái chèo khua nước và nhỏ giọt theo nhịp chèo thuyền' },
-    { id: 'bambooCreak',    group: 'sfx',     desc: 'Nan thúng tre và cạp lạt kẽo kẹt khi lắc sóng hoặc ghì cần' },
-    { id: 'seagull',        group: 'sfx',     desc: 'Chim hải âu gọi nhau thưa thớt ban ngày (ngẫu nhiên trái/phải)' },
-    { id: 'nightInsects',   group: 'amb',     desc: 'Dế vọng từ bờ vào ban đêm' },
-    { id: 'rainCurtain',    group: 'amb',     desc: 'Màn mưa rào ấm áp trải rộng trên mặt biển' },
-    { id: 'hatPatter',      group: 'amb',     desc: 'Hạt mưa rơi lộp độp trên vành nón lá và nan thúng tre' },
-    { id: 'bigWave',        group: 'sfx',     desc: 'Sóng lớn đập mạnh vào mạn thúng kèm bọt nước xối' },
-    { id: 'thunder',        group: 'sfx',     desc: 'Sấm rền nhiều tầng đồng bộ khoảng cách tia sét' },
-    { id: 'rodCast',        group: 'fishing', desc: 'Tiếng vung cần tre dẻo lướt gió khi thả câu' },
-    { id: 'bobberDrop',     group: 'fishing', desc: 'Tiếng phao gỗ rơi chạm mặt nước tõm nhẹ' },
-    { id: 'fishBite',       group: 'fishing', desc: 'Tiếng cá cắn câu rút phao chìm sâu' },
-    { id: 'lineTension',    group: 'fishing', desc: 'Tiếng dây cước & cần tre căng êm khi ghì và cảnh báo quá căng' },
-    { id: 'fishCatch',      group: 'fishing', desc: 'Tiếng cá quẫy nước, cá lên thúng tre và nét nhạc riêng cho cá hiếm/cá vàng' }
-  ];
-
   const TAPS = ['amb', 'sfx', 'mus', 'rev', 'sea', 'wind', 'rain', 'night'];
 
   function loadAudioPrefs() {
@@ -698,10 +674,6 @@
         const tens = rig.tension || 0;
         const pull = rig.pull || 0;
 
-        if (Gst.holding && tens > 0.22 && tens <= 0.78 && fishWatch.strainCD <= 0) {
-          biteApi.lineStrain(ctx, now, sfx, tens);
-          fishWatch.strainCD = 0.26 - 0.08 * tens;
-        }
         const tellJustStarted = rig.tell && !fishWatch.prevTell;
         if ((tellJustStarted || pull > 0.62) && fishWatch.thrashCD <= 0) {
           biteApi.fishThrash(ctx, now, sfx, Math.max(pull, tellJustStarted ? 0.7 : 0.5));
@@ -993,12 +965,6 @@
           bambooCreak(clamp(data.strength || 0.6, 0.3, 1));
           waterLap(0.8);
           break;
-        case 'mood':
-          // Nếu đổi thời tiết thủ công sau lúc khởi động (ví dụ TW.weather.set('storm'))
-          if (TW.state && TW.state.frame > 3 && data.id && WEATHER_PROFILES[data.id]) {
-            meta.manualMood = data.id;
-          }
-          break;
         case 'ui:click':
           toneShot({ type: 'sine', f0: 360, f1: 260, dur: 0.055, g: 0.09, atk: 0.004 });
           break;
@@ -1043,7 +1009,6 @@
           storm: Math.round(sm.storm * 100) / 100
         },
         music: mInfo,
-        layerCount: LAYER_CATALOG.length,
         peak: Math.round(meter.peak * 1e4) / 1e4,
         rms: meter.n ? Math.round(Math.sqrt(meter.sum / meter.n) * 1e4) / 1e4 : 0
       };
@@ -1174,10 +1139,6 @@
         : null;
     },
 
-    layers() {
-      return LAYER_CATALOG.slice();
-    },
-
     init() {
       if (inited) return;
       inited = true;
@@ -1254,7 +1215,7 @@
       }
       if (!eng || ctx.state !== 'running') return;
       try {
-        eng.update(dt, TW.state, TW.game && TW.game.hud);
+        eng.update(dt, TW.state);
       } catch (e) {
         fail(e);
         if (errors > 12) { eng = null; failed = true; sleep(); }
@@ -1366,112 +1327,5 @@
       }
       return d;
     },
-
-    // Đo kiểm tự động qua OfflineAudioContext: trả về peak, rms, clipped, năng lượng dải tần (>6 kHz) và từng nhánh
-    selfTest(o) {
-      if (Array.isArray(o)) {
-        const out = [];
-        return o.reduce((p, s) => p.then(() => A.selfTest(s)).then((r) => { out.push(r); }), Promise.resolve()).then(() => out);
-      }
-      o = o || {};
-      const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
-      const sr = o.sr || 44100, dur = o.dur || 8, NCH = TAPS.length + 2, t0 = performance.now();
-      const oc = new OAC(NCH, Math.ceil(sr * dur), sr), st = o.state || {};
-      const S = JSON.parse(JSON.stringify(TW.state));
-      S.phase = st.phase || 'sailing';
-      if (st.hour !== undefined) { S.hour = st.hour; S._testHour = st.hour; }
-      if (st.storm !== undefined) S.storm = st.storm;
-      if (st.rain !== undefined) S.rain = st.rain;
-
-      const e = Engine(oc, { offline: true, skipGlobalMusic: false });
-      if (st.mood) e.setManualMood(st.mood);
-      e.setMaster(1, 0);
-
-      const merger = oc.createChannelMerger(NCH), split = oc.createChannelSplitter(2);
-      e.master.connect(split);
-      split.connect(merger, 0, 0);
-      split.connect(merger, 1, 1);
-      TAPS.forEach((n, i) => {
-        const g = oc.createGain();
-        g.channelCount = 1;
-        g.channelCountMode = 'explicit';
-        g.channelInterpretation = 'speakers';
-        e.taps[n].connect(g);
-        g.connect(merger, 0, i + 2);
-      });
-      oc.destination.channelInterpretation = 'discrete';
-      merger.connect(oc.destination);
-
-      const evs = (o.events || []).slice().sort((a, b) => a[0] - b[0]), step = 0.1;
-      const tick = (t) => {
-        S.boat.roll = 0.1 * Math.sin(t * 1.1) * (0.2 + S.storm);
-        S.boat.pitch = 0.08 * Math.sin(t * 0.85 + 1) * (0.2 + S.storm);
-        if (o.tick) o.tick(t, S, e);
-        while (evs.length && evs[0][0] <= t) {
-          const ev = evs.shift();
-          if (ev[1] === 'mood') e.setManualMood(ev[2]);
-          else e.event(ev[1], ev[2] || {});
-        }
-        e.update(step, S, null);
-      };
-      for (let k = 1; k * step < dur - 0.01; k++) {
-        const t = k * step;
-        oc.suspend(t).then(() => { try { tick(t); } catch (err) { fail(err); } oc.resume(); });
-      }
-      tick(0);
-
-      return oc.startRendering().then((buf) => {
-        const n = buf.length, L = buf.getChannelData(0), R = buf.getChannelData(1);
-        const r4 = (x) => Math.round(x * 1e4) / 1e4;
-        let peak = 0, sum = 0, clipped = 0;
-        const a1 = 1 - Math.exp(-TAU * 250 / sr);
-        const a2 = 1 - Math.exp(-TAU * 2000 / sr);
-        const a3 = 1 - Math.exp(-TAU * 6000 / sr);
-        let l1 = 0, l2 = 0, l3 = 0;
-        const bands = [0, 0, 0, 0];
-        for (let i = 0; i < n; i++) {
-          const l = L[i], r = R[i], a = Math.max(Math.abs(l), Math.abs(r)), m = 0.5 * (l + r);
-          if (a > peak) peak = a;
-          if (a >= 0.999) clipped++;
-          sum += 0.5 * (l * l + r * r);
-          l1 += a1 * (m - l1);
-          l2 += a2 * (m - l2);
-          l3 += a3 * (m - l3);
-          bands[0] += l1 * l1;
-          bands[1] += (l2 - l1) * (l2 - l1);
-          bands[2] += (l3 - l2) * (l3 - l2);
-          bands[3] += (m - l3) * (m - l3);
-        }
-        const bt = bands[0] + bands[1] + bands[2] + bands[3] + 1e-12;
-        const tapStats = {};
-        TAPS.forEach((name, i) => {
-          const d = buf.getChannelData(i + 2);
-          let p = 0, s = 0;
-          for (let j = 0; j < n; j++) { const a = Math.abs(d[j]); if (a > p) p = a; s += a * a; }
-          tapStats[name] = [r4(Math.sqrt(s / n)), r4(p)];
-        });
-        // Khôi phục firstFrame của CV.audio.music để phiên thật không giữ tham chiếu OfflineAudioContext
-        if (window.CV && CV.audio && CV.audio.music && eng) {
-          CV.audio.music.attach(ctx, eng.musIn, eng.taps, eng.revIn);
-        }
-        return {
-          name: o.name || '',
-          dur,
-          renderMs: Math.round(performance.now() - t0),
-          peak: r4(peak),
-          rms: r4(Math.sqrt(sum / n)),
-          clipped,
-          bandsPct: {
-            low250: Math.round(1000 * bands[0] / bt) / 10,
-            mid2k: Math.round(1000 * bands[1] / bt) / 10,
-            upper6k: Math.round(1000 * bands[2] / bt) / 10,
-            above6k: Math.round(1000 * bands[3] / bt) / 10
-          },
-          taps_rms_peak: tapStats,
-          info: e.info(),
-          errors
-        };
-      });
-    }
   };
 })();

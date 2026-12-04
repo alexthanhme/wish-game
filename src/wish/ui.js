@@ -7,7 +7,7 @@
   const TW = window.TW, S = TW.state;
   const PAL = CV.data.palette;
   const RARE = { common: 'Thường gặp', uncommon: 'Ít gặp', rare: 'Hiếm', golden: 'Huyền thoại' };
-  let el = {}, lastHint = '', lastCount = '', showFps = false, fpsT = 0, lastShow = null, lastWish = null, lastCoach = -1;
+  let el = {}, lastHint = '', lastCount = '', showFps = false, fpsT = 0, lastShow = null, lastWish = null;
 
   function mk(parent, cls, text) { const d = document.createElement('div'); d.className = cls; if (text) d.textContent = text; parent.appendChild(d); return d; }
   // Cá dưới 1 kg ghi theo gam để con cá cơm không thành "0,02 kg".
@@ -177,10 +177,7 @@
     el.hint = mk(ui, 'w-hint');
     el.sub = mk(ui, 'w-sub');
     
-    el.bar = mk(ui, 'w-bar'); el.safe = mk(el.bar, 'w-safe'); el.fill = mk(el.bar, 'w-fill');
     installControls(ui);
-    const T = CV.logic.reel.TUNE;
-    el.safe.style.bottom = T.SAFE_LO * 100 + '%'; el.safe.style.height = (T.SAFE_HI - T.SAFE_LO) * 100 + '%';
     el.book = button(ui, 'w-btn w-book', t('Sổ cá'), () => { TW.game.panel(true); });
     el.shop = button(ui, 'w-btn w-shop', t('Nâng cấp'), () => TW.game.panel('shop'));
     el.dial = mk(ui, 'w-dial');
@@ -255,7 +252,7 @@
       const label=()=>{cap.textContent=CV.i18n.lang()==='vi'?'Chỉnh độ trễ ':'Tap delay ';};
       label();CV.i18n.onChange?.(label);
       sel.value=String(TW.game.lagMs());
-      sel.onchange=()=>{try{localStorage.setItem('wish.lag',sel.value);}catch(e){}};
+      sel.onchange=()=>{TW.game.lagMs(sel.value);};
       ['pointerdown','click'].forEach(n=>row.addEventListener(n,e=>e.stopPropagation()));
       row.appendChild(cap);row.appendChild(sel);settings.appendChild(row);
     }
@@ -494,6 +491,32 @@
     draw(0);
   }
 
+  function renderGear(shop,refresh) {
+    const g=TW.game, P=g.prog();
+    const boatLevel=P.family.boatLevel||(P.boat==='thuyen-go'?1:0);
+    if(boatLevel<2){
+      const cost=boatLevel?220:CV.logic.zones.woodenBoatPrice;
+      const buyBoat=button(shop,'w-row',t(boatLevel?'Mui và đèn bão':'Ghe gỗ (đi Khơi xa)')+' · '+cost+t(' xu'),()=>{
+        if(P.coins<cost)return;P.coins-=cost;P.boat='thuyen-go';P.family.boatLevel=boatLevel+1;g.persist();refresh();
+      });buyBoat.disabled=P.coins<cost;
+    }
+    // 02/12: mỗi dòng ghi đúng tác dụng của bậc kế tiếp
+    const vi = CV.i18n.lang() === 'vi';
+    const nextRod = n => vi ? 'Bậc ' + n + ': vùng xanh rộng thêm 16%, cá nặng thêm 4%' : 'Level ' + n + ': green zone +16%, fish 4% heavier';
+    const nextLine = n => (vi ? 'Bậc ' + n + ': kim chậm hơn 10%' : 'Level ' + n + ': needle 10% slower') +
+      (Math.ceil(n / 2) > Math.ceil((n - 1) / 2) ? (vi ? ', thêm 1 lượt bấm lệch' : ', +1 miss allowed') : '');
+    const maxed = vi ? 'Đã nâng tối đa' : 'Fully upgraded';
+    [['rod', t('Cần câu'), P.rod < 5 ? nextRod(P.rod + 1) : maxed], ['line', t('Dây câu'), P.line < 5 ? nextLine(P.line + 1) : maxed]].forEach((it) => {
+      const lvl = P[it[0]], cost = g.price(it[0]), can = cost && P.coins >= cost;
+      const r = button(shop, 'w-row' + (can ? ' w-can' : ' w-cannot'), '', () => { if (g.buy(it[0])) refresh(); });
+      r.disabled = !can;
+      const a = mk(r, 'w-rmain');
+      mk(a, 'w-rname', it[1] + t(' · bậc ') + lvl + '/5');
+      mk(a, 'w-rsub', it[2]);
+      mk(r, 'w-rprice', cost ? t('Nâng: ') + cost + t(' xu') : t('Tối đa'));
+    });
+  }
+
   function renderPanel() {
     const g = TW.game, P = g.prog(), pack = g.pack(), j = (P.journal[P.packId] || {}), p = el.panel;
     p.textContent = '';
@@ -509,34 +532,8 @@
         if(!look?.renderPreview)continue;
         const preview=mk(shop,'w-up-preview');look.renderPreview(preview,lvl);
       }
-      if(boatLevel<2){
-        const cost=boatLevel?220:CV.logic.zones.woodenBoatPrice;
-        const buyBoat=button(shop,'w-row',(boatLevel?'Mui và đèn bão':'Ghe gỗ (đi Khơi xa)')+' · '+cost+t(' xu'),()=>{
-          if(P.coins<cost)return;P.coins-=cost;P.boat='thuyen-go';P.family.boatLevel=boatLevel+1;g.persist();renderPanel();
-        });buyBoat.disabled=P.coins<cost;
-      }
-      // 02/12: mỗi dòng ghi đúng tác dụng của bậc kế tiếp
-      const vi = CV.i18n.lang() === 'vi';
-      const nextRod = n => vi ? 'Bậc ' + n + ': vùng xanh rộng thêm 16%, cá nặng thêm 4%' : 'Level ' + n + ': green zone +16%, fish 4% heavier';
-      const nextLine = n => (vi ? 'Bậc ' + n + ': kim chậm hơn 10%' : 'Level ' + n + ': needle 10% slower') +
-        (Math.ceil(n / 2) > Math.ceil((n - 1) / 2) ? (vi ? ', thêm 1 lượt bấm lệch' : ', +1 miss allowed') : '');
-      const maxed = vi ? 'Đã nâng tối đa' : 'Fully upgraded';
-      [['rod', t('Cần câu'), P.rod < 5 ? nextRod(P.rod + 1) : maxed], ['line', t('Dây câu'), P.line < 5 ? nextLine(P.line + 1) : maxed]].forEach((it) => {
-        const lvl = P[it[0]], cost = g.price(it[0]), can = cost && P.coins >= cost;
-        const r = button(shop, 'w-row' + (can ? ' w-can' : ' w-cannot'), '', () => { if (g.buy(it[0])) renderPanel(); });
-        const a = mk(r, 'w-rmain');
-        mk(a, 'w-rname', it[1] + t(' · bậc ') + lvl + '/5');
-        mk(a, 'w-rsub', it[2]);
-        mk(r, 'w-rprice', cost ? t('Nâng: ') + cost + t(' xu') : t('Tối đa'));
-      });
+      renderGear(shop,renderPanel);
       if (P.boat === 'thuyen-go') mk(p, 'w-pnote', t('Ông lão đang có thuyền gỗ: chèo nhanh hơn.'));
-      // chơi lại từ đầu: bấm 2 lần để khỏi lỡ tay; giữ sổ cá, kỷ lục và kết cục đã gặp
-      let sure = false;
-      const foot = mk(p, 'w-pfoot');
-      const reset = button(foot, 'w-mini w-reset', '↺ ' + t('Chơi lại từ đầu'), () => {
-        if (!sure) { sure = true; reset.textContent = 'OK?'; return; }
-        g.restart(); location.reload();
-      });
       return;
     }
     renderJournal(p,P,pack,j);
@@ -550,7 +547,7 @@
       (f.needed > 1 ? ' · ' + f.hits + '/' + f.needed : '');
   }
   function update(dt) {
-    const G = TW.game.state, T = CV.logic.reel.TUNE, halo = TW.game.halo;
+    const G = TW.game.state, halo = TW.game.halo;
     TW.home.update();
     if(!TW.awaitStart && !G.tutStep && (G.state==='sail'||G.state==='home'||G.state==='show'))TW.rankings.checkpoint(TW.game.prog());
     TW.seaNews.update(dt);
@@ -592,10 +589,7 @@
     const hint = lesson || loveTip || (G.panel ? '' : G.state === 'result' ? t(G.msg) :
       G.state === 'fight' ? [G.cast && G.cast.sharkBite && (CV.i18n.lang() === 'en' ? '🦈 A shark fin trails your line!' : '🦈 Vây cá mập bám theo dây!'), G.fight.feedback && t(G.fight.feedback) + ' · ' + t('Dây bền giữ lại cá!'), G.fight.needed > 1 && (G.fight.hits + '/' + G.fight.needed)].filter(Boolean).join(' · ') : '');
     if (hint !== lastHint) { lastHint = hint; el.hint.textContent = hint; el.hint.classList.toggle('w-big', G.state === 'result' || G.state === 'fight'); el.hint.classList.toggle('w-goldtxt', halo.on && (sail || G.state === 'wait')); }
-    // lời nhắc từng nhịp mờ dần từ con cá thứ tư
     const fighting = G.state === 'fight' && G.fight;
-    const co = fighting && G.coach && !(G.fight.graceMs > 0) ? 0.25 + 0.75 * G.coachK : 1;
-    if (co !== lastCoach) { lastCoach = co; el.hint.style.opacity = co; }
     const P = TW.game.prog(), atHome = !!(P && P.family && P.family.atHome), modal = atHome || !!G.panel || G.state === 'wish';
     updateNotices(modal || racing || question || G.menu || G.photo || G.state==='show' || TW.awaitStart,atHome,P.family.stamina);
     const clear=!modal && !racing && !question && !G.menu && !G.photo && !TW.awaitStart;
@@ -674,5 +668,5 @@
 
     if (showFps) { fpsT -= dt; if (fpsT <= 0) { fpsT = 0.5; el.fps.textContent = TW.stats.fps + ' fps · q' + TW.quality.level + ' · ' + TW.canvas.width + '×' + TW.canvas.height + ' · ×' + TW.quality.scale.toFixed(2); } }
   }
-  TW.ui = { init, update };
+  TW.ui = { init, update, renderGear };
 })();

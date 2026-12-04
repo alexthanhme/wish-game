@@ -402,24 +402,22 @@
     function buy(d,label,cost,affection,fn,owned=false,raw=false){
       if(!raw)cost=fee(cost);
       const gain=Math.min(affection,caps[h.house]-h.love);
-      button(d,t(label)+' ('+(gain>=0?'+':'')+gain+' ♥, −'+cost+' xu)',()=>{
+      button(d,t(label)+' ('+(gain>=0?'+':'')+gain+' ♥, −'+cost+t(' xu')+')',()=>{
         if(p.coins<cost||owned)return;
         p.coins-=cost;feelings(affection);fn();commit();if(h.giftScene)sheet.scrollTop=0;
       },owned||cost>p.coins);
     }
     const gear=group(local('Đồ nghề','Equipment'));
-    for(const [k,name] of [['rod','Cần'],['line','Dây']])if(game().price(k))button(gear,name+' · '+game().price(k)+' xu',()=>{game().buy(k);commit();},p.coins<game().price(k));
-    const level=h.boatLevel||(p.boat==='thuyen-go'?1:0);
-    if(level<2)buy(gear,level?'Mui và đèn bão':'Ghe gỗ (đi Khơi xa)',level?220:CV.logic.zones.woodenBoatPrice,0,()=>{p.boat='thuyen-go';h.boatLevel=level+1;},false,true);
+    TW.ui.renderGear(gear,render);
     buy(gear,'Mồi đặc biệt · một chuyến',15,0,()=>{h.baitReady=true;},h.baitReady);
     buy(gear,'Đèn câu đêm',50,0,()=>{h.nightLamp=true;},h.nightLamp);
     const house=group(local('Nhà cửa','House'));
-    if(h.house<3)buy(house,'Nâng nhà · '+houses[h.house+1]+local(' · bữa tối '+portions[h.house]+'→'+portions[h.house+1]+' con cá',' · dinner '+portions[h.house]+'→'+portions[h.house+1]+' fish'),prices[h.house],0,()=>{h.house++;});
+    if(h.house<3)buy(house,local('Nâng nhà · ','Upgrade home · ')+t(houses[h.house+1])+local(' · bữa tối '+portions[h.house]+'→'+portions[h.house+1]+' con cá',' · dinner '+portions[h.house]+'→'+portions[h.house+1]+' fish'),prices[h.house],0,()=>{h.house++;});
     const gifts=group(local('Quà cho Nhã','Gifts for Nhã'));
     buy(gifts,'Tặng quà · vải hoa',8,5,()=>{h.scene='gift';});
     for(const [id,name,cost,love] of TW.story.gifts)buy(gifts,name,Math.round(cost*giftPrice[h.house]),Math.round(love*giftLove[h.house]),()=>{(h.jewels||={})[id]=true;h.giftScene=id;},h.jewels?.[id]);
     const village=group(local('Nợ và làng','Debt and village'));
-    if(h.debt){const amount=Math.min(p.coins||h.debt,h.debt);buy(village,'Trả nợ · còn '+h.debt+' xu',amount,0,()=>{h.debt-=amount;},false,true);}
+    if(h.debt){const amount=Math.min(p.coins||h.debt,h.debt);buy(village,local('Trả nợ · còn ','Repay debt · balance ')+h.debt+t(' xu'),amount,0,()=>{h.debt-=amount;},false,true);}
     buy(village,'Thuốc cho bà Ba',30,0,()=>{h.flags.helpedBa=true;h.baitUntil=h.day+3;},h.flags.helpedBa);
     if(h.day>=15)buy(village,'Góp sửa đình',100,0,()=>{h.flags.temple=true;},h.flags.temple);
   }

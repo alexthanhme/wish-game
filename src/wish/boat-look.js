@@ -286,7 +286,6 @@ void main(){
     const S = TW.state;
     const rg = (TW.game && TW.game.rig) || null;
     const on = !!(rg && rg.active);
-    const holding = !!(TW.game && TW.game.state && TW.game.state.holding);
     const tens = on && rg.fighting ? (rg.tension || 0) : 0;
     let targetYaw = -0.34;
     if (on && Number.isFinite(rg.rx) && Number.isFinite(rg.rz)) {
@@ -298,7 +297,7 @@ void main(){
     restKSt = TW.damp(restKSt, on ? 0 : 1, 6, dt);
 
     const castSwing = on && rg.flight < 1 ? Math.sin(rg.flight * Math.PI) * -0.26 : 0;
-    const elev = TW.lerp(0.79 + (holding && rg && rg.fighting ? 0.12 : 0) + castSwing, 0.74 + 0.03 * Math.sin(S.time * 1.6), restKSt) * (1 - hoistSt) + 1.12 * hoistSt;
+    const elev = TW.lerp(0.79 + castSwing, 0.74 + 0.03 * Math.sin(S.time * 1.6), restKSt) * (1 - hoistSt) + 1.12 * hoistSt;
     const sy = Math.sin(rodYawSt), cy = Math.cos(rodYawSt), ce = Math.cos(elev), se = Math.sin(elev);
     const axX = sy * ce, axY = se, axZ = cy * ce;
 
@@ -314,8 +313,9 @@ void main(){
     const rodLen = 2.22;
     const p0 = hdR;
     const p1 = [p0[0] + axX * (rodLen * 0.38), p0[1] + axY * (rodLen * 0.38), p0[2] + axZ * (rodLen * 0.38)];
-    const p2 = [p0[0] + axX * (rodLen * 0.74), p0[1] + axY * (rodLen * 0.74) - bend * 0.44, p0[2] + axZ * (rodLen * 0.74)];
-    const p3 = [p0[0] + axX * (rodLen * (1 - 0.11 * bend)), p0[1] + axY * (rodLen * (1 - 0.08 * bend)) - bend * 1.12, p0[2] + axZ * (rodLen * (1 - 0.11 * bend))];
+    const sideBend = on && rg.fighting ? (TW.boat.bobber.sideBend || 0) : 0;
+    const p2 = [p0[0] + axX * (rodLen * 0.74) + cy * sideBend * 0.5, p0[1] + axY * (rodLen * 0.74) - bend * 0.44, p0[2] + axZ * (rodLen * 0.74) - sy * sideBend * 0.5];
+    const p3 = [p0[0] + axX * (rodLen * (1 - 0.11 * bend)) + cy * sideBend, p0[1] + axY * (rodLen * (1 - 0.08 * bend)) - bend * 1.12, p0[2] + axZ * (rodLen * (1 - 0.11 * bend)) - sy * sideBend];
 
     rodB.clear();
     // Ốp thân cần nâng cấp ôm khít trục gốc boat.js (dày hơn 4mm để phủ sạch màu tre mộc, không bao giờ bị 2 cần)

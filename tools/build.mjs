@@ -68,10 +68,6 @@ html,body{margin:0;height:100%;background:#0a1424;overflow:hidden;overscroll-beh
 .w-news-ask{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}.w-news-ask:empty{display:none}.w-news-ask button{flex:1 1 40%;min-height:44px;border-radius:11px;border:1px solid #ae9366;background:#2b4438;color:#fff2d5;font:600 13px/1.2 "Be Vietnam Pro",system-ui;cursor:pointer;padding:6px 8px}
 .w-showing .w-news,.w-showing .w-nha{visibility:hidden}
 .w-count{position:absolute;z-index:2;left:calc(var(--hud-edge) + 12px + env(safe-area-inset-left,0px));top:calc(29px + env(safe-area-inset-top,0px));text-align:left;font:600 11.5px/1.2 system-ui;color:#ffe29a;opacity:.96;white-space:nowrap;text-shadow:none}
-.w-bar{position:absolute;right:14px;top:32%;height:36%;width:10px;border-radius:6px;background:rgba(3,6,12,.55);outline:1px solid rgba(240,230,210,.35);opacity:0;transition:opacity .25s;overflow:hidden}
-.w-bar.w-show{opacity:1}
-.w-safe{position:absolute;left:0;right:0;background:rgba(240,230,210,.22)}
-.w-fill{position:absolute;left:0;right:0;bottom:0;height:0}
 .w-stick,.w-action{position:absolute;pointer-events:auto;touch-action:none;box-sizing:border-box;border-radius:50%;background:rgba(8,22,34,.72);border:2px solid #dbd3b789;color:#fff;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
 .w-stick{width:112px;height:112px;background-clip:padding-box;border:6px solid transparent;left:calc(var(--hud-edge) + env(safe-area-inset-left,0px));bottom:calc(68px + env(safe-area-inset-bottom,0px))}
 .w-action{width:92px;height:92px;right:calc(var(--hud-edge) + env(safe-area-inset-right,0px));bottom:calc(74px + env(safe-area-inset-bottom,0px));font:700 15px system-ui;cursor:pointer;border-color:#edce86;transition:transform .1s,background .15s,border-color .15s,box-shadow .15s}
@@ -122,9 +118,9 @@ html,body{margin:0;height:100%;background:#0a1424;overflow:hidden;overscroll-beh
 .w-rsub{font-size:13px;opacity:.78;margin-top:2px}
 .w-rprice{font-size:14px;font-weight:600;color:#ffd778;white-space:nowrap;margin-left:10px}
 .w-pnote{font-size:13px;opacity:.75;margin-top:8px;margin-bottom:14px}
-.w-pfoot,.w-home-foot{display:flex;gap:14px;justify-content:center;margin-top:26px;opacity:.55}
-.w-mini,#tw-root .w-home .w-home-foot button{all:unset;cursor:pointer;pointer-events:auto;font:600 11px/1 "Be Vietnam Pro",sans-serif;color:#d8cdb8;padding:10px 4px;text-decoration:underline;text-underline-offset:3px}
-.w-mini.w-reset,#tw-root .w-home .w-home-foot button+button{color:#e9b4a6}
+.w-home-foot{display:flex;gap:14px;justify-content:center;margin-top:26px;opacity:.55}
+#tw-root .w-home .w-home-foot button{all:unset;cursor:pointer;pointer-events:auto;font:600 11px/1 "Be Vietnam Pro",sans-serif;color:#d8cdb8;padding:10px 4px;text-decoration:underline;text-underline-offset:3px}
+#tw-root .w-home .w-home-foot button+button{color:#e9b4a6}
 .w-wish{position:absolute;inset:0;z-index:25;pointer-events:auto;display:none;align-items:center;justify-content:center;background:rgba(10,6,2,.72);text-shadow:none;padding:20px}
 .w-wish:not([hidden]){display:flex}
 .w-wbox{max-width:420px;text-align:center;border:1px solid rgba(255,215,120,.5);border-radius:18px;padding:22px 20px;background:rgba(24,14,4,.88)}
@@ -190,7 +186,6 @@ html,body{margin:0;height:100%;background:#0a1424;overflow:hidden;overscroll-beh
 #tw-top-actions button{position:static;width:100%;height:auto;margin:0;padding:8px 12px;border:0;background:transparent;text-align:left;font:600 13px system-ui;display:flex;align-items:center;justify-content:flex-start;gap:10px;opacity:1}
 #tw-top-actions .w-abtn:after{content:attr(title)}#tw-top-actions .w-lang:after{display:none}
 #tw-top-actions button:hover{background:#34535a}
-#tw-ui [hidden]{display:none!important}
 .w-shop,.w-book,.w-housebtn{top:calc(var(--head) + 84px);bottom:auto;right:auto;width:72px;height:48px;min-height:44px;background:var(--glass);border:var(--rule);border-radius:12px;gap:3px}
 .w-housebtn,.w-shop,.w-book{left:auto;right:max(12px,env(safe-area-inset-right))}.w-housebtn{top:calc(var(--head) + 84px)}.w-shop{top:calc(var(--head) + 138px)}.w-book{top:calc(var(--head) + 192px)}
 .w-sub{top:calc(var(--head) + 61px);font:600 12px system-ui}
@@ -279,7 +274,7 @@ html,body{margin:0;height:100%;background:#0a1424;overflow:hidden;overscroll-beh
 #tw-ui button,#tw-top-actions summary,.w-home article,.w-news,.w-hint,.w-comic-answer,.w-wlead{text-align:center}
 #tw-top-actions button,#tw-ui .w-row,.w-home-mood{justify-content:center}
 #tw-top-actions summary{padding-inline:0}.w-home .w-home-mood strong{margin-left:0}
-#tw-ui .w-home .w-home-foot button,#tw-ui .w-pfoot button{flex:1;min-height:44px;text-align:center;box-sizing:border-box}
+#tw-ui .w-home .w-home-foot button{flex:1;min-height:44px;text-align:center;box-sizing:border-box}
 #tw-ui .w-mood{inset:calc(var(--head) + 72px) 0 auto;width:fit-content;max-width:calc(100% - 128px);margin:auto;padding:6px 10px;border-radius:10px;background:#112e36ed;pointer-events:none;transition:opacity .22s;z-index:3;text-shadow:none}
 #tw-ui .w-hint{left:0;right:0;margin-inline:auto}
 #tw-ui .w-halo-arrow{position:absolute;pointer-events:none;color:#ffd45d;font-size:22px;text-shadow:0 1px 4px #372400}
@@ -289,12 +284,12 @@ html,body{margin:0;height:100%;background:#0a1424;overflow:hidden;overscroll-beh
 .w-rank article,.w-journal>*{max-width:480px}.w-rank header,.w-journal .w-phead{border-bottom:1px solid #ba9d685c;padding:10px 0 17px;margin-bottom:16px}
 .w-rank h2,.w-journal .w-ptitle{color:#f8e7c1;font:normal clamp(29px,8vw,40px)/1.1 'Times New Roman',serif;letter-spacing:-.035em;margin:0}
 .w-rank header button,.w-journal .w-phead button{position:static;min-height:44px;min-width:44px;background:#10292e;border:1px solid #829b9666;color:#eee5d2;border-radius:24px}
-.w-rank nav,.w-catalog-filters{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-start;margin-bottom:16px}
+.w-rank nav,.w-catalog-filters{display:grid;justify-content:flex-start;margin-bottom:16px}
 .w-rank nav button,.w-catalog-filters button,.w-catalog-pages button{border:1px solid #78938f55;background:#122d32;color:#c5d5d0;border-radius:9px;min-height:44px;min-width:44px;padding:0 10px;font:600 13px system-ui;cursor:pointer}
 .w-rank nav button[aria-pressed=true],.w-catalog-filters button[aria-pressed=true]{background:#edd5a4;color:#233339;border-color:#edd5a4}
 /* 04/12 anh Thanh: tab canh đều. Bảng xếp hạng: 3 bảng chung + 2 bảng huyền thoại; Sổ cá: 5 bộ lọc một hàng */
-.w-rank nav{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}.w-rank nav button{grid-column:span 2;padding:0 4px;line-height:1.2}.w-rank nav button:nth-child(n+4){grid-column:span 3}
-.w-catalog-filters{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.w-catalog-filters button{padding:2px 3px;font-size:12px;line-height:1.2;white-space:normal}
+.w-rank nav{grid-template-columns:repeat(6,1fr);gap:6px}.w-rank nav button{grid-column:span 2;padding:0 4px;line-height:1.2}.w-rank nav button:nth-child(n+4){grid-column:span 3}
+.w-catalog-filters{grid-template-columns:repeat(5,1fr);gap:5px}.w-catalog-filters button{padding:2px 3px;font-size:12px;line-height:1.2;white-space:normal}
 .w-rank h3{font:normal 23px 'Times New Roman',serif;color:#eeddb8;margin:16px 0 10px}.w-rank ol{margin:0;list-style:none}
 .w-rank .w-place{padding:9px 12px;min-height:34px;border-color:#bdd2c51a;font-size:14px;font-weight:600}
 .w-rank .w-place strong,.w-standing strong{font-variant-numeric:tabular-nums;color:#f1e3c8}

@@ -27,7 +27,7 @@ const storage = {getItem:key=>saved.get(key) ?? null,setItem:(key,value)=>saved.
 const ctx = vm.createContext({ crypto, setTimeout, localStorage:storage,navigator:{language:'vi-VN'}, document: {body:new Element(),querySelector:()=>new Element(),createElement: () => new Element()}, URLSearchParams, performance });
 vm.runInContext(readFileSync(new URL('../functions/lib/name-rule.js',import.meta.url),'utf8'),ctx);
 ctx.window = ctx;
-for (const file of ['core/ns','data/i18n','data/fish','data/zones','logic/save','wish/game','wish/sea-events','logic/events','wish/art','wish/story','wish/leaderboard','wish/stages','wish/home']) {
+for (const file of ['core/ns','data/i18n','data/fish','data/zones','logic/save','wish/game','wish/sea-events','logic/events','wish/art','wish/story','wish/leaderboard','wish/stages','wish/home','data/palette','wish/ui']) {
   if (file === 'wish/game') {
     vm.runInContext(readFileSync(new URL('../src/logic/reel.js',import.meta.url),'utf8'),ctx);
     ctx.TW = {state:{},q:new URLSearchParams(),emit(){},boat:{rest:{}}};
@@ -196,7 +196,7 @@ ctx.TW.boat.rest = {px:0,pz:0};
 ctx.TW.state.hour = 6;
 ctx.TW.state.day = 1;
 ctx.TW.state.weatherMood = 'calm';
-for (const file of ['data/palette','data/weather','data/wishes','data/packs','logic/reel','logic/roll','data/seaNews','wish/seanews','wish/hud','wish/ui']) {
+for (const file of ['data/weather','data/wishes','data/packs','logic/reel','logic/roll','data/seaNews','wish/seanews','wish/hud']) {
   vm.runInContext(readFileSync(new URL('../src/'+file+'.js',import.meta.url),'utf8'),ctx);
 }
 game.restart();
@@ -314,8 +314,6 @@ for(const attentive of [true,false]){
         const catchInfo=ctx.CV.logic.roll({fishTable:game.fishTable(),dryStreak:0,rand:()=>vm.runInContext('Math.random()',ctx)});
         h.basket.push(catchInfo.fish.id);
       }
-      // 02/12: nợ quá ngày 7 là thua, người chơi chăm trả dần mỗi ngày
-      if(h.debt && day>=4){const amount=Math.min(p.coins,h.debt);p.coins-=amount;h.debt-=amount;}
       press('Ra biển');home.enter();
       const portions=[2,3,4,5][h.house];
       const targetUpgrade=([5,12,20][h.house]??Infinity)<=day;
@@ -323,6 +321,7 @@ for(const attentive of [true,false]){
         const spare=h.basket.find(id=>id!==h.request.fish) || h.basket[0];
         press('Bán '+ctx.CV.data.fish.find(f=>f.id===spare).name+' ·');
       }
+      if(h.debt && p.coins)press('Trả nợ ·');
       const upgrade=currentUI.all().find(el=>el.textContent?.startsWith('Nâng nhà') && !el.disabled);
       if(upgrade && [5,12,20][h.house]<=day && h.basket.length>portions)upgrade.onclick();
       if(h.love<50 && p.coins>=8)press('Tặng quà');

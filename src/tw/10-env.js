@@ -30,9 +30,7 @@
       dawn: 0,          // 0 night .. 1 full sunrise (ending)
       tide: 0,          // sea level offset in metres
       vortexStrength: 0,// 0..1 strength of the maelstrom at TW.world.vortex
-      beacons: [],      // [{ lit:0..1 (animated light level), kindled:bool, progress:0..1 }] parallel to TW.world.beacons
       litCount: 0,
-      heart: { hush: 0, t: -1, x: 0, y: 0, z: 0 },   // the Heartlight ignition (GAME writes): hush 0..1 = the held breath before the lamp catches; t = seconds since ignition (-1 before); x,y,z = the lamp
       cam: { pos: [0, 5.5, -15], target: [0, 1.6, 0], up: [0, 1, 0], fov: 55, near: 0.3, far: 7000 },
     };
 
@@ -256,17 +254,7 @@
       set4(O.boatVel, S.boat.vx, S.boat.vz, S.boat.speed, S.boat.hull);
       const vx = TW.world && TW.world.vortex;
       if (vx) set4(O.vortex, vx.x, vx.z, vx.r, S.vortexStrength); else set4(O.vortex, 0, 0, 1, 0);
-      const wb = (TW.world && TW.world.beacons) || [];
-      const nb = Math.min(8, wb.length);
-      set4(O.misc, nb, NW, TW.quality ? TW.quality.level : 1, env.seaScale);
-      for (let i = 0; i < 8; i++) {
-        const b = wb[i], sb = S.beacons[i];
-        if (i < nb && b) {
-          set4(O.beacons + i * 4, b.lamp[0], b.lamp[1], b.lamp[2], sb ? sb.lit : 0);
-          const heart = b.isHeart ? 1 : 0;
-          set4(O.beaconCol + i * 4, 1.0, heart ? 0.80 : 0.66, heart ? 0.52 : 0.30, S.time * (heart ? 0.42 : 0.55) + i * 1.9);
-        } else { set4(O.beacons + i * 4, 0, -1000, 0, 0); set4(O.beaconCol + i * 4, 0, 0, 0, 0); }
-      }
+      set4(O.misc, 0, NW, TW.quality ? TW.quality.level : 1, env.seaScale);
       buf.set(waveA, O.waveA); buf.set(waveB, O.waveB);
       gl.bindBuffer(gl.UNIFORM_BUFFER, ubo);
       gl.bufferSubData(gl.UNIFORM_BUFFER, 0, buf);
@@ -309,8 +297,8 @@ layout(std140) uniform Env {
   vec4 uBoatVel;      // x = vx, y = vz, z = speed (m/s), w = hull 0..1
   vec4 uVortex;       // xy = maelstrom centre (world x, z), z = radius (m), w = strength 0..1
   vec4 uMisc;         // x = beacon count, y = wave count, z = quality level 0..2, w = sea scale
-  vec4 uBeacons[8];   // xyz = lamp position, w = lit level 0..1
-  vec4 uBeaconCol[8]; // rgb = light colour, w = beam sweep angle (rad)
+  vec4 uBeacons[8];   // unused (always zero); kept so the block layout and offsets stay put
+  vec4 uBeaconCol[8]; // unused (always zero)
   vec4 uWaveA[8];     // xy = direction (xz plane), z = steepness, w = wavelength (m)
   vec4 uWaveB[8];     // x = phase speed (m/s), y = amplitude (m), z = phase offset
 };
@@ -392,17 +380,6 @@ vec3 twLanternAt(vec3 P){
   float a = uLantern.w/(1.0 + d2/(r0*r0)); a *= clamp(1.0 - d2/(r*r*12.0), 0.0, 1.0);
   return uLanternColor.rgb*(a*5.5);
 }
-// beacon i radiance arriving at P: soft omni glow + sweeping lighthouse beam
-vec3 twBeaconAt(int i, vec3 P){
-  vec4 B = uBeacons[i]; if (B.w <= 0.001) return vec3(0.0);
-  vec3 L = B.xyz - P; float d2 = dot(L,L); if (d2 > 1.21e6) return vec3(0.0); float d = sqrt(d2);
-  float omni = 1.0/(1.0 + d2/(22.0*22.0)); omni *= clamp(1.0 - d/420.0, 0.0, 1.0);
-  float ang = uBeaconCol[i].w; vec2 bd = vec2(cos(ang), sin(ang));
-  vec2 toP = -L.xz/max(length(L.xz), 0.001);
-  float beam = pow(max(dot(toP, bd), 0.0), 90.0) + 0.6*pow(max(dot(toP, -bd), 0.0), 90.0);
-  beam *= 1.0/(1.0 + d/160.0) * clamp(1.0 - d/1100.0, 0.0, 1.0);
-  return uBeaconCol[i].rgb*B.w*(omni*3.2 + beam*1.6);
-}
 // total diffuse irradiance (wrap-lit for a soft, painted falloff)
 vec3 twIrradiance(vec3 P, vec3 N){
   vec3 e = twAmbient(N);
@@ -412,8 +389,6 @@ vec3 twIrradiance(vec3 P, vec3 N){
   e += vec3(0.62, 0.74, 1.0)*(uFlash*1.5*twWrap(dot(N, Lf), 0.3));
   vec3 Ll = uLantern.xyz - P;
   e += twLanternAt(P)*twWrap(dot(N, normalize(Ll)), 0.45);
-  int nb = int(uMisc.x);
-  for (int i=0;i<8;i++){ if (i>=nb) break; e += twBeaconAt(i, P)*twWrap(dot(N, normalize(uBeacons[i].xyz-P)), 0.5); }
   return e;
 }
 float twSpecTerm(vec3 N, vec3 V, vec3 L, float shin){ vec3 H = normalize(L+V); return pow(max(dot(N,H), 0.0), shin)*(shin+8.0)/25.0; }
@@ -424,8 +399,6 @@ vec3 twSpecular(vec3 P, vec3 N, vec3 V, float rough){
   s += uSunColor.rgb*twSpecTerm(N, V, uSunDir.xyz, shin);
   s += vec3(0.62, 0.74, 1.0)*(uFlash*1.4)*twSpecTerm(N, V, normalize(uLightningPos.xyz-P), shin);
   s += twLanternAt(P)*twSpecTerm(N, V, normalize(uLantern.xyz-P), shin);
-  int nb = int(uMisc.x);
-  for (int i=0;i<8;i++){ if (i>=nb) break; if (uBeacons[i].w>0.001) s += twBeaconAt(i, P)*twSpecTerm(N, V, normalize(uBeacons[i].xyz-P), shin); }
   return s;
 }
 // convenience: fully lit opaque surface

@@ -256,6 +256,8 @@
           ok = false; TW.shaderErrors = (TW.shaderErrors || 0) + 1; (TW.shaderErrorNames || (TW.shaderErrorNames = [])).push(name + ' (link)');
         }
       }
+      if (vs) gl.deleteShader(vs);
+      if (fs) gl.deleteShader(fs);
       const cache = Object.create(null);
       const p = {
         prog, ok, name,

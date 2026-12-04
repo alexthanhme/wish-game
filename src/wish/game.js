@@ -15,14 +15,13 @@
   const reel = CV.logic.reel, snd = CV.audio.bite;
   const CAST_DIST = 6.0;
 
-  const G = { tutStep: 0, coachK: 0, show: null, panel: false, wish: null, pending: null, inHalo: false, coach: false, tellOn: false, state: 'sail', t: 0, waitT: 0, fight: null, cast: null, dry: 0, caught: 0, lost: 0, msg: '', sub: '', zip: 0, holding: false, last: null };
+  const G = { tutStep: 0, show: null, panel: false, wish: null, pending: null, inHalo: false, state: 'sail', t: 0, waitT: 0, fight: null, cast: null, dry: 0, caught: 0, lost: 0, msg: '', sub: '', last: null };
   const input = { mx: 0, mz: 0, anchored: false };
   const rig = { landed: null, grace: false, active: false, fighting: false, flight: 1, rx: 0, rz: 0, tension: 0, tell: null, pull: 0, shadow: { rx: 0, rz: 0, ang: 0, a: 0, len: 0.75, orbit: 0 } };
   const stick = { sx: 0, sy: 0 };
   let paddleSeconds = 0, splashDelay = 0;
   let tutorialReplay = TW.q.get('tut') === '1';
   const keys = {};
-  const hud = { lit: 0, danger: 0, heartOpen: false, ring: null, target: null };
   const cam = { yaw: 0, fishK: 0, x: 0, y: 0, z: 0, init: false };
 
   function play(name, arg) {
@@ -135,7 +134,12 @@
   }
   function reelIn() { rig.active = false; rig.fighting = false; rig.landed = null; rig.shadow.a = 0; G.fight = null; go('sail'); }
   // 04/12: độ trễ người chơi chỉnh trong Cài đặt (ms), mặc định 70.
-  function lagMs() { const v = +localStorage.getItem('wish.lag'); return Number.isFinite(v) && localStorage.getItem('wish.lag') !== null ? Math.max(0, Math.min(200, v)) : 70; }
+  let lag = null;
+  function lagMs(set) {
+    if (set !== undefined) { lag = null; try { localStorage.setItem('wish.lag', set); } catch (e) { lag = +set; } }
+    if (lag === null) { let raw = null; try { raw = localStorage.getItem('wish.lag'); } catch (e) { /* không đọc được thì dùng mặc định */ } lag = raw !== null && Number.isFinite(+raw) ? +raw : 70; }
+    return Math.max(0, Math.min(200, lag));
+  }
   function tap(ev) {
     if (blocked() || prog.family.atHome) return;
     if (G.state === 'sail') castLine();
@@ -257,11 +261,6 @@
   // Sổ cá (save.js của Sol): số cá đã kéo lên quyết định mức nương tay cho người mới.
   let prog = null;
   function loadProg() { try { prog = preview ? CV.logic.save.fresh() : CV.logic.save.load(); } catch (e) { prog = CV.logic.save.fresh(); } G.dry = prog.dryStreak || 0; }
-  function landedTotal() {
-    let n = 0; const j = (prog && prog.journal) || {};
-    for (const pk in j) for (const id in j[pk]) n += j[pk][id].count || 0;
-    return n;
-  }
   // 6 con đầu: dễ hẳn rồi bớt dần; lời nhắc GIỮ / NHẢ cũng mờ dần từ con thứ tư. ?ease= để thử.
   function easeNow() { if (TW.q.has('ease')) return TW.qf('ease', 0); return G.tutStep === 3 ? 0.25 : 0; }
   function record(cast,perfect) {
@@ -288,7 +287,7 @@
   }
 
   function update(dt) {
-    if (TW.awaitStart || G.photo || S.phase === 'paused' || prog.family.atHome) return;
+    if (TW.awaitStart || G.photo || prog.family.atHome) return;
     const h = prog.family;
     const before = h.hour;
     const reading = G.panel || G.state === 'show' || G.state === 'wish';
@@ -391,7 +390,6 @@
         TW.fx.emit('spray', wx, wy, wz, { n: 4, up: 1, spread: .8 });
       }
       if (f.done) {
-        G.holding = false;
         if (f.done === 'landed' && G.cast.sharkBite) f.done = 'shark';
         if (G.tutStep) finishTutorial();
         rig.fighting = false; rig.tell = null; rig.tension = 0; rig.pull = 0; rig.grace = false; sd.a = 0;
@@ -446,7 +444,6 @@
     } else if (G.state === 'show') {
       if (rig.landed) rig.landed.t += dt;
     }
-    hud.danger = TW.saturate((S.storm - 0.6) * 1.5);
   }
 
   // Ống kính: lúc chèo nhìn từ sau lưng, lúc câu nhìn 3/4 từ trên xuống để thấy cả thuyền lẫn phao.
@@ -511,7 +508,7 @@
       if (ev.code === 'Space' && !ev.repeat) { ev.preventDefault(); actionDown(ev); }
     });
     window.addEventListener('keyup', (ev) => { keys[ev.code] = false; if (ev.code === 'Space') actionUp(); });
-    window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; G.holding = false; drag = null; stick.sx = stick.sy = 0; });
+    window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; drag = null; stick.sx = stick.sy = 0; });
   }
 
   function setStick(sx, sy, active) {
@@ -522,8 +519,7 @@
     if (G.photo || G.panel) return;
     tap(ev);
   }
-  function actionUp() { hold(false); }
-  function hold(down) { G.holding = down && G.state === 'fight'; }
+  function actionUp() {}
   function finishTutorial() {
     if (G.tutStep) { G.loveTip = true; G.loveTipAt = 0; }
     G.tutStep = 0;
@@ -537,17 +533,17 @@
   // 03/12: bộ đếm ngầm để chỉnh độ khó (cắn câu, trượt, lên cá, xu trước bữa tối), lưu trên máy
   function tally(day,key,n=1){try{const k='wish.tally',d=JSON.parse(localStorage.getItem(k)||'{}');const run=d.run||(d.run=Date.now());const r=(d[day]||(d[day]={b:0,m:0,l:0,c:null}));if(key==='c')r.c=n;else r[key]+=n;localStorage.setItem(k,JSON.stringify(d));}catch(e){}}
   function tallyReset(){try{const k='wish.tally',d=JSON.parse(localStorage.getItem(k)||'{}');const old=JSON.parse(localStorage.getItem('wish.tally.old')||'[]');if(d.run){old.unshift(d);localStorage.setItem('wish.tally.old',JSON.stringify(old.slice(0,5)));}localStorage.setItem(k,'{}');}catch(e){}}
-  TW.game = { tally, tallyReset, init, update, camera, hud, input, rig, stick, state: G, tap, halo, view, buy, price, answerWish, canWishFamily, fishTable, total: landedTotal,
+  TW.game = { tally, tallyReset, init, update, camera, input, rig, stick, state: G, tap, halo, view, buy, price, answerWish, canWishFamily, fishTable,
     blocked, spendSeaTime, strength:()=>prog.family.stamina,
     prog() { return prog; }, pack, persist,
-    dock() { const h=prog.family; if(!h.goldMet) h.goldMisses=(h.goldMisses||0)+1; tornado.phase='off'; delete prog.family.race; TW.seaEvents.hide(); rig.escape=null; reelIn(); haloEnd(); G.holding = false; stick.sx = stick.sy = input.mx = input.mz = 0; input.anchored = true; G.panel = false; TW.emit('panel', false); G.wish = null; go('home'); },
+    dock() { const h=prog.family; if(!h.goldMet) h.goldMisses=(h.goldMisses||0)+1; tornado.phase='off'; delete prog.family.race; TW.seaEvents.hide(); rig.escape=null; reelIn(); haloEnd(); stick.sx = stick.sy = input.mx = input.mz = 0; input.anchored = true; G.panel = false; TW.emit('panel', false); G.wish = null; go('home'); },
     depart() { const h=prog.family;h.baitActive=h.baitReady||h.baitUntil>=h.day;h.baitReady=false;prog.family.goldMet=false; go('sail'); },
     restart() { tallyReset();
       const old = prog; prog = Object.assign(CV.logic.save.fresh(), { lang: old.lang, journal: old.journal, escapedTornado: old.escapedTornado, tutorialSeen: false, bestDays: old.bestDays, endings: old.endings });
       TW.rankings.begin(prog);
       TW.seaEvents.hide();rig.escape=null;haloEnd();tornado.phase='off';G.menu=false;G.caught = G.lost = G.dry = 0; G.show = G.wish = G.pending = null; G.tutStep = 1; paddleSeconds = 0; tutorialReplay = true; reelIn(); persist();
     },
-    panel(v) { if(v && blocked())return; if (v && G.state !== 'sail' && G.state !== 'result') return; G.panel = v; TW.emit('panel', G.panel); }, pause() {}, start() {},
+    panel(v) { if(v && blocked())return; if (v && G.state !== 'sail' && G.state !== 'result') return; G.panel = v; TW.emit('panel', G.panel); },
     // cho việc thử tự động: giữ hoặc nhả dây mà không cần ngón tay
-    setStick, actionDown, actionUp, lagMs, catchLength, hold, finishTutorial, tutorialActive() { return !!G.tutStep; }, hasPaddled() { return paddleSeconds >= 1.2; } };
+    setStick, actionDown, actionUp, lagMs, catchLength, finishTutorial };
 })();

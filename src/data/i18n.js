@@ -1,6 +1,7 @@
 (function () {
   'use strict';
   const english = {
+    "Ghe gỗ (đi Khơi xa)": "Wooden boat (Open Sea)",
     "Loài đã câu": "Species caught",
     "Thoát vòi rồng": "Waterspout survivor",
     "Trang trước": "Previous page",
@@ -49,7 +50,7 @@
     "Ngọc ở biển ra… ông lặn lấy hả? Thôi, nói xạo cũng được, tui thích.": "Pearls from the sea… did you dive for them? Tell me a tall tale. I love them.",
     "Cả xóm sẽ hỏi. Tui sẽ nói là chồng tui mua. Chồng tui đó.": "Everyone will ask. I’ll tell them my husband bought these. My husband.",
     "Nhã: Ông coi nè, nồi cơm thành nồi canh rồi.\nÔng Tư: Mai tui câu được thì vá.\nNhã: Ông nói câu đó ba năm rồi.": "Nhã: Look, the rice pot is full of rain.\nTư: I’ll patch the roof after tomorrow’s catch.\nNhã: You said that three years ago.",
-    "Lái buôn: Còn bốn ngày nha ông Tư. Hết ngày thứ bảy mà chưa trả hết nợ thì cô Nhã theo tôi.\nNhã (khoanh tay): Ông Tư, lo mà câu cá đi!": "Trader: Four days, Tư. If the debt isn’t paid off by the end of day seven, Nhã comes with me.\nNhã folds her arms. Tư, you’d better go fishing!",
+    "Lái buôn: Hết ngày thứ bảy mà chưa trả hết nợ thì cô Nhã theo tôi.\nNhã (khoanh tay): Ông Tư, lo mà câu cá đi!": "Trader: If the debt isn’t paid off by the end of day seven, Nhã comes with me.\nNhã folds her arms. Tư, you’d better go fishing!",
     "Nợ 7 ngày không trả hết, Nhã sẽ bỏ đi theo gã lái buôn": "If the debt isn’t paid off within 7 days, Nhã will leave with the trader",
     "Nhã: Cá biết nói? Ông uống rượu với ai ngoài biển?\nÔng Tư: Nó cho tui ước một điều.\nNhã (đặt đũa xuống): …Vậy sao ông không ước?": "Nhã: A talking fish? Who’s been sharing their rum?\nTư: It offered me a wish.\nNhã puts down her chopsticks. And did you take it?",
     "Nhã: Vợ ông Bảy có cái trâm bạc. Tui thì có cọng rơm.": "Nhã: Bảy’s wife has a silver hairpin. All I’ve got is a bit of straw.",

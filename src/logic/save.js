@@ -29,27 +29,19 @@
     state.goldenCaught = value.goldenCaught ?? Math.max(state.wishes, state.journal[state.packId]?.['ca-vang']?.count || 0);
     return state;
   }
+  const readable = new WeakSet();
   function load(storage = localStorage) {
     const raw = storage.getItem(KEY);
     return raw === null ? fresh() : normalize(JSON.parse(raw));
   }
   function save(state, storage = localStorage) {
     const validated = normalize(state);
-    load(storage); // Giữ nguyên bản trên máy nếu phiên bản đó chưa đọc được.
+    // Giữ nguyên bản trên máy nếu phiên bản đó chưa đọc được. Chỉ cần kiểm một lần cho mỗi kho lưu.
+    if (!readable.has(storage)) { load(storage); readable.add(storage); }
     storage.setItem(KEY, JSON.stringify(validated));
     return validated;
   }
-  function applyWish(state, pack = CV.data.packs[state.packId]) {
-    const wish = pack.wishes[state.wishes];
-    if (!wish) throw new RangeError('Không có điều ước tiếp theo.');
-    const effect = wish.effect;
-    if (effect.reset) return Object.assign(fresh(state.packId), { lang: state.lang, journal: state.journal, tutorialSeen: state.tutorialSeen === true });
-    const next = Object.assign({}, state, { wishes: state.wishes + 1 });
-    for (const key of ['coins', 'rod', 'line']) next[key] += effect[key] || 0;
-    if (effect.boat) next.boat = effect.boat;
-    return next;
-  }
-  CV.logic.save = { version: VERSION, fresh, load, save, applyWish };
+  CV.logic.save = { version: VERSION, fresh, load, save };
   let savedLang;
   try { savedLang = load().lang; } catch { /* Storage may be unavailable. */ }
   CV.i18n.restore(savedLang);

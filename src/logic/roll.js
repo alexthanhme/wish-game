@@ -116,7 +116,6 @@
     if (!pool.length) throw new RangeError('Bảng cá cần ít nhất một loài cá biển.');
     var caughtFish = pick(pool, rand);
     var weight = caughtFish.weightKg;
-    var pattern = caughtFish.patterns[Math.floor(rand() * caughtFish.patterns.length)];
     var weightKg = weight[0] + (weight[1] - weight[0]) * rand();
 
     // Đột biến hiếm (4% mỗi lần câu, hoặc ép qua ?mutant=<id>): trả về mutant & mult: 3
@@ -131,8 +130,7 @@
 
     weightKg = Math.min(weight[1], weightKg * (1 + .04 * (input.rod || 0)));
     var res = {
-      fish: weather ? Object.assign({}, caughtFish, { strength: caughtFish.strength * weather.reelFactor }) : caughtFish,
-      pattern: pattern,
+      fish: caughtFish,
       weightKg: weightKg,
       lengthCm: caughtFish.lengthAtKg ? caughtFish.lengthAtKg(weightKg) : undefined,
       dryStreak: caughtFish.rarity === 'golden' ? input.dryStreak : (pool === pools.rare ? 0 : input.dryStreak + 1),
@@ -157,12 +155,9 @@
   };
   CV.logic.rollHalo = (weather, rand) => rand() < weather.haloChance;
   CV.logic.afterDolphins = h => h.day*24+h.hour < h.dolphinsUntil;
+  // Mỗi lần thả câu có 15% hiện quầng vàng; chuyến trước chưa gặp thì chuyến này chắc chắn hiện.
+  CV.logic.goldChance = misses => misses > 0 ? 1 : .15;
   CV.logic.roll = roll;
   CV.logic.tierAt = tierAt;
   CV.logic.rareChance = rareChance;
 })();
-
-
-
-// Each completed trip without a golden bite raises the next trip?s chance.
-CV.logic.goldChance = misses => misses > 0 ? 1 : .15;

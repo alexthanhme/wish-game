@@ -688,7 +688,6 @@ void main(){
     M.invert(invModel, model);
     const on = !!(rg && rg.active);
     const tens = on && rg.fighting ? rg.tension : 0;
-    const holding = !!(TW.game && TW.game.state && TW.game.state.holding);
 
     let targetYaw = -0.34;
     if (on) {
@@ -720,7 +719,7 @@ void main(){
 
     // Góc gốc cần ~45° (0,79 rad), vung cần khi quăng, ghì ngửa nhẹ khi giữ dây, nhấc cao 64° khi kéo được cá
     const castSwing = on && rg.flight < 1 ? Math.sin(rg.flight * Math.PI) * -0.26 : 0;
-    const elev = TW.lerp(0.79 + (holding && rg && rg.fighting ? 0.12 : 0) + castSwing, 0.74 + 0.03 * Math.sin(S.time * 1.6), restK) * (1 - hoist) + 1.12 * hoist;
+    const elev = TW.lerp(0.79 + castSwing, 0.74 + 0.03 * Math.sin(S.time * 1.6), restK) * (1 - hoist) + 1.12 * hoist;
     const sy = Math.sin(rodYaw), cy = Math.cos(rodYaw), ce = Math.cos(elev), se = Math.sin(elev);
     const axX = sy * ce, axY = se, axZ = cy * ce;
 
@@ -739,6 +738,7 @@ void main(){
       const sLoc = M.transformPoint(invModel, [rg.shadow.rx, bob.wy, rg.shadow.rz]);
       sideBend = TW.clamp((sLoc[0] * cy - sLoc[2] * sy) * 0.14 * bend, -0.28, 0.28);
     }
+    bob.sideBend = sideBend;
     const rodLen = 2.22;
     const p0 = hdR;
     const p1 = [p0[0] + axX * (rodLen * 0.38), p0[1] + axY * (rodLen * 0.38), p0[2] + axZ * (rodLen * 0.38)];

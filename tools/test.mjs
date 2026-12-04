@@ -36,20 +36,7 @@ for (const fish of CV.data.fish) {
   check(typeof n === 'string' && !ids.has(n), `${n}: id trùng hoặc thiếu`); ids.add(n);
   check(RARITY.includes(fish.rarity), `${n}: rarity lạ "${fish.rarity}"`);
   check(Array.isArray(fish.weightKg) && fish.weightKg[0] <= fish.weightKg[1], `${n}: weightKg sai`);
-  check(fish.strength > 0 && fish.stamina > 0, `${n}: strength/stamina phải > 0`);
   check(fish.lengthCm.length === 2 && fish.lengthCm[0] > 0 && fish.lengthCm[1] > fish.lengthCm[0], `${n}: khoảng chiều dài sai`);
-  check(fish.patterns && fish.patterns.length > 0, `${n}: chưa có nhịp giãy`);
-  for (const p of fish.patterns || []) {
-    for (const [i, s] of p.segments.entries()) {
-      const at = `${n}/${p.id}[${i}]`;
-      check(s.ms > 0, `${at}: ms phải > 0`);
-      check(s.pull >= 0 && s.pull <= 1, `${at}: pull ngoài 0..1`);
-      check(s.tell == null || s.tell === 'bob' || s.tell === 'line', `${at}: tell lạ`);
-      check(s.pull < 0.7 || (s.tell && s.tellMs >= 250), `${at}: giật mạnh phải có dấu báo từ 250 ms`);
-      const prev = p.segments[(i + p.segments.length - 1) % p.segments.length];
-      check(!s.tell || s.tellMs <= prev.ms, `${at}: tellMs dài hơn đoạn đứng trước`);
-    }
-  }
 }
 
 for (const key of ['sky', 'seaDeep', 'seaNear', 'foam', 'boat', 'boatRim', 'man', 'rod', 'bobber', 'fishShadow', 'gold', 'text']) {
@@ -60,43 +47,7 @@ check(CV.data.palette.tension.length === 3, 'palette.tension phải có 3 mốc'
 let seed = 12345;
 const rand = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
 const r = CV.logic.roll({ spot: 'vinh', bait: 'co-ban', dryStreak: 0, rand, fishTable: CV.data.fish });
-check(r.fish && r.pattern && r.weightKg > 0 && Number.isInteger(r.dryStreak), 'roll trả thiếu trường');
-
-const { create, step, TUNE } = CV.logic.reel;
-function play(fish, pattern, strategy, opts) {
-  const s = create(fish, pattern, opts);
-  let ms = 0;
-  while (!s.done && ms < 120000) { step(s, 16, strategy(s)); ms += 16; }
-  return { done: s.done || 'timeout', sec: ms / 1000 };
-}
-const strategies = {
-  'biết nhả': s => !s.tell && s.pull < 0.7 && s.tension < TUNE.SAFE_HI,
-  'giữ lì': () => true,
-  'không làm gì': () => false
-};
-const expect = { 'biết nhả': 'landed', 'giữ lì': 'snapped', 'không làm gì': 'escaped' };
-for (const fish of CV.data.fish) for (const p of fish.patterns) for (const [name, st] of Object.entries(strategies)) {
-  const res = play(fish, p, st);
-  console.log(`${fish.id}/${p.id} · ${name}: ${res.done} sau ${res.sec.toFixed(1)}s`);
-  check(res.done === expect[name], `${fish.id}/${p.id} · ${name}: mong ${expect[name]}, ra ${res.done}`);
-}
-
-// Người mới: không biết dấu báo, chỉ nhìn màu dây và phản ứng chậm 300 ms. Với mức nương tay tối đa
-// (3 con đầu) thì phải kéo được mọi loài thường và hơi hiếm.
-function novice() {
-  const q = [];
-  return (s) => { q.push(s.tension < 0.6); return q.length > 19 ? q.shift() : false; };
-}
-for (const fish of CV.data.fish) for (const p of fish.patterns) {
-  const easy = play(fish, p, novice(), { ease: 1 }), hard = play(fish, p, novice());
-  console.log(`${fish.id}/${p.id} · người mới: nương tay ${easy.done} ${easy.sec.toFixed(1)}s · bình thường ${hard.done} ${hard.sec.toFixed(1)}s`);
-  if (fish.rarity === 'common' || fish.rarity === 'uncommon') check(easy.done === 'landed', `${fish.id}/${p.id} · người mới có nương tay: mong landed, ra ${easy.done}`);
-  for (const [name, st] of [['giữ lì', () => true], ['không làm gì', () => false]]) {
-    const r2 = play(fish, p, st, { ease: 1 });
-    check(r2.done === expect[name], `${fish.id}/${p.id} · ${name} (nương tay): mong ${expect[name]}, ra ${r2.done}`);
-    if (fish.id === 'ca-nuc') console.log(`  ${name} (nương tay): ${r2.done} sau ${r2.sec.toFixed(1)}s`);
-  }
-}
+check(r.fish && r.lengthCm > 0 && r.weightKg > 0 && Number.isInteger(r.dryStreak), 'roll trả thiếu trường');
 
 check(CV.data.fish.filter(f => !f.retired).length === 41, 'Phải có đúng 41 loài câu được');
 const originalIds = ['ca-nuc','ca-com','ca-bac-ma','ca-thu','ca-bop','ca-vang'];
@@ -229,8 +180,6 @@ check(progress.tutorialSeen === false, 'Bản lưu cũ thiếu cờ hướng d�
 progress.tutorialSeen = true;
 save.save(progress, storage);
 check(save.load(storage).tutorialSeen, 'Lưu cờ hướng dẫn');
-progress.wishes = 4;
-check(save.applyWish(progress).tutorialSeen, 'Giữ cờ hướng dẫn sau điều ước cuối');
 
 ctx.TW = { game: { prog: () => progress } };
 const idsWeather = CV.data.weather.map(w => w.id);

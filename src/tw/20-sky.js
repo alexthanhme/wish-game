@@ -20,7 +20,7 @@
 #include <fog>
 #include <noise>
 // ---- <sky> ------------------------------------------------------------------
-uniform vec4 uHeartA;     // the Heartlight ignition (TW.sky.heart): x, z of the lamp, R = radius of the front (m, 0 = none), hush
+uniform vec4 uHeartA;     // the Heartlight ignition (never set: stays 0): x, z of the lamp, R = radius of the front (m, 0 = none), hush
 uniform vec4 uHeartB;     // flash on the cloud underside, flash on the sea, glitter-path ramp, brightness of the rim of the front
 uniform vec4 uSkyDrift;   // xy = drift of the high deck, zw = drift of the low scud (noise-uv units)
 uniform vec4 uRainbow;    // x = intensity 0..1, y = center azimuth (rad), z = center elevation (rad), w = angular radius (rad)
@@ -303,7 +303,6 @@ vec3 twSkyReflect(vec3 dir){
 
     let prog = null;
     const drift = new Float32Array(4);
-    const heart = new Float32Array(8);
     const rainbowU = new Float32Array([0, 0.05, -0.04, 0.23]);
     const rbState = { on: false, t: 0, dur: 50, az: 0.05, rolledDay: -1, prevRain: 0, rainCd: 0 };
     const qRainbow = () => TW.q && TW.q.has('rainbow') && TW.q.get('rainbow') !== '0';
@@ -315,27 +314,7 @@ vec3 twSkyReflect(vec3 dir){
       rbState.on = true; rbState.t = 0; rbState.dur = dur || (42 + Math.random() * 18);
       rbState.az = camAz() + 0.05;
     }
-    // radius (m) of the ignition front, t seconds after the Heartlight catches: ~70 m/s by the island, the horizon by ~22 s
-    function heartR(t) { const te = Math.max(t - 0.2, 0); return 70 * te + 4.5 * te * te; }
-    function heartU() {
-      const H = TW.state && TW.state.heart;
-      heart.fill(0);
-      if (!H) return heart;
-      const t = +H.t;
-      heart[0] = +H.x || 0; heart[1] = +H.z || 0; heart[3] = TW.saturate(+H.hush || 0);
-      if (!heart[0] && !heart[1]) { const bs = TW.state.beacons, b = bs && bs[bs.length - 1]; if (b && b.lamp) { heart[0] = b.lamp[0]; heart[1] = b.lamp[2]; } }
-      if (t >= 0) {
-        const R = heartR(t);
-        heart[2] = R;
-        heart[4] = (1 - Math.exp(-t / 0.10)) * Math.exp(-t / 1.5);
-        heart[5] = (1 - Math.exp(-t / 0.12)) * Math.exp(-t / 2.0);
-        heart[6] = TW.saturate(t / 1.0);
-        heart[7] = 0.16 + 1.25 * Math.exp(-R / 1300);
-      }
-      return heart;
-    }
     TW.sky = {
-      heart, heartR, heartU,   // uHeartA / uHeartB (first / last four floats); heartR(t) = radius of the ignition front
       drift,   // xy = high deck, zw = low scud; set as `uSkyDrift` by every program that includes <sky>
       rainbow: rbState,
       triggerRainbow,
@@ -417,7 +396,6 @@ void main(){
         prog.set1f("uSeaZone", TW.stages.current());
         gl.uniform4fv(prog.loc('uSkyDrift'), drift);
         gl.uniform4fv(prog.loc('uRainbow'), rainbowU);
-        heartU(); gl.uniform4fv(prog.loc('uHeartA'), heart.subarray(0, 4)); gl.uniform4fv(prog.loc('uHeartB'), heart.subarray(4, 8));
         TW.glx.drawFS();
         gl.depthMask(true); gl.enable(gl.DEPTH_TEST);
       },
