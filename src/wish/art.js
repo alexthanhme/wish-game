@@ -19,7 +19,7 @@
     });
   }
   function show(img,id,fallback){img.dataset.art=id;img.src=loaded.has(id)?url(id):fallback;queueArt(id,true);}
-  for(const id of ['pose-don-ben','pose-tien-ong','pose-nau-com','pose-lo-lang','pose-cho-den-dau','pose-gian-doi','pose-ngoi-hien','pose-vui-qua','pose-thu-thai','pose-buon','jw-tram','jw-vong-ngoc','jw-ngoc-trai','jw-hoa-tai'])queueArt(id);
+  for(const id of ['pose-don-ben','pose-tien-ong','pose-nau-com','pose-lo-lang','pose-cho-den-dau','pose-gian-doi','pose-ngoi-hien','pose-vui-qua','pose-thu-thai','pose-buon','jw-tram','jw-vong-ngoc','jw-ngoc-trai','jw-hoa-tai','dc-den-long','dc-xe-dap','dc-ao-dai','dc-may-hat'])queueArt(id);
   TW.art={show,tick,queue:queueArt};
   TW.brand=parent=>{const img=document.createElement('img');img.src=CV.i18n.lang()==='vi'?'assets/wish-logo.svg':'assets/wish-logo-en.svg';img.alt='Wish';img.className='w-logo';parent.appendChild(img);};
 })();

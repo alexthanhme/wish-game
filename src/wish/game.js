@@ -344,8 +344,8 @@
       sd.a = 0.5 * near;
       if (left <= 0) {
         const mood = TW.weather && TW.weather.mood;
-        G.cast = CV.logic.roll({ rod: prog.rod, spot: ['vinh','khoi-xa','vuc-sau'][CV.logic.zones.current(prog)]||'vinh', bait: 'co-ban', zone: CV.logic.zones.current(prog), blackDry: h.blackDry||0 /* 04/12: bỏ bảo hiểm Hắc Ngư khi Nhã ốm */, rareRule:{bonus:((h.baitActive||h.nightLamp&&S.night)?.04:0)+(TW.seaEvents.useBoost(h,'rare')?.12:0),guaranteeAt:Infinity}, afterDolphins:CV.logic.afterDolphins(h), hour:S.hour, night:S.night, dryStreak: G.dry, rand: Math.random, fishTable: fishTable(), weather: mood || undefined, inHalo: !!G.inHalo });
-        { const owe=h.legendOwed&&CV.data.fish.find(x=>x.id===h.legendOwed); if(owe&&!G.tutStep&&G.cast.fish.rarity!=='golden'&&CV.logic.zones.current(prog)>=1&&(h.day>=19||Math.random()<.1)) G.cast=CV.logic.roll({ rod: prog.rod, spot:'vinh', bait:'co-ban', rareRule:{chance:0,guaranteeAt:Infinity}, hour:S.hour, night:S.night, dryStreak:G.dry, rand:Math.random, fishTable:[owe], weather: mood || undefined, inHalo:false }); }
+        G.cast = CV.logic.roll({ rod: prog.rod, zone: CV.logic.zones.current(prog), blackDry: h.blackDry||0 /* 04/12: bỏ bảo hiểm Hắc Ngư khi Nhã ốm */, rareRule:{bonus:((h.baitActive||h.nightLamp&&S.night)?.04:0)+(TW.seaEvents.useBoost(h,'rare')?.12:0)}, afterDolphins:CV.logic.afterDolphins(h), hour:S.hour, night:S.night, dryStreak: G.dry, rand: Math.random, fishTable: fishTable(), weather: mood || undefined, inHalo: !!G.inHalo });
+        { const owe=h.legendOwed&&CV.data.fish.find(x=>x.id===h.legendOwed); if(owe&&!G.tutStep&&G.cast.fish.rarity!=='golden'&&CV.logic.zones.current(prog)>=1&&(h.day>=19||Math.random()<.1)) G.cast=CV.logic.roll({ rod: prog.rod, hour:S.hour, night:S.night, dryStreak:G.dry, rand:Math.random, fishTable:[owe], weather: mood || undefined, inHalo:false }); }
         G.dry = G.cast.dryStreak;
         // Chống xui Hắc Ngư: chỉ đếm lần cắn trong đêm bão/giông ở Khơi xa, Vực Sâu.
         if (G.cast.blackChance) h.blackDry = G.cast.fish.id === 'hac-ngu' ? 0 : (h.blackDry || 0) + 1;
@@ -353,7 +353,8 @@
         { const md = mood && mood.id; G.cast.sharkBite = G.cast.tier === 'rare' && !G.tutStep && Math.random() < (md === 'squall' ? .18 : md === 'storm' ? .12 : 0); }
         if(G.cast.fish.id==='ca-vang'){h.goldMet=true;h.goldMisses=0;}
         { const fam = prog.family; if (fam.bitesDay !== fam.day) { fam.bitesDay = fam.day; fam.bites = 0; } fam.bites++; tally(fam.day,'b'); }
-        G.fight = reel.timing(G.cast.fish, prog.rod, prog.line, G.tutStep === 3, ['squall','storm'].includes(mood?.id), Math.random, reel.comfort(h.day,h.stamina), h.day);
+        G.fight = reel.timing(G.cast.fish, prog.rod, prog.line, G.tutStep === 3, ['squall','storm'].includes(mood?.id), Math.random, reel.comfort(h.day,h.stamina), h.day, CV.logic.zones.current(prog));
+        TW.cleanHUD.reelHint(G.fight.style, h);
         if (G.cast.sharkBite) buzz(80);
         if (TW.fx && TW.fx.emit) TW.safe('fx.splash', () => {
           const bx = TW.boat.bobber.wx, by = TW.boat.bobber.wy + 0.05, bz = TW.boat.bobber.wz;

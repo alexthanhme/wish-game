@@ -92,10 +92,15 @@ const press = prefix => {
     const available=ctx.TW.story.scenes[id][2].find(([label])=>currentUI.all().some(el=>el.textContent?.startsWith(label+' (') && !el.disabled));
     if(available)press(available[0]+' (');
   }
-  const button=currentUI.all().find(el=>typeof el.onclick==="function" && el.textContent?.startsWith(prefix));
+  const find=()=>currentUI.all().find(el=>typeof el.onclick==="function" && el.textContent?.startsWith(prefix));
+  let button=find();
+  // 04/12: màn Nhà chia thẻ Bữa tối · Chợ · Sổ, nút có thể nằm ở thẻ khác.
+  if(!button)for(const tab of currentUI.all().filter(el=>el._tab)){const label=tab.textContent;currentUI.all().find(el=>el._tab&&el.textContent===label)?.onclick();if(button=find())break;}
   assert.ok(button && !button.disabled,prefix);
   button.onclick();
+  if(button._confirm)button.onclick(); // Nhịn bữa phải bấm hai lần
 };
+const showTab=label=>currentUI.all().find(el=>el._tab&&el.textContent.startsWith(label))?.onclick();
 const p=game.prog();
 p.family.request={fish:'ca-nuc'};
 p.family.basket.push('ca-nuc:gold','ca-nuc','ca-com');
@@ -297,8 +302,20 @@ assert.equal(game.prog().family.atHome,true);
 assert.equal(game.prog().family.love,59);
 assert.equal(game.prog().family.seaHours,36);
 assert.ok(hud.all().some(el=>el.textContent?.startsWith('Ra biển') && el.disabled));
-assert.ok(hud.all().some(el=>el.textContent?.startsWith('Sổ kết cục')));
+showTab('Sổ');assert.ok(hud.all().some(el=>el.textContent?.startsWith('Sổ kết cục')));
 console.log('Đạt: mở Nâng cấp, thả câu, bấm đúng nhịp, ghi cá vào giỏ và dừng giờ khi ngắm cá.');
+{ // 04/12: thẻ Nhà, Nhịn bữa hai lần, sắm sửa cuối mùa
+  game.restart(); home.update(); home.enter(); currentUI=hud; i18n.set('vi');
+  const p=game.prog(), h=p.family;
+  const skip=()=>hud.all().find(el=>el._confirm);
+  showTab('Bữa tối'); const love0=h.love; skip().onclick(); assert.equal(h.meal,false); assert.equal(h.love,love0); assert.ok(skip().textContent.startsWith('Bấm lần nữa'));
+  showTab('Chợ'); assert.ok(hud.all().some(el=>el.textContent?.startsWith('Đèn lồng hiên nhà')&&el.disabled),'khóa trước ngày 10');
+  h.day=10; p.coins=2000; const rice0=home.mealCost(h); home.update(); showTab('Chợ');
+  press('Xe đạp cho Nhã'); assert.equal(h.decor['xe-dap'],true); assert.equal(h.giftScene,'dc:xe-dap'); assert.equal(home.mealCost(h),Math.round(rice0*.75));
+  press('Đóng'); press('Áo dài lụa'); press('Đóng'); assert.equal(home.cap(),90);
+  showTab('Sổ'); assert.ok(hud.all().some(el=>el.textContent?.startsWith('Nhà mình · 2/')));
+  console.log('Đạt: ba thẻ ở Nhà, Nhịn bữa bấm hai lần, sắm sửa cuối mùa và tác dụng.');
+}
 
 currentUI=hud; i18n.set('vi');
 ctx.TW.data.events=storyEvents;

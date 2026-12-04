@@ -273,85 +273,41 @@ void main(){
   }
 
   // ---------------------------------------------------------------- dựng cần câu nâng cấp 3D khớp từng mm với boat.js
-  let gl, prog, lv1Mesh, lv2Mesh, rodB, rodMesh, rodIdxBuf;
-  let rodYawSt = -0.34, hoistSt = 0, restKSt = 1;
+  let gl, prog, lv1Mesh, lv2Mesh, rodMesh, meshLevel = -1;
   const model = new Float32Array(16);
 
-  function rebuildRodOverlay(dt) {
-    if (!rodMesh || !rodB || rodLevel <= 0) {
-      if (rodMesh) rodMesh.setCount(0);
-      return;
+  function rebuildRodOverlay() {
+    if (rodLevel <= 0) return;
+    const {butt, hdL, points} = TW.boat.rodFrame;
+    if (!points.length) return;
+    if (meshLevel !== rodLevel) {
+      if (rodMesh) rodMesh.dispose();
+      rodMesh = TW.boat.articulatedMesh();
+      meshLevel = rodLevel;
     }
-    const meta = ROD_META[rodLevel] || ROD_META[0];
-    const S = TW.state;
-    const rg = (TW.game && TW.game.rig) || null;
-    const on = !!(rg && rg.active);
-    const tens = on && rg.fighting ? (rg.tension || 0) : 0;
-    let targetYaw = -0.34;
-    if (on && Number.isFinite(rg.rx) && Number.isFinite(rg.rz)) {
-      targetYaw = TW.clamp(TW.wrapAngle(Math.atan2(rg.rx - S.boat.x, rg.rz - S.boat.z) - S.boat.heading), -0.62, 0.62);
-    }
-    rodYawSt = TW.damp(rodYawSt, targetYaw, 8, dt);
-    const ld = on && rg.landed ? rg.landed : null;
-    hoistSt = TW.damp(hoistSt, ld ? 1 : 0, 6, dt);
-    restKSt = TW.damp(restKSt, on ? 0 : 1, 6, dt);
-
-    const castSwing = on && rg.flight < 1 ? Math.sin(rg.flight * Math.PI) * -0.26 : 0;
-    const elev = TW.lerp(0.79 + castSwing, 0.74 + 0.03 * Math.sin(S.time * 1.6), restKSt) * (1 - hoistSt) + 1.12 * hoistSt;
-    const sy = Math.sin(rodYawSt), cy = Math.cos(rodYawSt), ce = Math.cos(elev), se = Math.sin(elev);
-    const axX = sy * ce, axY = se, axZ = cy * ce;
-
-    const sy0 = SEAT;
-    const butt = [0.06 + sy * 0.08, sy0 + 0.24, MZ + 0.30];
-    const hdL = [butt[0] + axX * 0.11, butt[1] + axY * 0.11, butt[2] + axZ * 0.11];
-    const hdR = [butt[0] + axX * 0.37, butt[1] + axY * 0.37, butt[2] + axZ * 0.37];
-
-    const pullLoad = on ? (rg.fighting ? 0.22 + 0.72 * tens + 0.24 * (rg.pull || 0) : rg.grace ? 0.52 : ld ? 0.32 : 0.04) : 0.02;
-    const throb = rg && rg.fighting ? Math.sin(S.time * (11 + 8 * (rg.pull || 0))) * 0.06 * (rg.pull || 0) : 0;
-    const bend = TW.clamp(pullLoad + throb, 0, 1.18);
-
-    const rodLen = 2.22;
-    const p0 = hdR;
-    const p1 = [p0[0] + axX * (rodLen * 0.38), p0[1] + axY * (rodLen * 0.38), p0[2] + axZ * (rodLen * 0.38)];
-    const sideBend = on && rg.fighting ? (TW.boat.bobber.sideBend || 0) : 0;
-    const p2 = [p0[0] + axX * (rodLen * 0.74) + cy * sideBend * 0.5, p0[1] + axY * (rodLen * 0.74) - bend * 0.44, p0[2] + axZ * (rodLen * 0.74) - sy * sideBend * 0.5];
-    const p3 = [p0[0] + axX * (rodLen * (1 - 0.11 * bend)) + cy * sideBend, p0[1] + axY * (rodLen * (1 - 0.08 * bend)) - bend * 1.12, p0[2] + axZ * (rodLen * (1 - 0.11 * bend)) - sy * sideBend];
-
-    rodB.clear();
+    const meta = ROD_META[rodLevel], hdR = points[0], p3 = points[14];
     // Ốp thân cần nâng cấp ôm khít trục gốc boat.js (dày hơn 4mm để phủ sạch màu tre mộc, không bao giờ bị 2 cần)
-    tube(rodB, butt, hdL, 0.024, 0.023, meta.accent, 7, meta.glow * 0.5);
-    tube(rodB, hdL, hdR, 0.023, 0.021, meta.ringC, 7, Math.max(0.18, meta.glow * 0.6));
-    let prev = p0, prevR = 0.021;
+    rodMesh.segment(butt, hdL, 0.024, 0.023, meta.accent, 7, meta.glow * 0.5, true);
+    rodMesh.segment(hdL, hdR, 0.023, 0.021, meta.ringC, 7, Math.max(0.18, meta.glow * 0.6), true);
+    let prev = hdR, prevR = 0.021;
     const NSEG = 14;
     for (let i = 1; i <= NSEG; i++) {
-      const t = i / NSEG, u = 1 - t;
-      const cur = [
-        u * u * u * p0[0] + 3 * u * u * t * p1[0] + 3 * u * t * t * p2[0] + t * t * t * p3[0],
-        u * u * u * p0[1] + 3 * u * u * t * p1[1] + 3 * u * t * t * p2[1] + t * t * t * p3[1],
-        u * u * u * p0[2] + 3 * u * u * t * p1[2] + 3 * u * t * t * p2[2] + t * t * t * p3[2],
-      ];
+      const t = i / NSEG, cur = points[i];
       const r = 0.021 * Math.pow(1 - t * 0.78, 1.12);
-      tube(rodB, prev, cur, prevR, r, meta.main, 6, meta.glow);
+      rodMesh.segment(prev, cur, prevR, r, meta.main, 6, meta.glow, true);
       if (i % 3 === 0 && i < NSEG) {
         const nd = [prev[0] + (cur[0] - prev[0]) * 0.78, prev[1] + (cur[1] - prev[1]) * 0.78, prev[2] + (cur[2] - prev[2]) * 0.78];
         const ringScale = rodLevel >= 2 ? 1.55 : 1.32;
         const ringCol = rodLevel >= 2 ? meta.ringC : meta.accent;
-        tube(rodB, nd, cur, r * ringScale, r * ringScale, ringCol, 6, rodLevel >= 2 ? 0.52 : 0.08);
+        rodMesh.segment(nd, cur, r * ringScale, r * ringScale, ringCol, 6, rodLevel >= 2 ? 0.52 : 0.08, true);
       }
       prev = cur; prevR = r;
     }
     if (rodLevel >= 2) {
-      tube(rodB, [p3[0], p3[1] - 0.01, p3[2]], [p3[0], p3[1] + 0.032, p3[2]], 0.015, 0.015, meta.ringC, 6, 0.75);
+      rodMesh.segment([p3[0], p3[1] - 0.01, p3[2]], [p3[0], p3[1] + 0.032, p3[2]], 0.015, 0.015, meta.ringC, 6, 0.75, true);
     }
 
-    rodMesh.update(0, new Float32Array(rodB.p));
-    rodMesh.update(1, new Float32Array(rodB.n));
-    rodMesh.update(2, new Float32Array(rodB.c));
-    gl.bindVertexArray(rodMesh.vao);
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, rodIdxBuf);
-    gl.bufferSubData(gl.ELEMENT_ARRAY_BUFFER, 0, new Uint16Array(rodB.idx));
-    gl.bindVertexArray(null);
-    rodMesh.setCount(rodB.idx.length);
+    rodMesh.finish();
 
     if (rodLevel >= 4 && TW.fx && TW.fx.emit && Math.random() < 0.14 && TW.boatMatrix) {
       TW.boatMatrix(model);
@@ -436,22 +392,12 @@ void main(){
         prog = TW.glx.program(VS, FS, 'wish-boat-look');
         lv1Mesh = buildLv1Mesh();
         lv2Mesh = buildLv2Mesh();
-        rodB = builder();
-        const MAXV = 520, MAXI = 1800;
-        rodMesh = TW.glx.mesh({
-          attribs: [
-            { loc: 0, size: 3, data: new Float32Array(MAXV * 3), usage: gl.DYNAMIC_DRAW },
-            { loc: 1, size: 3, data: new Float32Array(MAXV * 3), usage: gl.DYNAMIC_DRAW },
-            { loc: 3, size: 4, data: new Float32Array(MAXV * 4), usage: gl.DYNAMIC_DRAW },
-          ],
-          indices: new Uint16Array(MAXI),
-        });
-        rodIdxBuf = rodMesh.ibo;
-        rodMesh.setCount(0);
+        rodMesh = null;
+        meshLevel = -1;
       },
-      update(dt) {
+      update() {
         syncFromProg();
-        rebuildRodOverlay(dt || 0.016);
+        rebuildRodOverlay();
       },
       render() {
         if (!prog || (boatLevel <= 0 && rodLevel <= 0)) return;
@@ -462,7 +408,7 @@ void main(){
         prog.use().setMat4('uModel', model);
         if (boatLevel >= 1 && lv1Mesh) lv1Mesh.draw();
         if (boatLevel >= 2 && lv2Mesh) lv2Mesh.draw();
-        if (rodLevel >= 1 && rodMesh && rodMesh.count > 0) rodMesh.draw();
+        if (rodLevel >= 1 && rodMesh) rodMesh.draw();
       },
     });
   }

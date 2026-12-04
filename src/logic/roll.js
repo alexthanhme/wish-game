@@ -1,11 +1,8 @@
 // CHỦ FILE: GPT-Sol. Lõi chỉ gọi, không sửa.
 //
 // Hàm dùng nguồn ngẫu nhiên do bên gọi truyền vào để có thể mô phỏng bằng Node.
-// spot và bait dành cho bảng tỷ lệ theo điểm câu và mồi. Hiện chỉ có vịnh, mồi cơ bản.
-// rareRule (tùy chọn) gồm chance và guaranteeAt để thử phương án cân bằng khác.
 // dryStreak đếm lượt cá cắn liên tiếp chưa gặp cá hiếm, dù kéo lên được hay để sổng.
 (function () {
-  var DEFAULT_RARE_RULE = { chance: 0.08, guaranteeAt: Infinity };
   // 03/12 anh Thanh: gốc 65 / 27 / 8 ở cả ba vùng; cá hiếm tối đa 39% dù cộng mọi buff.
   var UNCOMMON_SHARE = 27 / (65 + 27);
   var RARE_CAP = 0.39;
@@ -49,16 +46,13 @@
   }
 
   function rareChance(rule, weather) {
-    // rule.bonus: điểm cộng thêm (mồi xịn/đèn đêm 4, Chim biển 12). rule.chance cũ vẫn dùng được cho thử nghiệm.
-    var base = rule.bonus !== undefined ? (weather && WEATHER_RARE[weather.id] !== undefined ? WEATHER_RARE[weather.id] : 0.08) + rule.bonus
-      : rule.chance * (weather ? weather.rareFactor : 1);
-    return Math.min(RARE_CAP, base);
+    const base = WEATHER_RARE[weather?.id] ?? WEATHER_RARE.calm;
+    return Math.min(RARE_CAP, base + (rule?.bonus ?? 0));
   }
 
   function roll(input) {
     var rand = input.rand;
     var weather = input.weather;
-    var rule = input.rareRule || DEFAULT_RARE_RULE;
     var zone = input.zone || 0;
     var pools = { common: [], uncommon: [], rare: [], golden: [] };
     var tw = typeof window !== 'undefined' ? window.TW : null;
@@ -88,7 +82,7 @@
 
     var hasOrdinaryFish = pools.common.length || pools.uncommon.length;
     var isRare = pools.rare.length > 0 && (
-      !hasOrdinaryFish || input.dryStreak >= rule.guaranteeAt - 1 || rand() < rareChance(rule, weather)
+      !hasOrdinaryFish || rand() < rareChance(input.rareRule, weather)
     );
 
     var pool;

@@ -46,7 +46,7 @@ check(CV.data.palette.tension.length === 3, 'palette.tension phải có 3 mốc'
 
 let seed = 12345;
 const rand = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
-const r = CV.logic.roll({ spot: 'vinh', bait: 'co-ban', dryStreak: 0, rand, fishTable: CV.data.fish });
+const r = CV.logic.roll({ dryStreak: 0, rand, fishTable: CV.data.fish });
 check(r.fish && r.lengthCm > 0 && r.weightKg > 0 && Number.isInteger(r.dryStreak), 'roll trả thiếu trường');
 
 check(CV.data.fish.filter(f => !f.retired).length === 41, 'Phải có đúng 41 loài câu được');
@@ -76,7 +76,7 @@ for (const [id,night,mood,afterDolphins] of [
   let count=0;
   for (let i=0;i<1000;i++){
     const {fish}=CV.logic.roll({fishTable:CV.data.fish,night, hour:night?23:12,
-      weather:{id:mood,rareFactor:1,uncommonFactor:1},afterDolphins,dryStreak:0,rand});
+      weather:{id:mood,uncommonFactor:1},afterDolphins,dryStreak:0,rand});
     if(fish.rarity==='golden'){check(fish.id===id,'Sai điều kiện huyền thoại');count++;}
   }
   console.log(mood,night?'đêm':'ngày',id,count+'/1000');
@@ -167,6 +167,16 @@ check(simulateFight('common', 0, true) === 1000, 'Con hướng dẫn');
   R.judge(a, false, .07); check(a.hits === 1 && a.freeze > 0, 'Bù trễ tính trúng');
   R.judge(b, false); check(b.hits === 0 && b.feedback === 'Muộn quá', 'Không bù thì muộn');
   check(R.timing({rarity:'common'}, 0, 0, false).retries === 1, 'Dây bậc 0 có 1 lượt bấm lại');
+}
+{
+  const R = CV.logic.reel;
+  const fight = (rarity, zone, novice = false) =>
+    R.timing({rarity}, 0, 0, novice, false, () => .5, 1, 8, zone);
+  check(fight('common',0).style === 'classic' && fight('golden',2,true).style === 'classic', 'Kim hướng dẫn và Vịnh');
+  const drifting = fight('common',1), start = drifting.lo;
+  R.advance(drifting,.1);
+  check(drifting.style === 'drift' && drifting.lo > start, 'Vùng xanh trôi ngoài khơi');
+  check(fight('rare',1).style === 'return' && fight('golden',2).style === 'pulse', 'Nhịp cá hiếm và huyền thoại');
 }
 const clock = CV.logic.clock;
 check(clock.now().hour === 5.5 && clock.now().day === 1, 'Giờ xuất bến');

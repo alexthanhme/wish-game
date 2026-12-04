@@ -281,6 +281,71 @@ void main(){
   }
 
   // Giải khớp khuỷu tay 2 đoạn để hai bàn tay luôn nắm khít thân cần câu 3D.
+  // One indexed mesh per pose/material. Each frame only moves the joint spheres
+  // and tube endpoints; topology, ring samples and material buffers stay fixed.
+  function articulatedMesh() {
+    let layout = builder(), mesh, positions, normals, part = 0;
+    const pieces = [];
+    function sphere(center, radius, color, sides, material) {
+      let piece = pieces[part++];
+      if (!mesh) {
+        const start = layout.p.length;
+        lathe(layout, ball(radius, 4), 0, 0, 0, color, sides, material);
+        piece = {start, offsets: layout.p.slice(start)};
+        pieces.push(piece);
+      }
+      const out = mesh ? positions : layout.p;
+      for (let i = 0; i < piece.offsets.length; i += 3) {
+        for (let k = 0; k < 3; k++) out[piece.start+i+k] = center[k] + piece.offsets[i+k];
+      }
+    }
+    function segment(a, b, r0, r1, color, sides, material, flipped = false) {
+      let piece = pieces[part++];
+      if (!mesh) {
+        const start = layout.p.length;
+        tube(layout, a, b, r0, r1, color, sides, material);
+        const circle = [];
+        for (let i = 0; i <= sides; i++) {
+          const angle = i / sides * 2 * Math.PI;
+          circle.push(Math.cos(angle), Math.sin(angle) * (flipped ? -1 : 1));
+        }
+        piece = {start, circle};
+        pieces.push(piece);
+      }
+      const pos = mesh ? positions : layout.p, nrm = mesh ? normals : layout.n;
+      const dx=b[0]-a[0], dy=b[1]-a[1], dz=b[2]-a[2], len=Math.hypot(dx,dy,dz)||1;
+      const x=dx/len, y=dy/len, z=dz/len, vertical=Math.abs(y)>.9;
+      let sx=vertical?0:-z, sy=vertical?z:0, sz=vertical?-y:x;
+      const scale=Math.hypot(sx,sy,sz)||1;
+      sx/=scale; sy/=scale; sz/=scale;
+      const tx=y*sz-z*sy, ty=z*sx-x*sz, tz=x*sy-y*sx;
+      for (let i=0, j=piece.start; i<piece.circle.length; i+=2, j+=6) {
+        const cos=piece.circle[i], sin=piece.circle[i+1];
+        const nx=sx*cos+tx*sin, ny=sy*cos+ty*sin, nz=sz*cos+tz*sin;
+        pos[j]=a[0]+nx*r0; pos[j+1]=a[1]+ny*r0; pos[j+2]=a[2]+nz*r0;
+        pos[j+3]=b[0]+nx*r1; pos[j+4]=b[1]+ny*r1; pos[j+5]=b[2]+nz*r1;
+        nrm[j]=nrm[j+3]=nx; nrm[j+1]=nrm[j+4]=ny; nrm[j+2]=nrm[j+5]=nz;
+      }
+    }
+    return {sphere, segment,
+      finish() {
+        if (!mesh) {
+          positions = new Float32Array(layout.p);
+          normals = new Float32Array(layout.n);
+          mesh = layout.mesh(gl.DYNAMIC_DRAW);
+          layout = null;
+        } else {
+          mesh.update(0,positions);
+          mesh.update(1,normals);
+        }
+        part = 0;
+      },
+      draw() { if (mesh) mesh.draw(); },
+      dispose() { if (mesh) mesh.dispose(); }
+    };
+  }
+  let angler;
+  const rodFrame = {points: []};
   function addArm(b, sh, hd, side) {
     const L1 = 0.27, L2 = 0.255;
     let dx = hd[0] - sh[0], dy = hd[1] - sh[1], dz = hd[2] - sh[2];
@@ -297,12 +362,12 @@ void main(){
     const pl = Math.hypot(px, py, pz) || 1; px /= pl; py /= pl; pz /= pl;
     const el = [sh[0] + (ux * cosA + px * sinA) * L1, sh[1] + (uy * cosA + py * sinA) * L1, sh[2] + (uz * cosA + pz * sinA) * L1];
     const cuff = mix3(el, hd, 0.56);
-    tube(b, sh, el, 0.068, 0.058, C.shirt, 7, 0.2);
-    lathe(b, ball(0.070, 4), sh[0], sh[1], sh[2], C.shirt, 7, 0.2);
-    lathe(b, ball(0.058, 4), el[0], el[1], el[2], C.shirt, 7, 0.2);
-    tube(b, el, cuff, 0.056, 0.052, C.shirt, 7, 0.2);
-    tube(b, cuff, hd, 0.035, 0.029, C.skin, 6, 0.3);
-    lathe(b, ball(0.038, 4), hd[0], hd[1], hd[2], C.skin, 6, 0.3);
+    b.segment(sh, el, 0.068, 0.058, C.shirt, 7, 0.2);
+    b.sphere(sh, 0.070, C.shirt, 7, 0.2);
+    b.sphere(el, 0.058, C.shirt, 7, 0.2);
+    b.segment(el, cuff, 0.056, 0.052, C.shirt, 7, 0.2);
+    b.segment(cuff, hd, 0.035, 0.029, C.skin, 6, 0.3);
+    b.sphere(hd, 0.038, C.skin, 6, 0.3);
   }
 
   function init() {
@@ -374,6 +439,7 @@ void main(){
     hullMesh = b.mesh();
 
     // Lưới động cho hai tay ông lão + cần câu trúc 3D + cá 3D quẫy lúc nhấc khỏi mặt nước
+    angler = articulatedMesh();
     poseB = builder();
     const maxPV = 900, maxPI = 3600;
     poseMesh = TW.glx.mesh({
@@ -385,9 +451,7 @@ void main(){
       indices: new Uint16Array(maxPI),
     });
     gl.bindVertexArray(poseMesh.vao);
-    poseIdxBuf = gl.createBuffer();
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, poseIdxBuf);
-    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, maxPI * 2, gl.DYNAMIC_DRAW);
+    poseIdxBuf = gl.getParameter(gl.ELEMENT_ARRAY_BUFFER_BINDING);
     gl.bindVertexArray(null);
 
     // Mặt nước sóng sánh trong lòng thúng (lưới tròn đồng tâm 4 vòng × 32 cạnh)
@@ -748,11 +812,12 @@ void main(){
     // Dựng lưới động 3D: hai cánh tay + cần trúc tròn có đốt + khoen đầu cần
     poseB.clear();
     const shL = [-0.19, sy0 + 0.43, MZ + LEAN * 0.43], shR = [0.19, sy0 + 0.43, MZ + LEAN * 0.43];
-    addArm(poseB, shL, hdL, -1);
-    addArm(poseB, shR, hdR, 1);
+    addArm(angler, shL, hdL, -1);
+    addArm(angler, shR, hdR, 1);
 
-    tube(poseB, butt, hdL, 0.020, 0.019, C.rodNode, 7, 0.7);
-    tube(poseB, hdL, hdR, 0.019, 0.017, C.wrap, 7, 0.4);
+    angler.segment(butt, hdL, 0.020, 0.019, C.rodNode, 7, 0.7);
+    angler.segment(hdL, hdR, 0.019, 0.017, C.wrap, 7, 0.4);
+    rodFrame.butt = butt; rodFrame.hdL = hdL; rodFrame.points[0] = p0;
     let prev = p0, prevR = 0.0165;
     const NSEG = 14;
     for (let i = 1; i <= NSEG; i++) {
@@ -764,14 +829,16 @@ void main(){
       ];
       const r = 0.0165 * Math.pow(1 - t * 0.82, 1.15);
       const isNode = i % 3 === 0 && i < NSEG;
-      tube(poseB, prev, cur, prevR, r, C.rod, 6, 0.7);
+      angler.segment(prev, cur, prevR, r, C.rod, 6, 0.7);
       if (isNode) {
         const nd = mix3(prev, cur, 0.85);
-        tube(poseB, nd, cur, r * 1.24, r * 1.18, C.rodNode, 6, 0.4);
+        angler.segment(nd, cur, r * 1.24, r * 1.18, C.rodNode, 6, 0.4);
       }
+      rodFrame.points[i] = cur;
       prev = cur; prevR = r;
     }
 
+    angler.finish();
     const wTip = M.transformPoint(model, p3);
     tip[0] = wTip[0]; tip[1] = wTip[1]; tip[2] = wTip[2];
 
@@ -865,6 +932,7 @@ void main(){
     prog.set3fv('uInner', C.inner);
     prog.set1f('uBilge', st.bilge);
     hullMesh.draw();
+    angler.draw();
     if (poseMesh.count > 0) poseMesh.draw();
 
     // Mặt nước sóng sánh trong lòng thúng (vẽ trước nắp độ sâu capMesh để vẫn nằm gọn trong thúng)
@@ -1021,7 +1089,7 @@ void main(){
   }
 
   TW.boat = {
-    init, update, draw, reset,
+    init, update, draw, reset, articulatedMesh, rodFrame,
     rest: st, bobber: bob, tip, radius: R, rim: RIM, horizonGhe: ghe,
     bilge() { return st.bilge; },
     moveTo(x, z, heading) { reset(x, z, heading === undefined ? st.heading : heading); },

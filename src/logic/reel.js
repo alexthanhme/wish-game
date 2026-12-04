@@ -8,7 +8,7 @@
     const fatigue = Math.max(0, Math.min(1, (.10-stamina)/.05));
     return (1 + .25*early) / (1 + .10*fatigue);
   }
-  function timing(fish, rod, line, novice, rough, random = Math.random, scale = 1, day = 8) {
+  function timing(fish, rod, line, novice, rough, random = Math.random, scale = 1, day = 8, zone = 0) {
     // 03/12 (anh Thanh): ngày 1-6 dễ hơn 5%, 7-10 giữ nguyên, 11-21 khó hơn 5%; mỗi bậc cần/dây dễ thêm 5,5%.
     const curve = day <= 6 ? 1.05 : day <= 10 ? 1 : .95;
     const tier = { common: 0, uncommon: 1, rare: 2, golden: 3 }[fish.rarity];
@@ -24,10 +24,17 @@
     if(['hac-ngu','ca-kiem-anh-kim'].includes(fish.id)){s.legend=true;s.thrashIn=2.5+1.5*random();s.thrashTell=0;s.thrash=0;s.retries=Math.max(1,s.retries);}
     if(fish.id==='hac-ngu'){s.black=true;s.warning=.6;s.needed=5;s.width*=.75;}
     else if(fish.id==='ca-kiem-anh-kim'){s.needed=4;s.width*=.88;}
+    // Inland common fish and the tutorial keep the original dial.
+    s.style = novice ? 'classic' : tier === 3 ? 'pulse' : tier === 2 ? 'return' : zone > 0 ? 'drift' : 'classic';
     setZone(s, .56);
     return s;
   }
   function setZone(s, center) {
+    s.anchor = center;
+    s.returned = false;
+    moveZone(s, center);
+  }
+  function moveZone(s, center) {
     const width = s.width * (s.blessed ? 1.35 : 1) * (1 - .06 * Math.min(s.tier, 2) * s.hits);
     s.lo = center - width / 2;
     s.hi = center + width / 2;
@@ -42,14 +49,14 @@
     const from = s.clock - lag - TOL, at = s.clock - lag;
     let hit = false, pos = s.position, best = Infinity;
     for (let i = 0; i < s.hist.length; i += 2) {
-      const t = s.hist[i], p = s.hist[i + 1];
+      const t = s.hist[i], p = s.hist[i + 1] + s.lo;
       if (t < from) continue;
       if (p >= s.lo && p <= s.hi) hit = true;
       if (Math.abs(t - at) < best) { best = Math.abs(t - at); pos = p; }
     }
     if (s.position >= s.lo && s.position <= s.hi) hit = true;
     if (hit && !(pos >= s.lo && pos <= s.hi)) pos = Math.max(s.lo, Math.min(s.hi, pos));
-    return { pos, hit };
+    return { pos: Math.max(0, Math.min(1, pos)), hit };
   }
   function judge(s, timeout, lag) {
     if (s.done) return;
@@ -82,6 +89,11 @@
     if (s.freeze > 0) { s.freeze -= dt; return; }
     s.elapsed += dt;
     s.clock += dt;
+    if (s.style === 'drift') {
+      const half = (s.hi - s.lo) / 2;
+      const center = s.anchor + .055 * Math.sin(s.elapsed * 1.8);
+      moveZone(s, Math.max(half, Math.min(1 - half, center)));
+    }
     if (s.legend) {
       if (s.thrash > 0) { s.thrash -= dt; s.position = Math.max(0, Math.min(1, s.position + Math.sin(s.elapsed * 38) * .012)); }
       else if (s.thrashTell > 0) { s.thrashTell -= dt; if (s.thrashTell <= 0) s.thrash = .55; }
@@ -98,19 +110,29 @@
     s.pause = Math.max(0, s.pause - dt);
     // Cap visible displacement even if the next frame arrives late.
     // 04/12 (anh Thanh): kim chạy chậm hơn 5% (×0.95).
-    const delta = Math.min(moving * s.speed * .95 * s.weather * s.lineSpeed, (s.hi - s.lo) * .85);
+    // Legendary fish alternate a measured sweep and a quicker beat.
+    const pulse = s.style === 'pulse' ? .91 + .21 * Math.cos(s.clock * 5) : 1;
+    const delta = Math.min(moving * pulse * s.speed * .95 * s.weather * s.lineSpeed, (s.hi - s.lo) * .85);
     s.position += s.direction * delta;
     if (s.position > 1 || s.position < 0) {
       s.position = s.position > 1 ? 2 - s.position : -s.position;
       s.direction *= -1;
     }
-    s.hist.push(s.clock, s.position);
+    // A rare fish doubles back once after the needle has cleared its target.
+    if (s.style === 'return' && !s.returned &&
+        ((s.direction > 0 && s.position >= s.hi + .07 && s.position - delta < s.hi + .07) ||
+         (s.direction < 0 && s.position <= s.lo - .07 && s.position + delta > s.lo - .07))) {
+      s.direction *= -1;
+      s.returned = true;
+    }
+    s.hist.push(s.clock, s.position - s.lo);
     while (s.hist.length > 2 && s.hist[0] < s.clock - .3) s.hist.splice(0, 2);
   }
   function bless(s,on) {
     if (!!s.blessed === on) return;
     s.blessed = on;
-    setZone(s,(s.lo+s.hi)/2);
+    moveZone(s,(s.lo+s.hi)/2);
+    s.hist.length = 0;
   }
   CV.logic.reel = { comfort, bless, timing, judge, advance, TUNE };
 })();

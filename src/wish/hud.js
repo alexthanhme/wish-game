@@ -35,5 +35,26 @@
     });
     meters.setAttribute('aria-label',labels.join(', '));
   }
-  TW.cleanHUD={init,update};
+  const tips = {
+    drift: ['Vùng xanh trôi nhẹ. Chạm khi kim gặp vùng xanh.', 'The green arc drifts. Tap when the needle meets it.'],
+    return: ['Kim có thể quay lại. Canh lượt về!', 'The needle can turn back. Catch the return pass!'],
+    pulse: ['Kim chạy nhanh rồi chậm. Canh nhịp chậm!', 'The needle changes pace. Watch for the slow beat!']
+  };
+  let hint, hideHint;
+  function reelHint(style, family) {
+    if (!tips[style] || family.reelHints?.[style]) return;
+    family.reelHints ||= {};
+    family.reelHints[style] = true;
+    if (!hint) {
+      hint = document.createElement('div');
+      hint.className = 'w-reel-tip';
+      hint.setAttribute('role','status');
+      portrait.parentNode.appendChild(hint);
+    }
+    hint.textContent = tips[style][vi() ? 0 : 1];
+    hint.hidden = false;
+    clearTimeout(hideHint);
+    hideHint = setTimeout(() => { hint.hidden = true; }, 2500);
+  }
+  TW.cleanHUD={init,update,reelHint};
 })();

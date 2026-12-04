@@ -256,6 +256,7 @@ html,body{margin:0;height:100%;background:#0a1424;overflow:hidden;overscroll-beh
 #tw-top-actions button,#tw-ui .w-row,.w-home-mood{justify-content:center}
 #tw-top-actions summary{padding-inline:0}.w-home .w-home-mood strong{margin-left:0}
 #tw-ui .w-home .w-home-foot button{flex:1;min-height:44px;text-align:center;box-sizing:border-box}
+.w-home .w-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:14px 0 4px;position:sticky;top:-14px;z-index:2;background:#f3ecdc;padding-block:6px}#tw-root .w-home article .w-tabs button{margin:0;width:100%;min-height:44px;background:#e4dcc6;color:#3a4a40;border-color:#c6b48c;font-weight:600}#tw-root .w-home article .w-tabs button.on{background:#2b4438;color:#fff2d5;border-color:#2b4438}.w-home .w-tab-pane{min-height:120px}.w-home .w-tab-pane h4{margin:14px 0 4px;font:600 14px system-ui;color:#735632}.w-home article button.w-skipmeal{margin-top:14px;background:#5a4a3c}.w-home article button.w-confirm{background:#a2452f;color:#fff;border-color:#a2452f}
 #tw-ui .w-mood{inset:calc(var(--head) + 72px) 0 auto;width:fit-content;max-width:calc(100% - 128px);margin:auto;padding:6px 10px;border-radius:10px;background:#112e36ed;pointer-events:none;transition:opacity .22s;z-index:3;text-shadow:none}
 #tw-ui .w-hint{left:0;right:0;margin-inline:auto}
 #tw-ui .w-halo-arrow{position:absolute;pointer-events:none;color:#ffd45d;font-size:22px;text-shadow:0 1px 4px #372400}
@@ -287,6 +288,8 @@ html,body{margin:0;height:100%;background:#0a1424;overflow:hidden;overscroll-beh
 .w-collection-count{font:normal 34px 'Times New Roman',serif;color:#f6dfaf}.w-collection-label,.w-ledger{font-size:13px;color:#ccdad4}.w-ledger,.w-collection progress{grid-column:1/-1}.w-collection progress{width:100%;height:5px;appearance:none;margin:5px 0 3px;border:0;background:#0c2227}.w-collection progress::-webkit-progress-bar{background:#0c2227}.w-collection progress::-webkit-progress-value{background:#d1b783}.w-collection progress::-moz-progress-bar{background:#d1b783}
 .w-catalog-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.w-specimen{min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-align:center;padding:9px 4px;border:1px solid #95b4aa50;border-radius:12px;color:#f3ebd7;background:radial-gradient(ellipse at top,#355758,#193339 76%);font:inherit}.w-specimen-art{width:100%;display:grid;place-items:center}.w-specimen-art svg{width:80%;height:43px}.w-specimen-name{font:600 14px/1.2 Georgia,serif;overflow-wrap:anywhere}.w-specimen-meta{color:#bbd0c9;font:12px/1.3 system-ui}.w-undiscovered{background:#122930;border-color:#7b99952e}.w-undiscovered .w-specimen-name{color:#a7b8b6}
 .w-catalog-pages{display:flex;align-items:center;justify-content:space-between;margin-top:12px;color:#c9d6cf;font-size:13px}.w-catalog-pages[hidden]{display:none}.w-catalog-pages button{font-size:22px}.w-catalog-pages button:disabled{opacity:.4}
+/* Sol: kim */
+.w-reel-tip{position:absolute;bottom:calc(154px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:max-content;max-width:84%;padding:6px 12px;border-radius:12px;background:#102b31ed;color:#ffefc9;text-align:center;pointer-events:none;font-size:14px}
 </style>
 </head>
 <body>
@@ -303,6 +306,7 @@ html,body{margin:0;height:100%;background:#0a1424;overflow:hidden;overscroll-beh
 </svg></div>
 <div id="tw-nogl" hidden>Máy này chưa bật WebGL2 nên chưa ra khơi được. Hãy thử trình duyệt Chrome hoặc Safari bản mới.</div>
 </div>
+
 <script src="src/core/ns.js"></script>
 <script src="src/data/i18n.js"></script>
 <script src="src/data/palette.js"></script>
