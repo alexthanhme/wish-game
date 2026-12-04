@@ -292,6 +292,9 @@ html,body{margin:0;height:100%;background:#0a1424;overflow:hidden;overscroll-beh
 .w-rank nav,.w-catalog-filters{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-start;margin-bottom:16px}
 .w-rank nav button,.w-catalog-filters button,.w-catalog-pages button{border:1px solid #78938f55;background:#122d32;color:#c5d5d0;border-radius:9px;min-height:44px;min-width:44px;padding:0 10px;font:600 13px system-ui;cursor:pointer}
 .w-rank nav button[aria-pressed=true],.w-catalog-filters button[aria-pressed=true]{background:#edd5a4;color:#233339;border-color:#edd5a4}
+/* 04/12 anh Thanh: tab canh đều. Bảng xếp hạng: 3 bảng chung + 2 bảng huyền thoại; Sổ cá: 5 bộ lọc một hàng */
+.w-rank nav{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}.w-rank nav button{grid-column:span 2;padding:0 4px;line-height:1.2}.w-rank nav button:nth-child(n+4){grid-column:span 3}
+.w-catalog-filters{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.w-catalog-filters button{padding:2px 3px;font-size:12px;line-height:1.2;white-space:normal}
 .w-rank h3{font:normal 23px 'Times New Roman',serif;color:#eeddb8;margin:16px 0 10px}.w-rank ol{margin:0;list-style:none}
 .w-rank .w-place{padding:9px 12px;min-height:34px;border-color:#bdd2c51a;font-size:14px;font-weight:600}
 .w-rank .w-place strong,.w-standing strong{font-variant-numeric:tabular-nums;color:#f1e3c8}
