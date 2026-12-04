@@ -34,11 +34,14 @@
   const titles=()=>({seconds:lang('Trụ lâu nhất','Longest run'),grams:lang('Cá nặng nhất','Heaviest fish'),catches:lang('Tổng số cá','Most fish'),'hac-ngu':lang('Hắc Ngư','Blackfish'),'ca-kiem-anh-kim':lang('Cá Kiếm','Swordfish')});
   const kg=g=>(g/1000).toLocaleString(CV.i18n.lang(),{maximumFractionDigits:3})+' kg';
   const profileKey='wish.ranking.player';
-  let profile, editor, refreshBoard, dismissed, lastAuto, chain=Promise.resolve();
+  let profile, editor, refreshBoard, lastAuto, chain=Promise.resolve();
   function player(p){
     if(!profile){
       try{profile=JSON.parse(localStorage.getItem(profileKey));}catch{}
       if(!profile?.owner)profile={owner:crypto.randomUUID(),name:wishRankName(p.rankName)};
+      // 04/12 (anh Thanh): chưa có tên thì tự đặt, không bật khung chọn tên làm đứng game. Đổi tên trong menu ⋯.
+      if(!profile.name)profile.name=wishRankName((CV.i18n.lang()==='vi'?'Ngư thủ ':'Angler ')+(1000+Math.floor(Math.random()*9000)))||'Ngư thủ '+(1000+Math.floor(Math.random()*9000));
+      if(p && !p.rankName)p.rankName=profile.name;
       storePlayer();
     }
     return profile;
@@ -95,21 +98,20 @@
     const body={...scores(p),token:p.rankToken,fish:p.rankFish,mutant:p.rankMutant||null,perfect:!!p.rankPerfect,skipped:Math.ceil(p.rankSkipped||0)};
     if(fish)Object.assign(body,{kind:'legend',fish:fish.fish.id,grams:Math.round(fish.weightKg*1000),cm:fish.lengthCm,perfect:!!fish.perfect,mutant:fish.mutant||null});
     if(!body.seconds && !body.catches)return;
-    // Queue both kinds of record so one catch can qualify for two boards with one name prompt.
     chain=chain.then(async()=>{
       if(TW.game.prog && TW.game.prog()!==p)return;
       const user=player(p);
-      if(!user.name && dismissed===p && (!parent || fish))return;
       body.owner=user.owner;
       const submit=async name=>{
         const result=await fetchScores({...body,name});
+        // 04/12: xét điểm tối đa 15 phút một lần, kể cả khi chưa lọt top (để không vượt 8 lần/giờ của máy chủ)
+        if(!fish){lastGeneralToken=p.rankToken;nextGeneral=Date.now()+900000;}
         if(!result.accepted)return false;
-        if(!fish){lastGeneralToken=p.rankToken;nextGeneral=Date.now()+600000;}
         user.name=p.rankName=name;storePlayer();TW.game.persist();
         if(refreshBoard)await refreshBoard().catch(()=>{});
         toast(lang('Đã ghi tên lên bảng','Added to the leaderboard'));return true;
       };
-      if(user.name){
+      {
         if(user.pending?.length && Date.now()<user.retryAt){deferScore(user,body);return;}
         try{await submit(user.name);}
         catch(err){
@@ -118,11 +120,6 @@
         }
         return;
       }
-      const check=await fetchScores({...body,check:true});
-      if(!check.eligible)return;
-      const names=titles(),board=(check.boards||[]).map(k=>names[k]||names[k.split(':')[0]]).filter(Boolean).join(' · ')||(fish?names[fish.fish.id]:lang('Bảng xếp hạng','Leaderboard'));
-      const suggestion=lang('Ngư thủ ','Angler ')+(1000+Math.floor(Math.random()*9000));
-      if(!await nameDialog(suggestion,submit,false,board))dismissed=p;
     }).catch(err=>{if(err.reason==='implausible')toast(fairPlay());});
     return chain;
   }
@@ -160,7 +157,7 @@
     retryScores(user);
     const stamp=[p.rankToken,p.family.day,p.family.atHome,p.family.ending||'',p.runCatches||0,Math.floor(seconds(p.family)/86400)].join('/');
     if(lastAuto===stamp || (!p.family.atHome && !p.runCatches && seconds(p.family)<3600))return;
-    if(profile?.name && p.rankToken===lastGeneralToken && !p.family.ending && Date.now()<nextGeneral)return;
+    if(p.rankToken===lastGeneralToken && !p.family.ending && Date.now()<nextGeneral)return;
     lastAuto=stamp;entry(null,p);
   }
   function fishIcon(id){
@@ -198,7 +195,7 @@
       const button=buttons[id]=add(tabs,'button',title);button.onclick=()=>{tab=id;render();};
     }
     add(wrap,'h3',lang('Cách lên bảng','How to qualify'));
-    add(wrap,'p',lang('Bắt đầu ván khi có mạng. Lần đầu lọt top 10, chọn tên để ghi điểm. Các kỷ lục sau tự lên bảng. Đổi tên trong menu ⋯.','Start online. Choose a name on your first top 10. Later records are submitted automatically. Rename yourself in the ⋯ menu.'));
+    add(wrap,'p',lang('Bắt đầu ván khi có mạng. Điểm tự lên bảng, tối đa 15 phút một lần và ngay khi hết ván hay câu được cá huyền thoại. Đổi tên trong menu ⋯.','Start online. Scores are submitted automatically, at most every 15 minutes and right away at the end of a run or on a legendary catch. Rename yourself in the ⋯ menu.'));
     async function refresh(){boards=await fetchScores();render();}
     refreshBoard=refresh;render();
     try{await refresh();if(d.isConnected)entry(form,p);}

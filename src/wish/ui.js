@@ -60,7 +60,7 @@
       if (actionId !== null || ev.button !== 0) return;
       actionId = ev.pointerId;
       el.action.setPointerCapture(actionId);
-      game.actionDown();
+      game.actionDown(ev);
     };
     function release(ev) {
       ev.stopPropagation();
@@ -245,20 +245,25 @@
     });
     actions.id = 'tw-top-actions';
     settings.appendChild(lang);
-    let wakePointer=null;
+    { // 04/12: chỉnh độ trễ khi giật cá
+      const row=document.createElement('label');row.className='w-lag';
+      const cap=document.createElement('span');
+      const sel=document.createElement('select');
+      for(const v of [0,40,70,100,130,160]){const o=document.createElement('option');o.value=v;o.textContent=v+' ms';sel.appendChild(o);}
+      const label=()=>{cap.textContent=CV.i18n.lang()==='vi'?'Chỉnh độ trễ ':'Tap delay ';};
+      label();CV.i18n.onChange?.(label);
+      sel.value=String(TW.game.lagMs());
+      sel.onchange=()=>{try{localStorage.setItem('wish.lag',sel.value);}catch(e){}};
+      ['pointerdown','click'].forEach(n=>row.addEventListener(n,e=>e.stopPropagation()));
+      row.appendChild(cap);row.appendChild(sel);settings.appendChild(row);
+    }
     el.touchTime=performance.now();
     const root=document.getElementById('tw-root');
     for(const kind of ['pointerdown','pointerup','pointercancel','click','keydown']){
       root.addEventListener(kind,ev=>{
         el.touchTime=performance.now();
-        if(kind==='pointerdown'){
-          wakePointer=null;
-          if(el.dim){wakePointer=ev.pointerId;el.dim=false;ui.classList.remove('w-dim');}
-        }
-        if(wakePointer!==null && (ev.pointerId===wakePointer || kind==='click')){
-          ev.preventDefault();ev.stopImmediatePropagation();
-          if(kind==='click'||kind==='pointercancel')wakePointer=null;
-        }
+        // 04/12 (anh Thanh): một lần chạm vừa làm sáng giao diện vừa thực hiện luôn thao tác, không nuốt lần chạm.
+        if(kind==='pointerdown'&&el.dim){el.dim=false;ui.classList.remove('w-dim');}
       },true);
     }
     function setPhoto(on) {

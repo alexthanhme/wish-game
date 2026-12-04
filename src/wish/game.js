@@ -134,14 +134,20 @@
     go('cast');
   }
   function reelIn() { rig.active = false; rig.fighting = false; rig.landed = null; rig.shadow.a = 0; G.fight = null; go('sail'); }
-  function tap() {
+  // 04/12: độ trễ người chơi chỉnh trong Cài đặt (ms), mặc định 70.
+  function lagMs() { const v = +localStorage.getItem('wish.lag'); return Number.isFinite(v) && localStorage.getItem('wish.lag') !== null ? Math.max(0, Math.min(200, v)) : 70; }
+  function tap(ev) {
     if (blocked() || prog.family.atHome) return;
     if (G.state === 'sail') castLine();
     else if (G.state === 'wait' && rig.tell === 'bob') {
       reelIn(); rig.tell = null; G.lost++; G.msg = 'Cá chưa cắn!'; go('result');
     }
     else if ((G.state === 'wait' || G.state === 'cast') && !G.tutStep) reelIn();
-    else if (G.state === 'fight') reel.judge(G.fight, false);
+    else if (G.state === 'fight') {
+      // trễ = mức chỉnh + thời gian sự kiện chạm chờ trong hàng đợi trình duyệt
+      const queued = ev && ev.timeStamp ? Math.max(0, Math.min(100, performance.now() - ev.timeStamp)) : 0;
+      reel.judge(G.fight, false, (lagMs() + queued) / 1000);
+    }
     else if (G.state === 'result' && !rig.landed && G.t > 0.5) castLine();
     else if (G.state === 'show' && G.t > 0.9) closeShow();
   }
@@ -477,6 +483,8 @@
     // Chỉ màn ngắm cá nhận cử chỉ trực tiếp trên mặt biển.
     let drag = null;
     root.addEventListener('pointerdown', ev => {
+      // 04/12: khi đang kéo cá, chạm đâu trên mặt biển cũng tính là giật.
+      if (G.state === 'fight' && ev.target === TW.canvas && ev.button === 0) { actionDown(ev); return; }
       if (G.state !== 'show' || ev.target !== TW.canvas || drag) return;
       root.setPointerCapture(ev.pointerId);
       drag = { id: ev.pointerId, start: ev.clientX, x: ev.clientX, moved: false };
@@ -500,7 +508,7 @@
       if (ev.target.closest?.('button,[role=button]') && ev.code === 'Space') return;
       keys[ev.code] = true;
       if (G.panel) return;
-      if (ev.code === 'Space' && !ev.repeat) { ev.preventDefault(); actionDown(); }
+      if (ev.code === 'Space' && !ev.repeat) { ev.preventDefault(); actionDown(ev); }
     });
     window.addEventListener('keyup', (ev) => { keys[ev.code] = false; if (ev.code === 'Space') actionUp(); });
     window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; G.holding = false; drag = null; stick.sx = stick.sy = 0; });
@@ -510,9 +518,9 @@
     stick.sx = active ? TW.clamp(sx, -1, 1) : 0;
     stick.sy = active ? TW.clamp(sy, -1, 1) : 0;
   }
-  function actionDown() {
+  function actionDown(ev) {
     if (G.photo || G.panel) return;
-    tap();
+    tap(ev);
   }
   function actionUp() { hold(false); }
   function hold(down) { G.holding = down && G.state === 'fight'; }
@@ -541,5 +549,5 @@
     },
     panel(v) { if(v && blocked())return; if (v && G.state !== 'sail' && G.state !== 'result') return; G.panel = v; TW.emit('panel', G.panel); }, pause() {}, start() {},
     // cho việc thử tự động: giữ hoặc nhả dây mà không cần ngón tay
-    setStick, actionDown, actionUp, catchLength, hold, finishTutorial, tutorialActive() { return !!G.tutStep; }, hasPaddled() { return paddleSeconds >= 1.2; } };
+    setStick, actionDown, actionUp, lagMs, catchLength, hold, finishTutorial, tutorialActive() { return !!G.tutStep; }, hasPaddled() { return paddleSeconds >= 1.2; } };
 })();

@@ -450,24 +450,27 @@ for(const attentive of [true,false]){
     ctx.document.body=panel;
     const turn=()=>new Promise(r=>setImmediate(r));
     ctx.TW.rankings.checkpoint(p);
-    for(let i=0;i<100 && !panel.all().some(e=>e.placeholder);i++)await turn();
-    const field=panel.all().find(e=>e.placeholder);
-    assert.match(field.value,/^Ngư thủ \d{4}$/);
-    const submit=panel.all().find(e=>e.textContent==='Ghi tên');
-    field.value='f.u.c.k';await submit.onclick();assert.equal(posts,0);
-    field.value='Tu';await submit.onclick();
-    assert.equal(posts,1);assert.equal(p.rankName,'Tu');
+    // 04/12: không còn khung nhập tên; game tự đặt "Ngư thủ ####" và gửi thẳng.
+    for(let i=0;i<200 && !data.get('boards');i++)await turn();await ctx.TW.rankings.entry(null,{...p,rankToken:null});for(let i=0;i<20;i++)await turn();
+    assert.equal(posts,1);assert.match(p.rankName,/^Ngư thủ \d{4}$/);
+    assert.ok(!panel.all().some(e=>e.placeholder),'Không bật khung tên');
+    const auto=p.rankName;
     assert.equal(JSON.parse(data.get('boards')).seconds[0].value,ctx.TW.rankings.seconds(p.family));
     ctx.TW.rankings.begin=p=>(started=begin(p));game.restart();ctx.TW.rankings.begin=begin;await started;
     const newRun=game.prog();now+=180000;newRun.family.hour=8;
     await ctx.TW.rankings.entry(null,newRun);
-    assert.equal(posts,2);assert.equal(panel.all().filter(e=>e.placeholder).length,1);
-    assert.equal(JSON.parse(data.get('boards')).seconds.filter(r=>r.name==='Tu').length,2);
+    assert.equal(posts,2);assert.equal(panel.all().filter(e=>e.placeholder).length,0);
+    assert.equal(JSON.parse(data.get('boards')).seconds.filter(r=>r.name===auto).length,2);
     const rename=ctx.TW.rankings.rename(newRun);
     panel.all().filter(e=>e.placeholder).at(-1).value='Tu Moi';
     await panel.all().find(e=>e.textContent==='Lưu tên').onclick();await rename;
     assert.equal(JSON.parse(storage.getItem('wish.ranking.player')).name,'Tu Moi');
     assert.ok(JSON.parse(data.get('boards')).seconds.every(r=>r.name==='Tu Moi'));
+    { // 04/12: nhịn bữa rồi thì không mở cảnh có lựa chọn ăn (đèn dầu "Ăn hết mâm")
+      const fam=scene=>({goldenCaught:false,wishes:0,family:{day:9,debt:0,storySeen:{roof:1,trader:1,ba:1},flags:{helpedBa:true},scene,hour:22,wasLate:true}});
+      assert.equal(ctx.TW.story.chapter(fam('hungry')),null);
+      assert.equal(ctx.TW.story.chapter(fam('supper')),'lamp');
+    }
     console.log('180s: real game, three dinners, saved signed token and leaderboard submit passed.');
   }finally{Date.now=actualNow;delete Element.prototype.isConnected;}
 }

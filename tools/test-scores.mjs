@@ -146,9 +146,25 @@ async function noticeCase(language,status,reason,testRun,submit){
     assert.equal(timers.length,1);assert.equal(timers[0].ms,4000);timers[0].fn();assert.equal(notice.isConnected,false);
   }else assert.equal(notice,undefined);
 }
-for(const submit of [false,true]){
-  for(const lang of ['vi','en'])await noticeCase(lang,422,'implausible',false,submit);
-  for(const status of [0,422,429,503])await noticeCase('vi',status,'other',false,submit);
+// 04/12: không còn khung chọn tên, game tự đặt "Ngư thủ ####" rồi gửi thẳng.
+for(const lang of ['vi','en'])await noticeCase(lang,422,'implausible',false,false);
+for(const status of [0,422,429,503])await noticeCase('vi',status,'other',false,false);
+{
+  const elements=[];const store={};let body=null,posts=0;
+  function element(tag){const el={tag,style:{},isConnected:true,appendChild(){},show(){},showModal(){},close(){},replaceChildren(){},setAttribute(){},remove(){}};elements.push(el);return el;}
+  const TW={q:new URLSearchParams(''),game:{persist(){}}};
+  const realNow=Date.now;let now=1e12;Date.now=()=>now;
+  runInNewContext(client,{Date:{now:()=>now},TW,document:{body:element("body"),createElement:element},crypto,wishRankName,localStorage:{getItem:k=>store[k]??null,setItem:(k,v)=>{store[k]=v;}},performance:{now:()=>now},CV:{i18n:{lang:()=>'vi'}},setTimeout(){},fetch:async(_,opts)=>{if(opts?.method){posts++;body=JSON.parse(opts.body);return Response.json({accepted:false});}return Response.json({});}});
+  const p={rankToken:'t',family:{day:2,hour:9,atHome:false},runCatches:1};
+  await TW.rankings.entry(null,p);
+  assert.ok(/^Ngư thủ \d{4}$/.test(body.name),'Tự đặt tên Ngư thủ');
+  assert.equal(body.check,undefined);
+  assert.ok(!elements.some(e=>e.tag==='dialog'),'Không bật khung tên');
+  p.runCatches=2;now+=2000;TW.rankings.checkpoint(p);await new Promise(r=>setImmediate(r));
+  assert.equal(posts,1,'Chưa đủ 15 phút thì không gửi lại');
+  p.runCatches=3;now+=900000;TW.rankings.checkpoint(p);for(let i=0;i<10;i++)await new Promise(r=>setImmediate(r));
+  assert.equal(posts,2,'Đủ 15 phút thì gửi');
+  Date.now=realNow;
 }
 await noticeCase('vi',422,'implausible',true,false);
-console.log('Đạt: ba bảng top 10, thứ tự đồng hạng, điều kiện ghi tên và lọc điểm.');
+console.log('Đạt: ba bảng top 10, thứ tự đồng hạng, tự đặt tên, gửi tối đa 15 phút/lần và lọc điểm.');

@@ -161,7 +161,7 @@ for (const fish of CV.data.fish) {
   check(f.done === 'landed', 'Giật đúng nhịp: ' + fish.id);
   for (let level=0;level<=5;level++) {
     const rig=reel.timing(fish,level,level,false);
-    check(rig.retries===Math.ceil(level/2)+(fish.rarity==='golden'?1:0),'Lượt bấm lệch');
+    check(rig.retries===Math.max(1,Math.ceil(level/2)+(fish.rarity==='golden'?1:0)),'Lượt bấm lệch');
     check(Math.abs(rig.lineSpeed-(1-.05*level)/(1+.055*level))<1e-9,'Tốc độ kim');
   }
   const better = reel.timing(fish, 1, 2, false);
@@ -202,12 +202,21 @@ for (const rarity of ['common','uncommon','rare','golden']) {
     const score = simulateFight(rarity, gear);
     console.log(rarity, gear, score);
     // 02/12: giảm độ khó thêm ~5% (vùng xanh *1.11, tốc độ kim giảm ~5%) · 03/12: mỗi bậc dễ thêm 5,5%
-    const target = rarity === 'rare' ? (gear ? [960,1000] : [380,440]) :
-      rarity === 'common' && !gear ? [800,870] : rarity === 'golden' ? (gear ? [985,1000] : [620,695]) : null;
+    // 04/12: thêm 1 lượt bấm lại cho dây bậc 0, kim chậm 5%, vùng xanh hẹp 10% (đã có bù trễ khi chơi thật)
+    const target = rarity === 'rare' ? (gear ? [960,1000] : [420,490]) :
+      rarity === 'common' && !gear ? [800,870] : rarity === 'golden' ? (gear ? [985,1000] : [580,660]) : null;
     if (target) check(score >= target[0] && score <= target[1], 'Độ khó ' + rarity + ' bậc ' + gear);
   }
 }
 check(simulateFight('common', 0, true) === 1000, 'Con hướng dẫn');
+{ // 04/12: bù trễ — kim vừa rời vùng xanh 50 ms trước vẫn tính trúng khi bù 70 ms; không bù thì trượt
+  const R = CV.logic.reel, mk = () => { const s = R.timing({rarity:'common'}, 0, 0, false, false, () => .5); s.speed = 1; s.changeIn = 99; s.direction = 1; s.position = s.lo + .001; s.lineSpeed = 1; return s; };
+  const a = mk(); while (a.position <= a.hi) R.advance(a, 1/120); for (let k = 0; k < 6; k++) R.advance(a, 1/120);
+  const b = JSON.parse(JSON.stringify(a)); b.random = () => .5;
+  R.judge(a, false, .07); check(a.hits === 1 && a.freeze > 0, 'Bù trễ tính trúng');
+  R.judge(b, false); check(b.hits === 0 && b.feedback === 'Muộn quá', 'Không bù thì muộn');
+  check(R.timing({rarity:'common'}, 0, 0, false).retries === 1, 'Dây bậc 0 có 1 lượt bấm lại');
+}
 const clock = CV.logic.clock;
 check(clock.now().hour === 5.5 && clock.now().day === 1, 'Giờ xuất bến');
 elapsed = 320000;

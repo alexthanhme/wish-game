@@ -93,11 +93,14 @@
     const curve = day <= 6 ? 1.05 : day <= 10 ? 1 : .95;
     const tier = { common: 0, uncommon: 1, rare: 2, golden: 3 }[fish.rarity];
     // 02/12: giảm độ khó thêm ~5% cho toàn game (hệ số vùng xanh 1.06 -> 1.11, tốc độ kim giảm ~5%).
-    const width = (novice ? .42 : [.141, .145, .132, .15][tier] * 1.11) * (1 + .10 * rod) * scale * (tier === 3 ? 1.015 : 1.04) * (tier === 3 ? 1.25 : 1) * (novice ? 1 : curve * (1 + .055 * rod));
+    // 04/12: có bù trễ nên vùng xanh hẹp lại 10% (×0.9) để game không thành quá dễ.
+    const width = (novice ? .42 : [.141, .145, .132, .15][tier] * 1.11 * .9) * (1 + .10 * rod) * scale * (tier === 3 ? 1.015 : 1.04) * (tier === 3 ? 1.25 : 1) * (novice ? 1 : curve * (1 + .055 * rod));
     const s = { tier, width, novice, random, lineSpeed: (1 - .05 * line) / (novice ? 1 : curve * (1 + .055 * line)), weather: rough && !novice ? 1.15 : 1,
       position: 0, direction: 1, speed: .5, changeIn: 0, pause: 0, elapsed: 0,
       needed: novice ? 1 : [2, 3, 3, 3][tier], hits: 0, perfect: true,
-      retries: Math.ceil(line / 2) + (tier === 3 ? 1 : 0), done: null, feedback: '' };
+      // 04/12 (anh Thanh): luôn có ít nhất 1 lượt bấm lại, kể cả dây bậc 0.
+      retries: Math.max(1, Math.ceil(line / 2) + (tier === 3 ? 1 : 0)), done: null, feedback: '',
+      clock: 0, hist: [], freeze: 0 };
     if(['hac-ngu','ca-kiem-anh-kim'].includes(fish.id)){s.legend=true;s.thrashIn=2.5+1.5*random();s.thrashTell=0;s.thrash=0;s.retries=Math.max(1,s.retries);}
     if(fish.id==='hac-ngu'){s.black=true;s.warning=.6;s.needed=5;s.width*=.75;}
     else if(fish.id==='ca-kiem-anh-kim'){s.needed=4;s.width*=.88;}
@@ -111,9 +114,29 @@
     s.goldLo = center - width / 8;
     s.goldHi = center + width / 8;
   }
-  function judge(s, timeout) {
+  // 04/12: bù trễ cảm ứng + màn hình. lag (giây) = trễ giả định giữa lúc mắt thấy kim và lúc game nhận chạm.
+  // Không truyền lag thì chấm đúng vị trí hiện tại như cũ (dùng cho test).
+  const TOL = .03;
+  function seen(s, lag) {
+    if (lag == null) return { pos: s.position, hit: s.position >= s.lo && s.position <= s.hi };
+    const from = s.clock - lag - TOL, at = s.clock - lag;
+    let hit = false, pos = s.position, best = Infinity;
+    for (let i = 0; i < s.hist.length; i += 2) {
+      const t = s.hist[i], p = s.hist[i + 1];
+      if (t < from) continue;
+      if (p >= s.lo && p <= s.hi) hit = true;
+      if (Math.abs(t - at) < best) { best = Math.abs(t - at); pos = p; }
+    }
+    if (s.position >= s.lo && s.position <= s.hi) hit = true;
+    if (hit && !(pos >= s.lo && pos <= s.hi)) pos = Math.max(s.lo, Math.min(s.hi, pos));
+    return { pos, hit };
+  }
+  function judge(s, timeout, lag) {
     if (s.done) return;
-    if (!timeout && s.position >= s.lo && s.position <= s.hi) {
+    const v = timeout ? null : seen(s, lag);
+    if (v) { s.position = v.pos; s.freeze = .15; }
+    s.hist.length = 0;
+    if (!timeout && v.hit) {
       s.feedback = '';
       s.perfect &&= s.position >= s.goldLo && s.position <= s.goldHi;
       if(s.black)s.warning=.6;
@@ -135,7 +158,10 @@
   function advance(s, dt) {
     if (s.done) return;
     if(s.black && s.warning>0){s.warning-=dt;return;}
+    // 04/12: kim đứng lại 0,15 s ở chỗ vừa chấm để người chơi thấy mình sớm hay muộn.
+    if (s.freeze > 0) { s.freeze -= dt; return; }
     s.elapsed += dt;
+    s.clock += dt;
     if (s.legend) {
       if (s.thrash > 0) { s.thrash -= dt; s.position = Math.max(0, Math.min(1, s.position + Math.sin(s.elapsed * 38) * .012)); }
       else if (s.thrashTell > 0) { s.thrashTell -= dt; if (s.thrashTell <= 0) s.thrash = .55; }
@@ -151,12 +177,15 @@
     const moving = Math.max(0, dt - s.pause);
     s.pause = Math.max(0, s.pause - dt);
     // Cap visible displacement even if the next frame arrives late.
-    const delta = Math.min(moving * s.speed * s.weather * s.lineSpeed, (s.hi - s.lo) * .85);
+    // 04/12 (anh Thanh): kim chạy chậm hơn 5% (×0.95).
+    const delta = Math.min(moving * s.speed * .95 * s.weather * s.lineSpeed, (s.hi - s.lo) * .85);
     s.position += s.direction * delta;
     if (s.position > 1 || s.position < 0) {
       s.position = s.position > 1 ? 2 - s.position : -s.position;
       s.direction *= -1;
     }
+    s.hist.push(s.clock, s.position);
+    while (s.hist.length > 2 && s.hist[0] < s.clock - .3) s.hist.splice(0, 2);
   }
   function bless(s,on) {
     if (!!s.blessed === on) return;

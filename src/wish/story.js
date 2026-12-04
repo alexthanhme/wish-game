@@ -16,6 +16,8 @@
     if(p.wishes>=3&&!seen.lady)return 'lady';
     if(p.goldenCaught&&!seen.pin)return 'pin';
     if(h.day>=5&&!seen.ba&&!h.flags?.helpedBa)return 'ba';
+    // 04/12: vừa nhịn bữa thì không mở cảnh có lựa chọn ăn cơm (đèn dầu/bữa tối)
+    if(h.scene==='hungry')return null;
     return h.wasLate||h.hour>=21||h.scene==='late'?'lamp':'meal';
   }
   const scenes={

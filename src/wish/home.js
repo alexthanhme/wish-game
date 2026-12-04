@@ -91,7 +91,7 @@
   function settle(mode) {
     const p=progress(), h=p.family, cost=mealCost(h), count=portions[h.house];
     if (h.meal || h.ending) return;
-    game().tally?.(h.day,'c',p.coins);
+    game().tally?.(h.day-(h.hour<5.5?1:0),'c',p.coins); // 04/12: về sau nửa đêm thì bữa tối thuộc ngày hôm trước
     if (mode==='fish' && h.basket.length<count || mode==='rice' && p.coins<cost) return;
     ensureRequest();
     const r=h.request;
@@ -259,7 +259,7 @@
     footReset.textContent='↺ '+t('Chơi lại từ đầu'); footReset._sure=false;
     footLang.setAttribute('aria-label',CV.i18n.lang()==='vi'?'Switch to English':'Chuyển sang tiếng Việt');
     TW.brand(content);
-    node(content,'h2',message(endingData(h.ending)?.title || h.ending || houses[h.house])+t(' · Ngày ')+h.day);
+    node(content,'h2',message(endingData(h.ending)?.title || h.ending || houses[h.house])+t(' · Ngày ')+(h.day-(!h.ending&&h.hour<5.5?1:0)));
     if(!h.ending)node(content,'h3',t(['','Nợ','Điều ước','Mùa bão'][TW.story.act(p)])+' · '+t(h.meal?'Buổi tối':h.scene==='morning'?'Buổi sáng':'Về bến'));
     room(content,h);
     node(content,'p',t('Tâm tình của Nhã ')+h.love+'/'+caps[h.house]+' · '+p.coins+t(' xu · Giỏ ')+h.basket.length+t(' cá'));
