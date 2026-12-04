@@ -146,7 +146,9 @@
     arrow.style.top=(50+100*dy*scale)+'%';
     arrow.style.transform='translate(-50%,-50%) rotate('+Math.atan2(dy*innerHeight,dx*innerWidth)+'rad)';
   }
-  const tips=['Cá Vàng sẽ ban cho ông một điều ước','Đêm có bão, Hắc Ngư mới xuất hiện','Thả câu lúc gặp đàn cá heo, biết đâu gặp điều kỳ diệu','Nhớ trả nợ trước 7 ngày','Nâng cấp đồ nghề sẽ câu cá hiệu quả hơn'];
+  // 04/12: thêm mẹo có ích
+  const tips=['Cá Vàng sẽ ban cho ông một điều ước','Đêm có bão, Hắc Ngư mới xuất hiện','Thả câu lúc gặp đàn cá heo, biết đâu gặp điều kỳ diệu','Nhớ trả nợ trước 7 ngày','Nâng cấp đồ nghề sẽ câu cá hiệu quả hơn',
+    'Khi kéo cá, chạm chỗ nào trên màn hình cũng được','Hay bị báo sớm/muộn? Chỉnh độ trễ trong Cài đặt','Cá chỉ thành xu khi mang về nhà bán','Đừng bỏ bữa tối, Nhã sẽ buồn và tâm tình tụt nhanh','Cá Kiếm chỉ ra ở Khơi xa, Vực Sâu, ngay sau khi gặp đàn cá heo','Hết sức thì về nhà ăn cơm, ngủ một đêm','Mưa bão cá hiếm cắn nhiều hơn, nhưng ra khơi xa dễ hỏng ghe'];
   let tipUntil=0;
   function legendTip(family,eligible) {
     if(!eligible){tipUntil=0;return '';}
@@ -547,8 +549,11 @@
     if (G.loveTip && !lesson && !G.panel && ['sail','cast','wait'].includes(G.state)) {
       const now = performance.now();
       if (!G.loveTipAt) G.loveTipAt = now;
-      if (now - G.loveTipAt < 7000) loveTip = '♥ ' + t('Tâm tình của Nhã về 0 thì Nhã sẽ giận bỏ nhà đi');
-      else if (now - G.loveTipAt < 14000 && TW.game.prog()?.family?.debt) loveTip = '⚠ ' + t('Nợ 7 ngày không trả hết, Nhã sẽ bỏ đi theo gã lái buôn');
+      // 04/12 anh Thanh: đầu game nói rõ nhà đang nợ bao nhiêu
+      const fam = TW.game.prog()?.family, debt = fam?.debt && fam.day <= 7 ? fam.debt : 0, en = CV.i18n.lang() === 'en';
+      const lead = debt ? 8000 : 0;
+      if (debt && now - G.loveTipAt < lead) loveTip = '⚠ ' + (en ? 'The family owes the trader ' + debt + ' coins. Pay it off by the end of day 7, or Nhã leaves with him.' : 'Nhà đang nợ lái buôn ' + debt + ' xu. Hết ngày 7 chưa trả xong, Nhã sẽ theo gã.');
+      else if (now - G.loveTipAt < lead + 6000) loveTip = '♥ ' + t('Tâm tình của Nhã về 0 thì Nhã sẽ giận bỏ nhà đi');
       else G.loveTip = false;
     }
     const hint = lesson || loveTip || (G.panel ? '' : G.state === 'result' ? t(G.msg) :

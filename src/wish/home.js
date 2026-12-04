@@ -38,7 +38,7 @@
   function feelings(n) { const h=family(); h.love=Math.max(0,Math.min(caps[h.house],h.love+n)); }
   function finish(ending) {
     const p=progress(), h=p.family;
-    if(ending==='choi-la'){p.coins=0;p.rod=0;p.line=0;p.boat='thuyen-thung';h.boatLevel=0;h.house=0;h.love=70;h.basket=[];h.debt=77;h.jewels={};}
+    if(ending==='choi-la'){p.coins=0;p.rod=0;p.line=0;p.boat='thuyen-thung';h.boatLevel=0;h.house=0;h.love=70;h.basket=[];h.debt=113;h.jewels={};}
     h.ending=ending; h.atHome=true;
     if (!p.endings.includes(ending)) p.endings.push(ending);
     game().dock();
@@ -174,6 +174,11 @@
     }
     commit();
   }
+  // 04/12: kỷ lục ghi tên cá + kg thay vì gam thô
+  function recordFish(p) {
+    const f=CV.data.fish.find(x=>x.id===p.rankFish), kg=((p.runGrams||0)/1000).toLocaleString(CV.i18n.lang(),{maximumFractionDigits:2})+' kg';
+    return f ? t(f.name)+' '+kg : kg;
+  }
   function endingData(id) {
     const arc=TW.arcNhaOm?.endings?.[id]; if(arc) return arc;
     const entries=TW.data?.endings || {};
@@ -259,7 +264,7 @@
     footReset.textContent='↺ '+t('Chơi lại từ đầu'); footReset._sure=false;
     footLang.setAttribute('aria-label',CV.i18n.lang()==='vi'?'Switch to English':'Chuyển sang tiếng Việt');
     TW.brand(content);
-    node(content,'h2',message(endingData(h.ending)?.title || h.ending || houses[h.house])+t(' · Ngày ')+(h.day-(!h.ending&&h.hour<5.5?1:0)));
+    node(content,'h2',message(endingData(h.ending)?.title || h.ending || houses[h.house])+t(' · Ngày ')+(h.day-(h.hour<5.5?1:0)));
     if(!h.ending)node(content,'h3',t(['','Nợ','Điều ước','Mùa bão'][TW.story.act(p)])+' · '+t(h.meal?'Buổi tối':h.scene==='morning'?'Buổi sáng':'Về bến'));
     room(content,h);
     node(content,'p',t('Tâm tình của Nhã ')+h.love+'/'+caps[h.house]+' · '+p.coins+t(' xu · Giỏ ')+h.basket.length+t(' cá'));
@@ -297,17 +302,17 @@
       },p.coins<fee(3));
     }
     const records=document.createElement('details');records.className='w-records';recordsBox=records;
-    const catalogue=Object.entries(TW.data.endings).filter(([id])=>!['theo-cau-bay','Lời ước lọt tai Nhã'].includes(id));
+    const catalogue=[...Object.entries(TW.data.endings),...Object.entries(TW.arcNhaOm?.endings||{})].filter(([id])=>!['theo-cau-bay','Lời ước lọt tai Nhã'].includes(id));
     const known=catalogue.filter(([id])=>p.endings.includes(id)).length;
     node(records,'summary',local('Sổ kết cục','Ending journal')+' · '+known+'/'+catalogue.length);
     catalogue.forEach(([id,e],i)=>{
       const found=p.endings.includes(id);
-      node(records,'p',found ? message(e.title) : local('Chưa mở · ','Locked · ')+({doi:local('Giữ gạo trong nhà.','Keep some food in reserve.'),'ca-xom':local('Nhớ mái đình.','Remember the village hall.'),'choi-la':local('Cá vàng cũng có giới hạn.','Even the Goldfish has limits.')}[id]||message(e.title))).className=found?'':'locked';
+      node(records,'p',found ? message(e.title) : local('Chưa mở · ','Locked · ')+({doi:local('Giữ gạo trong nhà.','Keep some food in reserve.'),'ca-xom':local('Nhớ mái đình.','Remember the village hall.'),'choi-la':local('Cá vàng cũng có giới hạn.','Even the Goldfish has limits.'),'nha-om-reunion':local('Khi Nhã đổ bệnh, đêm bão có lời giải.','When Nhã falls ill, a stormy night holds the cure.'),'nha-om-missed':local('Thuốc cho Nhã không chờ ai.','Nhã’s cure waits for no one.')}[id]||message(e.title))).className=found?'':'locked';
     });
     boardRow=document.createElement('nav');boardRow.className='w-home-board';
     button(boardRow,local('Bảng xếp hạng','Leaderboard'),()=>TW.rankings.open(p));
     if(h.ending) {
-      const stats=TW.rankings;node(content,'p',stats.duration(stats.seconds(h))+' · '+(p.runGrams||0)+' g · '+(p.runCatches||0)+t(' cá'));
+      const stats=TW.rankings;node(content,'p',stats.duration(stats.seconds(h))+' · '+recordFish(p)+' · '+(p.runCatches||0)+t(' cá'));
       node(content,'p',message(endingData(h.ending)?.text || h.ending));
       node(content,'p',t('Kỷ lục ')+p.bestDays+t(' ngày · Kết cục đã gặp: ')+p.endings.length+'/'+catalogue.length+' · '+p.endings.map(k=>message(endingData(k)?.title || k)).join(', '));
       button(node(content,'nav'),t('Chơi lại'),()=>{game().restart();render();});return;

@@ -97,7 +97,7 @@
     const stormy = ['storm','squall'].includes(weather?.id);
     const blackOk = black && night && stormy && (zone >= 1 || input.zone === undefined);
     const blackChance = blackOk ? ((input.blackDry || 0) >= 12 ? 1 : weather.id === 'squall' ? .14 : .10) : 0;
-    const swordChance = sword && input.afterDolphins ? (stormy ? .15 : .10) : 0;
+    const swordChance = sword && input.afterDolphins && (input.zone===undefined || input.zone>=1) ? (stormy ? .15 : .10) : 0;
     const draw = !(input.inHalo && pools.golden.length) && (swordChance || blackChance) ? rand() : 1;
     if (input.inHalo && pools.golden.length) {
       pool = pools.golden;

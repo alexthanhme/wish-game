@@ -346,7 +346,7 @@
       if (left <= 0) {
         const mood = TW.weather && TW.weather.mood;
         G.cast = CV.logic.roll({ rod: prog.rod, spot: ['vinh','khoi-xa','vuc-sau'][CV.logic.zones.current(prog)]||'vinh', bait: 'co-ban', zone: CV.logic.zones.current(prog), blackDry: h.arcTarget==='hac-ngu' ? (h.blackDry||0)+9 : h.blackDry||0, rareRule:{bonus:((h.baitActive||h.nightLamp&&S.night)?.04:0)+(TW.seaEvents.useBoost(h,'rare')?.12:0),guaranteeAt:Infinity}, afterDolphins:CV.logic.afterDolphins(h), hour:S.hour, night:S.night, dryStreak: G.dry, rand: Math.random, fishTable: fishTable(), weather: mood || undefined, inHalo: !!G.inHalo });
-        { const owe=h.legendOwed&&CV.data.fish.find(x=>x.id===h.legendOwed); if(owe&&!G.tutStep&&G.cast.fish.rarity!=='golden'&&(h.day>=19||Math.random()<.1)) G.cast=CV.logic.roll({ rod: prog.rod, spot:'vinh', bait:'co-ban', rareRule:{chance:0,guaranteeAt:Infinity}, hour:S.hour, night:S.night, dryStreak:G.dry, rand:Math.random, fishTable:[owe], weather: mood || undefined, inHalo:false }); }
+        { const owe=h.legendOwed&&CV.data.fish.find(x=>x.id===h.legendOwed); if(owe&&!G.tutStep&&G.cast.fish.rarity!=='golden'&&CV.logic.zones.current(prog)>=1&&(h.day>=19||Math.random()<.1)) G.cast=CV.logic.roll({ rod: prog.rod, spot:'vinh', bait:'co-ban', rareRule:{chance:0,guaranteeAt:Infinity}, hour:S.hour, night:S.night, dryStreak:G.dry, rand:Math.random, fishTable:[owe], weather: mood || undefined, inHalo:false }); }
         G.dry = G.cast.dryStreak;
         // Chống xui Hắc Ngư: chỉ đếm lần cắn trong đêm bão/giông ở Khơi xa, Vực Sâu.
         if (G.cast.blackChance) h.blackDry = G.cast.fish.id === 'hac-ngu' ? 0 : (h.blackDry || 0) + 1;

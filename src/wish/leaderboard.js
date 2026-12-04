@@ -125,7 +125,8 @@
   }
   function deferScore(user,body,status){
     const queue=user.pending ||= [];
-    const same=row=>row.token===body.token && row.kind===body.kind && (!body.kind || row.catches===body.catches);
+    // 04/12: điểm chung chỉ giữ bản mới nhất, không xếp hàng nhiều bản (tránh 429 lặp lại)
+    const same=row=>row.token===body.token && row.kind===body.kind && (!body.kind || row.fish===body.fish && row.grams===body.grams);
     const i=queue.findIndex(same);
     if(i>=0)queue[i]=body;else queue.push(body);
     if(status!==undefined || !user.retryAt || Date.now()>=user.retryAt)user.retryAt=status===429?(Math.floor(Date.now()/3600000)+1)*3600000+1000:Date.now()+30000;
