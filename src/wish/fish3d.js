@@ -425,6 +425,8 @@ void main(){
     // Mí mắt mềm: vành da hơi sẫm ôm quanh mắt thay cho viền cứng
     c *= 1.0 - 0.30*exp(-pow((de - 1.16)/0.14, 2.0)) + 0.06*exp(-pow((de - 1.42)/0.12, 2.0));
   }
+  // The deep-sea models with fine scales use a subdued rim on the skin.
+  c *= mix(1.0,.63,float(uBody.z < .014)*wild*rimSep*(1.0 - step(.5,mut)));
   c = c/(1.0 + 0.26*max(c.r, max(c.g, c.b)));
   o = vec4(pow(max(c, 0.0), vec3(1.0/2.2)), 1.0);
 }`;
@@ -484,7 +486,14 @@ void main(){
     N *= N.z < 0.0 ? -1.0 : 1.0;
     float light = .48 + .52*max(dot(N, normalize(vec3(-.35,.78,.68))), 0.0);
     float shine = pow(max(dot(N, normalize(vec3(-.30,.36,.90))), 0.0), 22.0);
-    if (vF.z < 8.5) {
+    if (vF.z > 17.5) {
+      float rim = pow(1.0 - clamp(N.z, 0.0, 1.0), 2.8);
+      float a = .045 + rim*.45 + shine*.19;
+      o = vec4(mix(vec3(.24,.54,.49),vec3(.83,1.,.93),max(rim*.68,shine))*a,a);
+    } else if (vF.z > 16.5) {
+      float glow = .22 + .41*light;
+      o = vec4(vec3(.075,.78,.21)*glow + vec3(.24,.34,.10)*shine,1.0);
+    } else if (vF.z < 8.5) {
       o = vec4(vec3(.27,.77,.29)*light + shine*.28, 1.0);
     } else if (vF.z < 9.5) {
       o = vec4(vec3(.87,.76,.59)*light, 1.0);
@@ -837,6 +846,20 @@ void main(){
       for (let i = 0; i < ns; i++) for (let j = 0; j < nt; j++) { const a = o + i * (nt + 1) + j, b = a + nt + 1; fi.push(a, b, a + 1, a + 1, b, b + 1); }
     }
 
+    function solidGrid(ns, nt, point, kind) {
+      const start = S.p.length/3;
+      for (let i = 0; i <= ns; i++) for (let j = 0; j <= nt; j++) {
+        const s = i/ns, t = j/nt;
+        S.p.push(...point(s,t));
+        S.n.push(0,0,0); // Detailed surfaces derive normals from position in the fragment shader.
+        S.f.push(s,t,kind);
+      }
+      for (let i = 0; i < ns; i++) for (let j = 0; j < nt; j++) {
+        const a = start + i*(nt + 1) + j, b = a + nt + 1;
+        S.i.push(a,b,a + 1,a + 1,b,b + 1);
+      }
+    }
+
     const cone = (x, y, z, dx, dy, dz, radius, length, kind) =>
       addFinCone(x, y, z, dx, dy, dz, radius, length, kind, S);
     function oval(x, y, z, rx, ry, rz, kind, rings = 8, slices = 12) {
@@ -1110,6 +1133,14 @@ void main(){
       const newProfile = !(form in FORM_ID);
       const NR = form === "dragonfish" ? 42 : newProfile ? 48 : 72;
       const NA = form === "dragonfish" ? 16 : newProfile ? 24 : 28;
+      const fangWidth = (x, a) => {
+        const y = Math.sin(a), cheek = Math.abs(Math.cos(a));
+        const bump = (cx, cy, sx, sy) => Math.exp(-(((x - cx)/sx)**2 + ((y - cy)/sy)**2));
+        const brow = .037*bump(.143,.75,.076,.22);
+        const socket = .048*bump(.128,.43,.059,.21);
+        const gillCover = .063*bump(.295,.07,.081,.69)*Math.max(0, 1 - x/.54);
+        return Math.max(.0001, hw(x) + cheek*(brow - socket + gillCover));
+      };
       for (let i = 0; i <= NR; i++) {
         const x = Math.pow(i / NR, 1.3), e = 0.004, x0 = Math.max(0, x - e), x1 = Math.min(1, x + e);
         for (let j = 0; j <= NA; j++) {
@@ -1164,7 +1195,16 @@ void main(){
           }
           const dA = ((up ? yT(x1) : yB(x1)) - (up ? yT(x0) : yB(x0))) / (x1 - x0), dW = (hw(x1) - hw(x0)) / (x1 - x0);
           let nx = -(dA * s * s + dW * c * c), ny = W * s, nz = A * c; const rl = Math.hypot(ny, nz) || 1; ny /= rl; nz /= rl;
-          nx = Math.max(-3, Math.min(3, nx)); const l = Math.hypot(nx, ny, nz);
+          if (form === 'fangtooth' && x < .54) {
+            const da = .008;
+            W = fangWidth(x, a);
+            const dzda = (fangWidth(x,a + da)*Math.cos(a + da) - fangWidth(x,a - da)*Math.cos(a - da))/(2*da);
+            const dzdx = (fangWidth(x1,a) - fangWidth(x0,a))*c/(x1 - x0);
+            nz = A*c;
+            ny = -dzda;
+            nx = -dA*s*ny - dzdx*nz;
+          }
+          nx = Math.max(-3, Math.min(3, nx)); const l = Math.hypot(nx, ny, nz) || 1;
           pos.push(px, A * s + bend, W * c + sideBend); nrm.push(nx / l, ny / l, nz / l); uv.push(x, 0.5 + (A * s) / H, 0.5 + 0.5 * s, j / NA);
         }
       }
@@ -1562,7 +1602,7 @@ void main(){
       }
     }
 
-    TW.catchSpeciesDetails(look.id, { grid, cone, tube, oval, yT, yB, hw });
+    TW.catchSpeciesDetails(look.id, { grid, solidGrid, cone, tube, oval, yT, yB, hw });
     const body = TW.glx.mesh({
       attribs: [{ loc: 0, size: 3, data: new Float32Array(pos) }, { loc: 1, size: 3, data: new Float32Array(nrm) }, { loc: 2, size: 4, data: new Float32Array(uv) }],
       indices: new Uint16Array(idx),
@@ -1616,7 +1656,9 @@ void main(){
     const g = look.gradient, I = look.iridescence, sc = look.scales, mk = look.markings || {}, E = look.eye, B = look.body, F = look.fins, gold = look.isGolden ? 1 : 0;
     const cols = [g.dorsal, g.upperFlank, g.lateral, g.lowerFlank, g.belly];
     cols.forEach((h, i) => { p.set3fv('uG[' + i + ']', lin(h)); p.set1f('uGs[' + i + ']', g.stops[i]); });
-    const ssz = gold ? sc.size : Math.max(0.021, Math.min(sc.size * 1.25, 0.045)), srl = gold ? sc.relief : Math.min(1, 0.44 + sc.relief * 0.9);
+    const fineScales = B.form === 'barreleye' || B.form === 'fangtooth';
+    const ssz = fineScales ? .012 : gold ? sc.size : Math.max(0.021, Math.min(sc.size * 1.25, 0.045));
+    const srl = fineScales ? .15 : gold ? sc.relief : Math.min(1, 0.44 + sc.relief * 0.9);
     p.set4f('uBody', B.aspect, B.headRatio, ssz, srl);
     p.set4f('uIri', I.strength, I.fresnelPower, I.wetness, I.roughness);
     p.set3fv('uIriA', lin(I.tintPrimary)); p.set3fv('uIriB', lin(I.tintSecondary)); p.set3fv('uRim', lin(sc.rimTint));

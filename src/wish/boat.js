@@ -155,7 +155,7 @@ void main(){
   vec3 V = normalize(uCamPos.xyz - vP), N = normalize(vN);
   float inside = 0.0; if (dot(N, V) < 0.0) { N = -N; inside = 1.0; }
   float dark = 1.0 - smoothstep(.05, .62, uDawn);
-  float skin = K(.3), paddle = K(.65);
+  float skin = K(.3), shaft = K(.65), blade = step(.54, vC.a)*(1.0 - step(.56, vC.a));
   vec3 alb = vC.rgb; float rough = 0.93, spec = 0.012, emis = step(0.92, vC.a);
   float an = atan(vL.z, vL.x), rr = length(vL.xz);
   if (K(0.5) > 0.5) {
@@ -197,7 +197,7 @@ void main(){
   } else if (K(0.6) > 0.5) {
     float ring = 0.5 + 0.5*sin(vL.y*300.0), streak = hh(vec2(floor(atan(vL.z - (${(HATZ - MZ + .025).toFixed(4)}), vL.x)*14.0), 3.0));
     alb *= (0.8 + 0.2*ring)*(0.78 + 0.34*streak)*mix(1.0, 0.4, inside); rough = 0.92;
-  } else if (paddle > .5) {
+  } else if (shaft > .5) {
     float grain = vL.x*118.0 + vL.z*66.0 + sin(vL.y*9.0)*.38;
     float detail = 1.0 - smoothstep(.22, 2.4, fwidth(grain));
     float daylightGrain = .80 + .34*hh(floor(vec2(vL.y*70.0 + vL.x*9.0, vL.z*70.0)));
@@ -250,7 +250,7 @@ void main(){
   }
   vec3 lampDelta = uLantern.xyz - vP;
   float localWarm = exp(-dot(lampDelta, lampDelta)/.24);
-  if (K(.7) > .5 || K(.55) > .5 || paddle > .5) {
+  if (K(.7) > .5 || K(.55) > .5 || shaft > .5) {
     float luma = dot(c, vec3(.27,.57,.16));
     c = mix(c, luma*vec3(.56,.64,.75), dark*(1.0 - .83*localWarm)*.81);
   }
@@ -265,8 +265,20 @@ void main(){
     vec3 lampSkin = vec3(.16,.079,.039)*litEdge;
     c = mix(c, moonSkin + lampSkin + alb*vec3(.44,.57,.68)*uFlash, dark);
   }
+  float moonContour = .44 + .56*twWrap(dot(N, uMoonDir.xyz), .36);
+  float lampEdge = localWarm*max(0., dot(N, normalize(lampDelta)))*uLantern.w;
+  if (blade > .5) {
+    float grain = vL.x*118.0 + vL.z*66.0 + sin(vL.y*9.0)*.38;
+    float detail = 1.0 - smoothstep(.22, 2.4, fwidth(grain));
+    vec3 wood = vec3(.087,.070,.055)*moonContour*(1.0 + .12*sin(grain)*detail);
+    c = mix(c, wood + vec3(.135,.065,.027)*lampEdge, dark);
+  }
   if (K(.35) > .5) {
-    c = mix(c, c*vec3(.36,.49,.59), dark*(1.0 - .28*localWarm));
+    float hairLight = .43 + .57*twWrap(dot(N, normalize(vec3(-.32,.82,-.41))), .29);
+    float strands = sin(vL.x*195.0 + vL.y*44.0 + 2.0*sin(vL.x*32.0));
+    float hairAA = 1.0 - smoothstep(.15,2.6,fwidth(vL.x*195.0 + vL.y*44.0));
+    vec3 silver = vec3(.090,.119,.147)*hairLight*(1.0 + .085*strands*hairAA);
+    c = mix(c, silver + vec3(.10,.058,.023)*lampEdge + alb*vec3(.42,.57,.70)*uFlash, dark);
   }
   float cloth = max(K(.2), K(.3)*(1.0 - dark));
   float fres = pow(1.0 - max(0.0, dot(N, V)), 2.5);
@@ -587,7 +599,7 @@ void main(){
     tube(upper, [0,.47,.085], [0,.585,hz-.012], .088,.060, C.skin, 10,.3);
     const headStart = upper.p.length;
     lathe(upper, [[.057,-.12],[.105,-.068],[.119,.017],[.109,.09],[.05,.12]],0,.737,hz,C.skin,18,.3);
-    lathe(upper, [[.066,-.07],[.104,-.045],[.116,.027],[.085,.065]],0,.755,hz-.048,C.beard,16,.35);
+    lathe(upper, [[.011,-.079],[.060,-.068],[.089,-.048],[.104,-.021],[.110,.008],[.106,.036],[.088,.061],[.054,.078],[.005,.085]],0,.753,hz-.034,C.beard,16,.35);
     lathe(upper, [[.006,-.107],[.047,-.069],[.071,.008],[.042,.038]],0,.685,hz+.08,C.beard,8,.35);
     lathe(upper, [[.022,-.023],[.032,-.006],[.014,.034]],0,.738,hz+.111,C.skin,7,.3);
     for (const side of [-1,1]) {

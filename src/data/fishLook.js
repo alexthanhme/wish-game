@@ -1533,7 +1533,7 @@
     tail: tail('rounded', .24, .89, .10), eye: { pos:[.115,.67], sizeRatio:.078 },
     fins: { baseColor:'#5a335e', tipColor:'#ae708f', rayColor:'#dcbbca' }, iridescence: matte(.25,.62)
   });
-  cardLook('ca-rong-den', shape('dragonfish', 10.3, .73, .30, .2, [[.08,.79,.57,.69],[.22,1,.83,1],[.37,.72,.60,.72],[.62,.48,.43,.48],[.80,.29,.25,.31],[.97,.14,.13,.19],[1,.09,.09,.10]]), {
+  cardLook('ca-rong-den', shape('dragonfish', 10.3, .73, .30, .2, [[.08,.80,.59,.78],[.22,1.10,.99,1.22],[.37,.85,.72,.92],[.62,.51,.46,.53],[.80,.29,.25,.31],[.97,.14,.13,.19],[1,.09,.09,.10]]), {
     tail: fork(.09,.68), eye: { pos:[.083,.65], sizeRatio:.050, irisInner:'#a89dab' },
     gradient: flank('#100f17','#22212a','#42424a','#55535c'), markings: {}, iridescence: matte(.22,.57)
   });
@@ -1545,10 +1545,10 @@
     eye: { pos:[.128,.69], sizeRatio:.124, irisInner:'#d4c7ab' },
     gradient: flank('#232738','#474655','#8b7c80','#b0a3a2'), iridescence: matte(.26,.73)
   });
-  cardLook('ca-mat-ong', shape('barreleye', 3.65, 1.02, .36, .13, [[.045,.10,.29,.43],[.14,.16,.59,.85],[.25,.26,.80,1],[.36,.54,.91,1],[.50,.76,.80,.85],[.67,.49,.53,.66],[.84,.24,.22,.36],[1,.11,.10,.14]]), {
+  cardLook('ca-mat-ong', shape('barreleye', 4.08, 1.14, .36, .13, [[.045,.13,.29,.49],[.14,.18,.54,.91],[.25,.29,.70,1],[.36,.55,.81,1],[.49,.61,.72,.87],[.67,.43,.45,.61],[.84,.20,.20,.30],[1,.10,.09,.13]]), {
     tail: fork(.18,.67), eye: { sizeRatio:0 },
-    fins: { baseColor:'#27514d', tipColor:'#466462', pectoralColor:'#33514b', rayColor:'#70918b' },
-    gradient: flank('#10231f','#1f3935','#344d46','#556c62'), iridescence: matte(.20,.52)
+    fins: { baseColor:'#252c2b', tipColor:'#414a46', pectoralColor:'#333d39', rimColor:'#292a25', rayColor:'#4f5650', softMembrane:.92, lengthScale:.62 },
+    gradient: flank('#110e14','#21191a','#302625','#51413a'), markings: {}, iridescence: { ...matte(.10,.85), wetness:.09 }
   });
   cardLook('ca-dai-bac', shape('oarfish', 10.8, .48, .16, .16, [[.048,.70,.54,.72],[.14,.95,.89,1],[.29,1,.91,.82],[.55,.74,.66,.59],[.80,.39,.32,.31],[1,.033,.025,.035]]), {
     eye: { pos:[.070,.62], sizeRatio:.050 }, fins: { baseColor:'#a8203c',tipColor:'#ff575c',rayColor:'#f8a294' },
@@ -1558,9 +1558,10 @@
     eye: { pos:[.047,.66], sizeRatio:.041 },
     gradient: flank('#18151e','#312936','#554558','#786071'), iridescence: matte(.21,.65)
   });
-  cardLook('ca-rang-nanh', shape('fangtooth', 2.52, .63, .41, .21, [[.05,.54,.31,.62],[.14,.88,.67,.99],[.23,1.12,.95,1],[.36,1.07,.92,.86],[.49,.83,.84,.69],[.60,.73,.66,.55],[.76,.43,.40,.41],[.90,.22,.22,.26],[1,.12,.12,.19]]), {
-    tail: fork(.18,.60), eye: { pos:[.128,.71], sizeRatio:.057, irisInner:'#bc8c69' },
-    gradient: flank('#141419','#262127','#4b3a42','#695252'), markings: {}, iridescence: { ...matte(.10,.91), wetness:.08 }
+  cardLook('ca-rang-nanh', shape('fangtooth', 2.21, .53, .43, .21, [[.05,.51,.38,.58],[.13,.85,.64,.90],[.23,1.12,.92,1],[.34,1.19,.98,1],[.48,1.13,.94,.82],[.61,.86,.68,.60],[.76,.50,.43,.37],[.89,.22,.23,.23],[1,.12,.12,.15]]), {
+    tail: fork(.16,.54), eye: { pos:[.128,.71], sizeRatio:.057, irisInner:'#bc8c69' },
+    fins: { baseColor:'#28212a', tipColor:'#50414a', pectoralColor:'#312630', rimColor:'#30232b', rayColor:'#59474f', softMembrane:.87, lengthScale:.75 },
+    gradient: flank('#19161c','#2d2429','#46353b','#645052'), markings: {}, iridescence: { ...matte(.08,.96), wetness:.035 }
   });
   cardLook('ca-den-sau', shape('lanternfish', 3.6, .64, .34, .23, [[.08,.45,.47,.52],[.24,.91,.93,1],[.43,.92,.86,.89],[.62,.64,.55,.65],[.82,.26,.24,.36],[1,.12,.12,.20]]), {
     tail: fork(.23,.69), eye: { pos:[.116,.64], sizeRatio:.099, irisInner:'#baccc9' },

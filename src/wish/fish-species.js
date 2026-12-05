@@ -3,7 +3,7 @@
   const TW = window.TW;
   const PI = Math.PI;
 
-  function details(id, { grid, cone, tube, oval, yT, yB, hw }) {
+  function details(id, { grid, solidGrid, cone, tube, oval, yT, yB, hw }) {
     const sides = [-1, 1];
     const lamp = (x, y, z, r) => oval(x, y, z, r, r, r * 0.65, 5, 4, 3);
     const lamps = (count, x0, length, height, width, size) => {
@@ -43,13 +43,60 @@
       }
     };
 
+    // Tapered jaw meshes keep the body's painted eyes off the lips.
+    const jaws = (fang) => {
+      const reach = fang ? .068 : .105;
+      const gape = fang ? .109 : .047;
+      const width = fang ? .093 : .051;
+      const center = fang ? -.036 : -.019;
+      for (const dir of sides) {
+        const tip = -reach * (dir > 0 ? .86 : 1);
+        const hinge = fang ? .229 : .158;
+        const jawX = s => tip + (hinge - tip)*s;
+        const jawY = s => center + dir*gape*(1 - .88*s**1.05);
+        const jawWidth = s => width*Math.sin(PI*(.04 + .91*s))**.74;
+        solidGrid(15, 12, (s, t) => {
+          const a = 2*PI*t;
+          const depth = (fang ? .042 : .018)*Math.sin(PI*s)**.70;
+          return [jawX(s), jawY(s) + depth*Math.sin(a), jawWidth(s)*Math.cos(a)];
+        }, 16);
+        for (const side of sides) for (let i = 0; i < 6; i++) {
+          const s = .13 + i*.074;
+          const longFang = fang && dir < 0 && i === 1;
+          const length = longFang ? .208 : gape*((dir < 0 ? .44 : .35) - .035*i);
+          const baseY = jawY(s) - dir*(fang ? .014 : .006);
+          const baseZ = side*jawWidth(s)*.86;
+          if (longFang) {
+            solidGrid(10, 7, (u, v) => {
+              const a = 2*PI*v, radius = .010*(1-u)**.81;
+              return [jawX(s) + .042*u*u + radius*Math.cos(a),
+                baseY + length*u, baseZ*(1 - .23*u) + radius*Math.sin(a)];
+            }, 9);
+          } else {
+            cone(jawX(s),baseY,baseZ,.13,-dir,-side*.10,fang ? .005 : .0027,length,9);
+          }
+        }
+      }
+      solidGrid(12, 7, (s, t) => {
+        const a = 2*PI*s;
+        return [(fang ? -.010 : -.027) + (fang ? .22 : .17)*t,
+          center + gape*.65*Math.sin(a)*(1 - .86*t), width*.70*Math.cos(a)*(1 - .84*t)];
+      }, 15);
+    };
+
     switch (id) {
       case 'ca-mat-ong':
         for (const side of sides) {
-          const z = side * .060;
-          tube([[.147,.058,z,.018,.018],[.147,.124,z,.020,.022]], 8);
-          oval(.147,.127,z,.022,.009,.023,8,6,10);
-          oval(.147,.134,z,.011,.003,.012,10,4,8);
+          const z = side*.048;
+          solidGrid(6, 12, (s, t) => {
+            const a = t*2*PI, r = .021 + .010*Math.sin(s*PI*.60);
+            return [.156 + r*Math.cos(a), .042 + s*.064, z + r*Math.sin(a)];
+          }, 10);
+          solidGrid(8, 12, (s, t) => {
+            const a = s*PI/2, b = t*2*PI;
+            return [.156 + .033*Math.sin(a)*Math.cos(b),
+              .105 + .031*Math.cos(a), z + .029*Math.sin(a)*Math.sin(b)];
+          }, 17);
           oval(.044,.009,side * hw(.044)*.96,.009,.005,.003,10,4,8);
           tube([
             [.011,-.013,side*hw(.011)*.82,.003,.003],
@@ -59,8 +106,8 @@
         }
         grid(18, 16, (s, t) => {
           const x = .024 + s * .34, arch = Math.sin(PI*s)**.69, angle = PI*t;
-          return [x, .022 + .160*arch*Math.sin(angle), hw(x)*(1.12 + .12*arch)*Math.cos(angle)];
-        }, 11);
+          return [x, .016 + .177*arch*Math.sin(angle), hw(x)*(1.12 + .12*arch)*Math.cos(angle)];
+        }, 18);
         break;
       case 'ca-nham':
         oval(0.183, 0.064, 0, 0.172, 0.025, 0.080, 12, 16, 8);
@@ -71,26 +118,13 @@
         }
         break;
       case 'ca-rang-nanh':
-        mouth(.103,.106,.101,5);
-        for (const side of sides) {
-          tube([
-            [.055,.043,side*hw(.055)*.82,.009,.009],
-            [.121,.112,side*hw(.121)*.70,.013,.010],
-            [.218,.131,side*hw(.218)*.67,.014,.010],
-            [.290,.104,side*hw(.290)*.72,.007,.006]
-          ], 16);
-          tube([
-            [.126,-.051,side*hw(.126)*.98,.005,.005],
-            [.228,-.020,side*hw(.228)*.99,.012,.009],
-            [.315,.059,side*hw(.315)*.93,.010,.006]
-          ], 16);
-        }
+        jaws(true);
         break;
       case 'ca-den-long':
         mouth(0.098, 0.083, 0.082, 5);
         break;
       case 'ca-rong-den':
-        mouth(.122,.050,.050,4);
+        jaws(false);
         tube([[0.09,-0.078,0,0.010,0.010],[0.047,-0.130,0,0.009,0.009],[-0.012,-0.178,0,0.007,0.007],[-0.085,-0.147,0,0.004,0.004]], 6);
         lamp(-0.085, -0.147, 0, 0.017);
         lamps(11, .34, .56, .83, .52, .005);
