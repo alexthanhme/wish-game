@@ -177,9 +177,9 @@
       ctx.stroke();
     }
     const body = ctx.createRadialGradient(-.30, -.54, .08, 0, -.27, 1.03);
-    body.addColorStop(0, '#7dfadba8');
-    body.addColorStop(.55, '#1d8d9b73');
-    body.addColorStop(1, '#1039599c');
+    body.addColorStop(0, night ? '#7dfadba8' : '#79f6d6d4');
+    body.addColorStop(.55, night ? '#1d8d9b73' : '#1a8798a6');
+    body.addColorStop(1, night ? '#1039599c' : '#123756ca');
     ctx.beginPath();
     ctx.moveTo(-width * .98, .02);
     ctx.bezierCurveTo(-width, -height * 1.36, width, -height * 1.36, width * .98, .02);
@@ -191,20 +191,20 @@
     const lip = ctx.createLinearGradient(-width, 0, width, .24);
     lip.addColorStop(0, '#5ceac9a3');
     lip.addColorStop(.35, '#dcfff4ec');
-    lip.addColorStop(.70, '#76e8da91');
+    lip.addColorStop(.70, night ? '#76e8da91' : '#9dfff2e0');
     lip.addColorStop(1, '#4ebfc96b');
     ctx.beginPath();
     ctx.moveTo(-width * .94, .10);
     ctx.bezierCurveTo(-width * .65, .35, width * .70, .37, width * .94, .10);
     ctx.strokeStyle = lip;
-    ctx.lineWidth = submerged ? .067 : .093;
+    ctx.lineWidth = submerged ? (night ? .067 : .082) : (night ? .093 : .108);
     ctx.stroke();
     ctx.restore();
   }
 
   function reflection(starX, jellyX, horizon, water, width, intensity, t, night) {
     if (intensity <= 0) return;
-    const color = night ? '255,205,99' : '237,152,29';
+    const color = night ? '255,205,99' : '190,110,22';
     ctx.save();
     glow((starX + jellyX) * .5, (horizon + water) * .5, (water - horizon) * .55,
       color, intensity * .17, .98);
@@ -220,11 +220,21 @@
       edge.addColorStop(.36, `rgba(${color},${lit * .75})`);
       edge.addColorStop(.60, `rgba(${night ? "255,235,155" : "255,207,87"},${lit})`);
       edge.addColorStop(1, 'transparent');
-      ctx.strokeStyle = edge;
-      ctx.lineWidth = (night ? .9 : 1.6) + 2.7 * d;
       ctx.beginPath();
       ctx.moveTo(x - span, y + wave * 1.3);
       ctx.quadraticCurveTo(x, y - (1.1 + d * 2.0), x + span, y + wave * 1.1);
+      if (!night) {
+        const amberShadow = ctx.createLinearGradient(x - span, y, x + span, y);
+        amberShadow.addColorStop(0, 'transparent');
+        amberShadow.addColorStop(.35, `rgba(104,64,21,${lit*.76})`);
+        amberShadow.addColorStop(.66, `rgba(104,64,21,${lit*.76})`);
+        amberShadow.addColorStop(1, 'transparent');
+        ctx.strokeStyle = amberShadow;
+        ctx.lineWidth = 2.7 + 3.8 * d;
+        ctx.stroke();
+      }
+      ctx.strokeStyle = edge;
+      ctx.lineWidth = (night ? .9 : 1.4) + 2.7 * d;
       ctx.stroke();
     }
     ctx.restore();

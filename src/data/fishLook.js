@@ -112,8 +112,8 @@
       commonName: 'Cá cơm ngọc',
       body: {
         form: 'anchovy',
-        aspect: 5.75,
-        thickness: 0.38,
+        aspect: 5.25,
+        thickness: 0.45,
         headRatio: 0.21,
         snoutSharpness: 0.58,
         peduncleHeight: 0.088,
@@ -151,7 +151,7 @@
         rimTint: '#ffffff'
       },
       markings: {
-        lateralStripe: { color: '#f7fbfc', y: 0.50, width: 0.095, alpha: 0.96, metallic: 0.95 }, // dải bạc sáng như gương
+        lateralStripe: { color: '#dce8ee', y: 0.54, width: 0.083, alpha: 0.78, metallic: 0.44 }, // dải bạc sáng như gương
         gillSpot: null,
         bars: null,
         spots: { color: '#284957', zone: 'dorsal-line', count: 16, size: 0.007, alpha: 0.45 },
@@ -1225,8 +1225,8 @@
       commonName: 'Hắc Ngư',
       body: {
         form: 'leviathan',
-        aspect: 4.55,
-        thickness: 0.58,
+        aspect: 3.62,
+        thickness: 0.78,
         headRatio: 0.24,
         snoutSharpness: 0.88,
         peduncleHeight: 0.085,
@@ -1441,7 +1441,9 @@
   regionalLook('ca-mat-to', 'ca-chim', 2.9, '#274656', '#a3c7ca', '#345461',
     { eye: { sizeRatio: .12 }, tail: { shape: 'lunate', spread: .85 } });
   regionalLook('ca-ngu-soc', 'ca-bac-ma', 3.35, '#152e4b', '#9faebd', '#2e3253',
-    { markings: { stripes: [.24,.33,.42].map(y => stripe('#2e3253',y)) } });
+    { markings: { stripes: [.25,.34,.425].map((y, i) => ({
+      ...stripe('#2c3447', y), width: [.025,.032,.029][i], alpha: [.64,.78,.67][i], wave: .027
+    })) } });
   regionalLook('ca-nham', 'ca-bop', 5.6, '#3d373d', '#948985', '#5e5552',
     { body: { headRatio: .35, snoutSharpness: .12 }, markings: { patches: [{color: '#5e5552',x:.19,y:.86,rx:.16,ry:.12,softness:.12,alpha:.94}] } });
   regionalLook('ca-riu', 'ca-chim', 2.0, '#314052', '#c9edfa', '#6eedff',
@@ -1496,8 +1498,8 @@
     tail: crescent(.29), fins: { finlets: 6, lengthScale: .82 },
     gradient: flank('#192e43','#3d596e','#96a9b4','#d5e0df'), eye: { pos: [.11,.60], sizeRatio: .065 }
   });
-  cardLook('ca-thu-ngang', shape('wahoo', 5.8, .76, .36, .66, [[.10,.32,.26,.49],[.28,.78,.66,.88],[.47,1,.87,1],[.65,.70,.73,.79],[.84,.25,.24,.39],[.96,.13,.11,.14],[1,.09,.09,.10]]), {
-    tail: crescent(.24,.66), fins: { finlets: 8 }, eye: { pos: [.16,.64], sizeRatio: .052 },
+  cardLook('ca-thu-ngang', shape('wahoo', 4.85, .79, .32, .12, [[.04,.31,.27,.48],[.12,.53,.48,.67],[.31,.93,.81,.92],[.48,1,.89,1],[.68,.65,.63,.71],[.84,.23,.24,.37],[.96,.13,.11,.18],[1,.10,.10,.14]]), {
+    tail: { ...crescent(.25,.73), notchDepth: .48 }, fins: { finlets: 8 }, eye: { pos: [.16,.64], sizeRatio: .052 },
     gradient: flank('#19334b','#285f89','#9fc2cf','#dbe9e8')
   });
   cardLook('ca-heo-co', shape('mahi', 3.75, .70, .31, .05, [[.045,.69,.39,.52],[.13,1.25,.69,.93],[.30,1.33,.95,1],[.52,1.03,.87,.90],[.76,.54,.44,.50],[.94,.18,.15,.23],[1,.12,.12,.15]]), {
@@ -1539,11 +1541,11 @@
     tail: fork(.26,.80), eye: { pos:[.14,.68], sizeRatio:.106, irisInner:'#dd9a56' },
     gradient: flank('#632520','#b34a28','#e98d52','#f3b888'), fins: { baseColor:'#a94330', tipColor:'#d65d3d' }, iridescence: matte(.31,.48)
   });
-  cardLook('ca-duoi-chuot', shape('grenadier', 5.0, .89, .31, .17, [[.06,.63,.41,.52],[.20,1.16,.79,1],[.32,1.03,.68,.84],[.50,.57,.53,.52],[.70,.32,.27,.30],[.90,.14,.13,.15],[1,.018,.018,.026]]), {
-    eye: { pos:[.129,.68], sizeRatio:.097, irisInner:'#d4c7ab' },
-    gradient: flank('#333441','#585661','#928689','#aaa0a1'), iridescence: matte(.30,.52)
+  cardLook('ca-duoi-chuot', shape('grenadier', 4.5, .96, .31, .16, [[.045,.60,.48,.60],[.13,1.12,.83,.94],[.23,1.22,.94,1],[.34,.91,.73,.80],[.49,.51,.48,.47],[.68,.26,.22,.23],[.88,.10,.09,.12],[1,.018,.018,.024]]), {
+    eye: { pos:[.128,.69], sizeRatio:.124, irisInner:'#d4c7ab' },
+    gradient: flank('#232738','#474655','#8b7c80','#b0a3a2'), iridescence: matte(.26,.73)
   });
-  cardLook('ca-mat-ong', shape('barreleye', 3.65, .86, .33, .27, [[.08,.10,.43,.54],[.24,.20,.75,.89],[.40,.65,.95,1],[.59,.65,.72,.81],[.81,.27,.27,.40],[1,.11,.10,.14]]), {
+  cardLook('ca-mat-ong', shape('barreleye', 3.65, 1.02, .36, .13, [[.045,.10,.29,.43],[.14,.16,.59,.85],[.25,.26,.80,1],[.36,.54,.91,1],[.50,.76,.80,.85],[.67,.49,.53,.66],[.84,.24,.22,.36],[1,.11,.10,.14]]), {
     tail: fork(.18,.67), eye: { sizeRatio:0 },
     fins: { baseColor:'#27514d', tipColor:'#466462', pectoralColor:'#33514b', rayColor:'#70918b' },
     gradient: flank('#10231f','#1f3935','#344d46','#556c62'), iridescence: matte(.20,.52)
@@ -1556,9 +1558,9 @@
     eye: { pos:[.047,.66], sizeRatio:.041 },
     gradient: flank('#18151e','#312936','#554558','#786071'), iridescence: matte(.21,.65)
   });
-  cardLook('ca-rang-nanh', shape('fangtooth', 2.40, .83, .42, .16, [[.07,.72,.48,.62],[.24,1.24,1.1,1],[.43,.90,.80,.85],[.62,.51,.50,.65],[.83,.24,.25,.39],[1,.13,.13,.22]]), {
+  cardLook('ca-rang-nanh', shape('fangtooth', 2.52, .63, .41, .21, [[.05,.54,.31,.62],[.14,.88,.67,.99],[.23,1.12,.95,1],[.36,1.07,.92,.86],[.49,.83,.84,.69],[.60,.73,.66,.55],[.76,.43,.40,.41],[.90,.22,.22,.26],[1,.12,.12,.19]]), {
     tail: fork(.18,.60), eye: { pos:[.128,.71], sizeRatio:.057, irisInner:'#bc8c69' },
-    gradient: flank('#241a1c','#3e2d30','#695155','#836964'), markings: {}, iridescence: matte(.23,.57)
+    gradient: flank('#141419','#262127','#4b3a42','#695252'), markings: {}, iridescence: { ...matte(.10,.91), wetness:.08 }
   });
   cardLook('ca-den-sau', shape('lanternfish', 3.6, .64, .34, .23, [[.08,.45,.47,.52],[.24,.91,.93,1],[.43,.92,.86,.89],[.62,.64,.55,.65],[.82,.26,.24,.36],[1,.12,.12,.20]]), {
     tail: fork(.23,.69), eye: { pos:[.116,.64], sizeRatio:.099, irisInner:'#baccc9' },
@@ -1586,12 +1588,14 @@
     look.scales = { ...look.scales, relief: look.scales.relief * .66 };
     look.fins.softMembrane = .88;
   }
-  Object.assign(LOOKS['ca-doi'].gradient, flank('#24323b','#485b64','#a3aeb0','#dce0d7'));
+  Object.assign(LOOKS['ca-doi'].gradient, flank('#202e36','#455963','#a6b6b9','#e9e9dd'));
   Object.assign(LOOKS['ca-hong'].gradient, flank('#642c36','#a74d4f','#c77d78','#efd2b5'));
   Object.assign(LOOKS['ca-rong-den'].fins, { baseColor:'#28252e', tipColor:'#4b4451', rimColor:'#211d27', rayColor:'#81767e' });
   Object.assign(LOOKS['ca-chuon'].fins, { pectoralColor:'#456b95', tipColor:'#9bbcd4', softMembrane:.72 });
   Object.assign(LOOKS['hac-ngu'].fins, { baseColor:'#641e25', tipColor:'#aa4839', rimColor:'#773039', softMembrane:.64 });
-  LOOKS['hac-ngu'].scales.relief *= .38;
+  Object.assign(LOOKS['hac-ngu'].iridescence, { strength:.48, wetness:.32, roughness:.51, tintPrimary:'#784449', tintSecondary:'#577786' });
+  Object.assign(LOOKS['hac-ngu'].scales, { relief:.27, rimTint:'#703839' });
+  LOOKS['hac-ngu'].fins.softMembrane = .88;
   LOOKS['hac-ngu'].markings.spots = null;
   Object.assign(LOOKS['ca-kiem-anh-kim'].gradient, flank('#19314c','#386481','#91adb9','#dce2df'));
   Object.assign(LOOKS['ca-kiem-anh-kim'].iridescence, { tintPrimary:'#80b8b6', tintSecondary:'#8a83af', strength:.37, roughness:.46 });

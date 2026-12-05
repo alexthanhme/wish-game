@@ -148,7 +148,10 @@ void main(){
   float metal = 0.0;
   float wob = (vn(vec2(u*8.0, 3.7)) - 0.5)*0.02*wild + (r2 - 0.5)*0.022*jit;
   for (int i = 0; i < 4; i++) {
-    float w = uStripe[i].y*0.5, m = smoothstep(w*mix(1.0, 1.15, wild), w*mix(0.45, 0.25, wild), abs(vm + wob - uStripe[i].x))*uStripe[i].z*smoothstep(0.05, 0.16, u);
+    float wave = uStripeC[i].w;
+    float bending = wave*(.66*sin(u*7.0 + float(i)*.76) + .34*sin(u*19.0 - float(i)*.41));
+    float w = uStripe[i].y*0.5, m = smoothstep(w*mix(1.0, 1.15, wild), w*mix(0.45, 0.25, wild), abs(vm + wob + bending - uStripe[i].x))*uStripe[i].z*smoothstep(0.05, 0.16, u);
+    if (wave > 0.0) m *= smoothstep(.17,.32,u)*smoothstep(.97,.75,u);
     m *= 1.0 - 0.3*r1*jit;
     alb = mix(alb, uStripeC[i].rgb, m); metal += m*uStripe[i].w;
   }
@@ -498,6 +501,8 @@ void main(){
     } else if (vF.z < 14.5) {
       float a = .93 - .30*smoothstep(.5,1.,t);
       o = vec4(mix(vec3(.51,.095,.19),vec3(1.,.48,.45),t*.8 + shine*.12)*a,a);
+    } else if (vF.z > 15.5) {
+      o = vec4(mix(vec3(.15,.12,.14),vec3(.39,.29,.30), light*.83),1.0);
     } else {
       vec3 lining = mix(vec3(.19,.095,.125),vec3(.038,.026,.040),smoothstep(.04,.65,t));
       o = vec4(lining*(.64 + .36*light),1.0);
@@ -810,6 +815,7 @@ void main(){
       };
       yT = (x) => rr(x) * H * 0.5; yB = (x) => rr(x) * H * 0.53; hw = (x) => rr(x) * H * 0.5 * B.thickness;
     }
+    const gulperBend = (x) => .108*Math.sin(x*x*4.6)*x*x;
     const pos = [], nrm = [], uv = [], idx = [];
     const fp = [], ff = [], fi = [], S = { p: [], n: [], f: [], i: [] };
 
@@ -943,7 +949,7 @@ void main(){
       }
     } else if (form === 'crab') {
       // Cua biển (Scylla serrata): mai rộng có răng cưa hai bên, mắt có cuống, 2 càng to lệch nhau, 3 cặp chân bò + 1 cặp chân bơi dẹt
-      const cX = 0.50, rX = 0.25, rZ = 0.34;
+      const cX = .50, rX = .23, rZ = .385;
       const NR = 14, NA = 56;
       const baseC = pos.length / 3;
       for (let i = 0; i <= NR; i++) {
@@ -991,8 +997,8 @@ void main(){
           { x: 0.34, y: -0.025, z: side * 0.24, ry: 0.032 * sc, rz: 0.034 * sc, u: 0.20 },
           { x: 0.26, y: -0.020, z: side * 0.38, ry: 0.036 * sc, rz: 0.038 * sc, u: 0.34 },
           { x: 0.16, y: -0.010, z: side * 0.40, ry: 0.044 * sc, rz: 0.046 * sc, u: 0.46 },
-          { x: 0.07, y: 0.004,  z: side * 0.34, ry: 0.069 * sc, rz: 0.048 * sc, u: 0.62 },
-          { x: -0.02, y: 0.000, z: side * 0.25, ry: 0.058 * sc, rz: 0.039 * sc, u: 0.74 },
+          { x: 0.07, y: 0.004,  z: side * 0.34, ry: .076 * sc, rz: .062 * sc, u: 0.62 },
+          { x: -0.02, y: 0.000, z: side * 0.25, ry: .062 * sc, rz: .049 * sc, u: 0.74 },
           { x: -0.10, y: -0.024 * sc, z: side * 0.18, ry: 0.025 * sc, rz: 0.022 * sc, u: 0.88 },
           { x: -0.17, y: -0.018 * sc, z: side * 0.09, ry: 0.007 * sc, rz: 0.007 * sc, u: 1.00 }
         ];
@@ -1057,7 +1063,7 @@ void main(){
       // Vây lưng liên tục từ sau vây ngực tới tận chóp đuôi
       grid(44, 5, (s, t) => {
         const u = 0.14 + s * 0.86, p = spAt(u);
-        const h = 0.043 * Math.min(1, s / 0.08 + 0.15) * (.72 + .18 * Math.sin(s * 11.0) + .09 * Math.sin(s * 29.0)) * t;
+        const h = 0.043 * Math.min(1, s / 0.08 + 0.15) * (.69 + .25 * Math.sin(s * 8.3 + .42) + .12 * Math.sin(s * 20.0)) * t;
         return [p.x + h * 0.30 * (1 - s), p.y + p.ry * 0.85 + h * Math.sqrt(1 - s), p.z];
       }, 2);
       // Vây hậu môn liên tục từ giữa thân tới tận chóp đuôi, nối liền vây đuôi bo tròn
@@ -1109,8 +1115,15 @@ void main(){
         for (let j = 0; j <= NA; j++) {
           const a = (j / NA) * Math.PI * 2, s = Math.sin(a), c = Math.cos(a), up = s >= 0;
           let A = up ? yT(x) : yB(x), W = hw(x), px = x;
-          const rayEdge = form === 'ray' ? s * .018 * (1 - Math.abs(s)) ** .68 * Math.sin(Math.PI * x) : 0;
-          const gulperBend = form === 'gulper' ? .082 * Math.sin(Math.max(0, x - .40) * 7.4) * x * x : 0;
+          let bend = 0, sideBend = 0;
+          if (form === 'ray') {
+            const edge = Math.abs(c);
+            A *= 1 - .55*edge*edge;
+            bend = .046 * edge**3 * Math.sin(6.4*x - .75) * Math.sin(Math.PI*x);
+          } else if (form === 'gulper') {
+            bend = gulperBend(x);
+            sideBend = .080*Math.sin(x*x*5.4)*x*x;
+          }
           // Cá mú: hàm dưới nhô rõ ra trước & miệng rộng dày
           if (form === 'grouper' && x < 0.16) {
             const k = Math.pow(1 - x / 0.16, 1.35);
@@ -1152,7 +1165,7 @@ void main(){
           const dA = ((up ? yT(x1) : yB(x1)) - (up ? yT(x0) : yB(x0))) / (x1 - x0), dW = (hw(x1) - hw(x0)) / (x1 - x0);
           let nx = -(dA * s * s + dW * c * c), ny = W * s, nz = A * c; const rl = Math.hypot(ny, nz) || 1; ny /= rl; nz /= rl;
           nx = Math.max(-3, Math.min(3, nx)); const l = Math.hypot(nx, ny, nz);
-          pos.push(px, A * s + rayEdge + gulperBend, W * c); nrm.push(nx / l, ny / l, nz / l); uv.push(x, 0.5 + (A * s) / H, 0.5 + 0.5 * s, j / NA);
+          pos.push(px, A * s + bend, W * c + sideBend); nrm.push(nx / l, ny / l, nz / l); uv.push(x, 0.5 + (A * s) / H, 0.5 + 0.5 * s, j / NA);
         }
       }
       for (let i = 0; i < NR; i++) for (let j = 0; j < NA; j++) { const a = i * (NA + 1) + j, b = a + NA + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
@@ -1279,13 +1292,15 @@ void main(){
       const fin = (x0, x1, h, rake, dir, pow, kind) => grid(18, 6, (s, t) => {
         const x = x0 + (x1 - x0) * s, y = (dir > 0 ? yT(x) : -yB(x)) * 0.93;
         const len = h * Math.pow(1 - s, pow) * Math.min(1, s / 0.1 + 0.25) * t;
-        return [x + rake * len + (veil ? 0.25 * len * t : 0), y + dir * len, 0];
+        const sway = form === 'leviathan' ? Math.sin(Math.PI*s)*len*t*.28 : 0;
+        return [x + rake * len + (veil ? 0.25 * len * t : 0), y + dir * len, sway];
       }, kind);
       const ribbon = (x0, height, direction, kind = 2) => grid(26, 5, (s, t) => {
         const x = x0 + (1 - x0) * s, a = direction > 0 ? yT(x) : yB(x);
         const reach = height * Math.min(1, s * 14) * Math.pow(1 - s, .67) * t;
-        const bend = form === 'gulper' ? .082 * Math.sin(Math.max(0, x - .40) * 7.4) * x * x : 0;
-        return [x + reach * .28, direction * (a * .91 + reach) + bend, reach * Math.sin(s * 10) * .08];
+        const bend = form === 'gulper' ? gulperBend(x) : 0;
+        const sideBend = form === 'gulper' ? .080*Math.sin(x*x*5.4)*x*x : 0;
+        return [x + reach * .28, direction * (a * .91 + reach) + bend, reach * Math.sin(s * 10) * .08 + sideBend];
       }, kind);
       if (form === 'tuna' || form === 'wahoo') {
         fin(.28, form === 'tuna' ? .48 : .57, H * (form === 'tuna' ? .45 : .26), .68, 1, 1.22, 2);
@@ -1322,10 +1337,9 @@ void main(){
       } else if (ribbonTail) {
         ribbon(form === 'oarfish' ? .07 : form === 'grenadier' ? .35 : .31, form === 'oarfish' ? .062 : .035, 1, form === 'oarfish' ? 14 : 2);
         if (form !== 'oarfish') ribbon(.43,.036,-1);
-        if (form === 'grenadier') fin(.26,.38,.113,.70,1,.88,2);
+        if (form === 'grenadier') fin(.23,.38,.104,.70,1,.88,2);
       } else if (form === 'dragonfish') {
-        fin(.70,.88,.052,.75,1,.88,2);
-        fin(.72,.88,.048,.68,-1,.90,2);
+        for (const dir of [1, -1]) fin(.78,.94,.048,.71,dir,1.12,2);
       } else if (form === 'roughy') {
         for (let i = 0; i < 5; i++) {
           const x = .25 + i * .045;
@@ -1614,7 +1628,7 @@ void main(){
     for (let i = 0; i < 4; i++) {
       const s = stripes[i];
       p.set4f('uStripe[' + i + ']', s ? s.y : 0, s ? s.width : 0.01, s ? s.alpha : 0, s && s.metallic ? s.metallic : 0);
-      const c = s ? lin(s.color) : [0, 0, 0]; p.set4f('uStripeC[' + i + ']', c[0], c[1], c[2], 0);
+      const c = s ? lin(s.color) : [0, 0, 0]; p.set4f('uStripeC[' + i + ']', c[0], c[1], c[2], s?.wave ?? 0);
     }
     const gs = mk.gillSpot; p.set4f('uGill', gs ? gs.x : 0, gs ? gs.y : 0, gs ? gs.radius : 0.01, gs ? gs.alpha : 0); p.set3fv('uGillC', lin(gs ? gs.color : '#000'));
     const b = mk.bars;
@@ -1816,7 +1830,7 @@ void main(){
     if (st.cur.formId > 0 && st.cur.formId < 11) frac = Math.max(frac, 0.72);
     if (st.cur.form === 'dragonfish') frac = Math.max(frac, .775);
     if (st.cur.form === 'sunfish') frac = Math.max(frac, 0.78);
-    if (st.cur.form === 'anchovy') frac = Math.max(frac, 0.46);
+    if (st.cur.form === 'anchovy') frac = Math.max(frac, 0.60);
     if (st.cur.form === 'scad' || st.cur.form === 'mackerel' || st.cur.form === 'goatfish' || st.cur.form === 'mullet') frac = Math.max(frac, 0.56);
     if (st.mutant === 'giant') frac = Math.min(0.92, Math.max(frac * 1.24, 0.84));
     if (!(st.cur.form in FORM_ID)) frac = Math.max(frac, .68);
@@ -1849,7 +1863,7 @@ void main(){
     const T = target(w, h), ar = cw / ch, portrait = ar < 0.82;
     // 05/12: thẻ cá gọn ở đáy (~196px kể cả lề) nên cá được chiếm khoảng 2/3 màn hình; hàng nút tròn ở góc trên.
     const cssH = TW.canvas.clientHeight || ch, top = Math.max(0.06, 64 / cssH), bot = 1 - Math.min(0.50, (portrait ? 204 : 196) / cssH) - 0.01;
-    const bw = 2.0 * st.sizeFrac * (m.form === 'crab' ? .84 : 1);
+    const bw = 2.0 * st.sizeFrac * (m.form === 'crab' ? .73 : 1);
     const bh = Math.max(0.24, 2 * (bot - top) * 0.86);
     const fit = fitFor(m, ar, portrait, bw, bh, st.sizeFrac);
     const zBlend = TW.saturate((st.zoom - 1) / 2);
@@ -1861,7 +1875,7 @@ void main(){
     const baseRoll = m.form === 'remora' ? .60 : m.form === 'flying-fish' ? .91 : m.form === 'barreleye' ? .35 : m.form === 'ray' ? 0.92 : m.form === 'crab' ? 0.88 : m.form === 'squid' ? 0.66 : m.form === 'eel' ? 0.24 : (m.form === 'sunfish' || m.form === 'pomfret') ? 0.10 : m.form === 'seahorse' ? 0.06 : 0.18;
     // 05/12: thay dòng chữ hướng dẫn bằng một lần giãy nhẹ khi cá vừa hiện (gợi ý kéo ngang để xoay)
     const wig = st.t > 1.0 && st.t < 2.2 ? Math.sin(Math.PI * (st.t - 1.0) / 1.2) : 0;
-    const yaw = st.yaw + 0.30 * Math.sin(st.t * 0.68) + (1 - ent) * 1.35 + 0.42 * wig * Math.sin((st.t - 1.0) * 10.5);
+    const yaw = st.yaw + (m.form === 'crab' ? .92 : 0) + 0.30 * Math.sin(st.t * 0.68) + (1 - ent) * 1.35 + 0.42 * wig * Math.sin((st.t - 1.0) * 10.5);
     const roll = baseRoll + 0.07 * Math.sin(st.t * 0.95);
     const cy = Math.cos(yaw), sy = Math.sin(yaw), cx = Math.cos(roll), sx = Math.sin(roll);
     const a00 = cy, a01 = 0, a02 = sy, a10 = sx * sy, a11 = cx, a12 = -sx * cy, a20 = -cx * sy, a21 = sx, a22 = cx * cy;

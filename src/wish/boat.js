@@ -154,6 +154,8 @@ float wv(vec2 p){
 void main(){
   vec3 V = normalize(uCamPos.xyz - vP), N = normalize(vN);
   float inside = 0.0; if (dot(N, V) < 0.0) { N = -N; inside = 1.0; }
+  float dark = 1.0 - smoothstep(.05, .62, uDawn);
+  float skin = K(.3), paddle = K(.65);
   vec3 alb = vC.rgb; float rough = 0.93, spec = 0.012, emis = step(0.92, vC.a);
   float an = atan(vL.z, vL.x), rr = length(vL.xz);
   if (K(0.5) > 0.5) {
@@ -195,6 +197,12 @@ void main(){
   } else if (K(0.6) > 0.5) {
     float ring = 0.5 + 0.5*sin(vL.y*300.0), streak = hh(vec2(floor(atan(vL.z - (${(HATZ - MZ + .025).toFixed(4)}), vL.x)*14.0), 3.0));
     alb *= (0.8 + 0.2*ring)*(0.78 + 0.34*streak)*mix(1.0, 0.4, inside); rough = 0.92;
+  } else if (paddle > .5) {
+    float grain = vL.x*118.0 + vL.z*66.0 + sin(vL.y*9.0)*.38;
+    float detail = 1.0 - smoothstep(.22, 2.4, fwidth(grain));
+    float daylightGrain = .80 + .34*hh(floor(vec2(vL.y*70.0 + vL.x*9.0, vL.z*70.0)));
+    alb *= mix(daylightGrain, .80 + (.085*sin(grain) + .038*sin(grain*2.13 + vL.y*15.0))*detail, dark);
+    rough = mix(.68, .87, dark); spec = mix(.045, .012, dark);
   } else if (max(K(0.7), K(0.77)) > 0.5) {
     alb *= 0.80 + 0.34*hh(floor(vec2(vL.y*70.0 + vL.x*9.0, vL.z*70.0))); rough = 0.68; spec = 0.045;
   } else if (K(0.85) > 0.5) {
@@ -240,19 +248,22 @@ void main(){
     float spineShadow = exp(-abs(vL.x)*15.0)*smoothstep(.10, .38, vL.y);
     c *= 1.0 + torsoMask*backMask*(0.13*drape + 0.08*waistFold - 0.18*spineShadow);
   }
-  float dark = 1.0 - smoothstep(.05, .62, uDawn);
   vec3 lampDelta = uLantern.xyz - vP;
   float localWarm = exp(-dot(lampDelta, lampDelta)/.24);
-  if (K(.7) > .5 || K(.55) > .5) {
+  if (K(.7) > .5 || K(.55) > .5 || paddle > .5) {
     float luma = dot(c, vec3(.27,.57,.16));
     c = mix(c, luma*vec3(.56,.64,.75), dark*(1.0 - .83*localWarm)*.81);
   }
   if (K(.77) > .5) {
     c = mix(c, dot(c, vec3(.27,.57,.16))*vec3(.31,.42,.51), dark*.89);
   }
-  if (K(.3) > .5) {
-    float contour = .78 + .22 * smoothstep(-.40, .53, N.y);
-    c *= mix(vec3(1.), vec3(.68,.76,.82)*contour, dark*(1.0 - .65*localWarm));
+  if (skin > .5 && dark > .001) {
+    vec3 lampDir = normalize(lampDelta);
+    float contour = .36 + .64 * twWrap(dot(N, uMoonDir.xyz), .39);
+    vec3 moonSkin = vec3(.131,.089,.080)*contour;
+    float litEdge = localWarm*max(0., dot(N, lampDir))*uLantern.w;
+    vec3 lampSkin = vec3(.16,.079,.039)*litEdge;
+    c = mix(c, moonSkin + lampSkin + alb*vec3(.44,.57,.68)*uFlash, dark);
   }
   if (K(.35) > .5) {
     c = mix(c, c*vec3(.36,.49,.59), dark*(1.0 - .28*localWarm));
@@ -265,7 +276,7 @@ void main(){
   c += cloth*alb*(.08 + vec3(1.0,.46,.16)*uLantern.w*max(0.,dot(N,lamp))*.60*mix(localWarm,1.0,1.0-dark));
   c = c/(1.0 + 1.05*max(c.r, max(c.g, c.b)));
   c = mix(c, vec3(dot(c, vec3(0.3, 0.55, 0.15)))*vec3(1.04, 0.98, 0.90), 0.18 + 0.42*inside*K(.5))*mix(1.0, 0.72, inside*K(.5));
-  c += vC.rgb*emis*(2.2 + mix(4.2, 9.0, 1.0-dark)*uLantern.w);
+  c += vC.rgb*emis*(2.2 + mix(2.2, 9.0, 1.0-dark)*uLantern.w);
   o = vec4(twFog(c, vP), 1.0);
 }`;
 
@@ -601,7 +612,7 @@ void main(){
     torsoMesh = upper.mesh();
     // Short one-handed paddle; the other hand keeps the rod in its existing grip.
     const wood = builder(), bladeWood = col('#ba9466'), shaftWood = col('#a27e55');
-    tube(wood,[0,.11,0],[0,-.98,0],.031,.026,shaftWood,8,.7);
+    tube(wood,[0,.11,0],[0,-.98,0],.031,.026,shaftWood,8,.65);
     const bladeStart = wood.p.length / 3;
     lathe(wood,[[.018,-1.36],[.099,-1.32],[.113,-1.12],[.071,-.97],[.028,-.91]],0,0,0,
       (i,s) => mul(bladeWood, .88 + .18 * Math.abs(Math.sin(s * .79)) + .035 * i), 10,.55);

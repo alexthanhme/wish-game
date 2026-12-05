@@ -695,18 +695,19 @@ void main(){
         gl.blendFunc(gl.ONE, gl.ONE);
         haloProg.use();
         const k = li * fl;
-        haloProg.set4f('uPosSize', lw[0], lw[1], lw[2], 0.18 + 0.07 * li);
+        const nightHalo = S.hour >= 19.5 || S.hour < 5 ? .65 : 1;
+        haloProg.set4f('uPosSize', lw[0], lw[1], lw[2], (0.18 + 0.07 * li) * nightHalo);
         haloProg.set4f('uCol', 1.0 * k * 0.49, 0.52 * k * 0.49, 0.16 * k * 0.49, 0.22);
         quadMesh.draw();
         // The wide atmospheric glow must fade smoothly across the waterline.
         gl.disable(gl.DEPTH_TEST);
         const veil = k * (0.007 + 0.023 * TW.saturate(S.rain));
-        haloProg.set4f('uPosSize', lw[0], lw[1], lw[2], 1.36 + 0.58 * li);
+        haloProg.set4f('uPosSize', lw[0], lw[1], lw[2], (1.36 + 0.58 * li) * nightHalo);
         haloProg.set4f('uCol', 1.0 * veil, 0.50 * veil, 0.17 * veil, 0.3);
         quadMesh.draw();
         // the flame is the game's emblem: a faint part of its glow carries through sailcloth and rigging
-        haloProg.set4f('uPosSize', lw[0], lw[1], lw[2], 0.5 + 0.12 * li);
-        haloProg.set4f('uCol', 1.0 * k * 0.11, 0.50 * k * 0.11, 0.15 * k * 0.11, 0.0);
+        haloProg.set4f('uPosSize', lw[0], lw[1], lw[2], (0.5 + 0.12 * li) * nightHalo);
+        haloProg.set4f('uCol', k * 0.11 * nightHalo, k * 0.055 * nightHalo, k * 0.0165 * nightHalo, 0.0);
         quadMesh.draw();
         gl.enable(gl.DEPTH_TEST);
       }
