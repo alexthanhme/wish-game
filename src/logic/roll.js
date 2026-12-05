@@ -147,10 +147,30 @@
     }
     throw new RangeError("Gói cần ít nhất một tâm trạng có trọng số dương.");
   };
-  CV.logic.rollHalo = (weather, rand) => rand() < weather.haloChance;
   CV.logic.afterDolphins = h => h.day*24+h.hour < h.dolphinsUntil;
-  // Mỗi lần thả câu có 15% hiện quầng vàng; chuyến trước chưa gặp thì chuyến này chắc chắn hiện.
-  CV.logic.goldChance = misses => misses > 0 ? 1 : .15;
+
+  // Draw once per family day. A missed halo stays due until the next opportunity.
+  CV.logic.planHalo = function (prog, rand = Math.random) {
+    const h = prog.family;
+    if (h.haloPlanDay === h.day) return;
+    if (h.haloPlanDay == null && h.goldMet) h.haloDay = h.day;
+    if (prog.goldenCaught && h.goldCatchDay == null) {
+      // Older saves have no catch date. Start the cooldown from their last known halo.
+      h.goldCatchDay = h.haloDay || h.day;
+    }
+    const gap = h.day - h.goldCatchDay;
+    const retry = h.haloDay > h.goldCatchDay;
+    const chance = !prog.goldenCaught || retry || gap >= 5 ? 1 : gap === 4 ? .60 : gap === 3 ? .35 : 0;
+    h.haloPlanDay = h.day;
+    h.haloBite = chance > 0 && (chance === 1 || rand() < chance)
+      ? (h.day === 1 && !prog.goldenCaught ? 4 : 4 + Math.floor(rand() * 7)) : 0;
+  };
+  CV.logic.claimHalo = function (h) {
+    if (h.haloDay === h.day || h.haloPlanDay !== h.day || !h.haloBite ||
+        h.bitesDay !== h.day || h.bites < h.haloBite) return false;
+    h.haloDay = h.day;
+    return true;
+  };
   CV.logic.roll = roll;
   CV.logic.tierAt = tierAt;
   CV.logic.rareChance = rareChance;

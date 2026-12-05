@@ -15,7 +15,6 @@
     "Thả câu lúc gặp đàn cá heo, biết đâu gặp điều kỳ diệu": "Cast your line when the dolphins pass. A little wonder may be waiting.",
     "Nâng cấp đồ nghề sẽ câu cá hiệu quả hơn": "Upgrading your gear makes fishing more rewarding.",
     "Khi kéo cá, chạm chỗ nào trên màn hình cũng được": "While reeling, you can tap anywhere on the screen.",
-    "Hay bị báo sớm/muộn? Chỉnh độ trễ trong Cài đặt": "Often too early or too late? Adjust the tap delay in Settings.",
     "Cá chỉ thành xu khi mang về nhà bán": "Fish only turn into coins when you take them home and sell them.",
     "Đừng bỏ bữa tối, Nhã sẽ buồn và tâm tình tụt nhanh": "Don’t skip supper. Nhã gets upset and her mood drops fast.",
     "Cá Kiếm chỉ ra ở Khơi xa, Vực Sâu, ngay sau khi gặp đàn cá heo": "The Swordfish only bites in the Open Sea or the Legendary Depths, right after the dolphins pass.",

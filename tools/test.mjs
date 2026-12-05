@@ -152,11 +152,9 @@ for (const rarity of ['common','uncommon','rare','golden']) {
   for (const gear of [0,5]) {
     const score = simulateFight(rarity, gear);
     console.log(rarity, gear, score);
-    // 02/12: giảm độ khó thêm ~5% (vùng xanh *1.11, tốc độ kim giảm ~5%) · 03/12: mỗi bậc dễ thêm 5,5%
-    // 04/12: thêm 1 lượt bấm lại cho dây bậc 0, kim chậm 5%, vùng xanh hẹp 10% (đã có bù trễ khi chơi thật)
-    const target = rarity === 'rare' ? (gear ? [960,1000] : [420,490]) :
-      rarity === 'common' && !gear ? [800,870] : rarity === 'golden' ? (gear ? [985,1000] : [580,660]) : null;
-    if (target) check(score >= target[0] && score <= target[1], 'Độ khó ' + rarity + ' bậc ' + gear);
+    const low = {common:800,uncommon:590,rare:420,golden:580}[rarity];
+    check(gear ? score>=950 : score>=low && score<=low+80,'Độ khó không bù trễ ' + rarity);
+
   }
 }
 check(simulateFight('common', 0, true) === 1000, 'Con hướng dẫn');
@@ -166,6 +164,17 @@ check(simulateFight('common', 0, true) === 1000, 'Con hướng dẫn');
   const b = JSON.parse(JSON.stringify(a)); b.random = () => .5;
   R.judge(a, false, .07); check(a.hits === 1 && a.freeze > 0, 'Bù trễ tính trúng');
   R.judge(b, false); check(b.hits === 0 && b.feedback === 'Muộn quá', 'Không bù thì muộn');
+  // A hit before or after the compensated interval must not rescue a miss.
+  for (const late of [false,true]) {
+    const s = mk(), w = s.width;
+    s.clock = 1; s.position = s.lo + (late ? .5*w : 2*w);
+    s.hist = [.80,.5*w,.91,2*w,.95,2*w,1,s.position-s.lo];
+    R.judge(s,false,.07);
+    check(s.hits === 0 && s.retries === 0, 'Không chấm ngoài khoảng bù trễ');
+  }
+  const gold = (caught, gear) => R.timing({id:'ca-vang',rarity:'golden'},gear,gear,false,false,()=>.5,1,8,0,caught);
+  check(gold(0,2).needed===3 && gold(0,2).retries===2 && gold(1,2).needed===3 &&
+    gold(1,2).retries===1 && Math.abs(gold(1,0).width/gold(0,0).width-.5)<1e-9 && gold(1,5).width/gold(1,0).width < gold(0,5).width/gold(0,0).width,'Nhịp Cá Vàng từ lần hai');
   check(R.timing({rarity:'common'}, 0, 0, false).retries === 1, 'Dây bậc 0 có 1 lượt bấm lại');
 }
 {

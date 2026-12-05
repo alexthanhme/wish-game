@@ -148,7 +148,7 @@
   }
   // 04/12: thêm mẹo có ích
   const tips=['Cá Vàng sẽ ban cho ông một điều ước','Đêm có bão, Hắc Ngư mới xuất hiện','Thả câu lúc gặp đàn cá heo, biết đâu gặp điều kỳ diệu','Nhớ trả nợ trước 7 ngày','Nâng cấp đồ nghề sẽ câu cá hiệu quả hơn',
-    'Khi kéo cá, chạm chỗ nào trên màn hình cũng được','Hay bị báo sớm/muộn? Chỉnh độ trễ trong Cài đặt','Cá chỉ thành xu khi mang về nhà bán','Đừng bỏ bữa tối, Nhã sẽ buồn và tâm tình tụt nhanh','Cá Kiếm chỉ ra ở Khơi xa, Vực Sâu, ngay sau khi gặp đàn cá heo','Hết sức thì về nhà ăn cơm, ngủ một đêm','Mưa bão cá hiếm cắn nhiều hơn, nhưng ra khơi xa dễ hỏng ghe'];
+    'Khi kéo cá, chạm chỗ nào trên màn hình cũng được','Cá chỉ thành xu khi mang về nhà bán','Đừng bỏ bữa tối, Nhã sẽ buồn và tâm tình tụt nhanh','Cá Kiếm chỉ ra ở Khơi xa, Vực Sâu, ngay sau khi gặp đàn cá heo','Hết sức thì về nhà ăn cơm, ngủ một đêm','Mưa bão cá hiếm cắn nhiều hơn, nhưng ra khơi xa dễ hỏng ghe'];
   let tipUntil=0;
   function legendTip(family,eligible) {
     if(!eligible){tipUntil=0;return '';}
@@ -244,18 +244,6 @@
     });
     actions.id = 'tw-top-actions';
     settings.appendChild(lang);
-    { // 04/12: chỉnh độ trễ khi giật cá
-      const row=document.createElement('label');row.className='w-lag';
-      const cap=document.createElement('span');
-      const sel=document.createElement('select');
-      for(const v of [0,40,70,100,130,160]){const o=document.createElement('option');o.value=v;o.textContent=v+' ms';sel.appendChild(o);}
-      const label=()=>{cap.textContent=CV.i18n.lang()==='vi'?'Chỉnh độ trễ ':'Tap delay ';};
-      label();CV.i18n.onChange?.(label);
-      sel.value=String(TW.game.lagMs());
-      sel.onchange=()=>{TW.game.lagMs(sel.value);};
-      ['pointerdown','click'].forEach(n=>row.addEventListener(n,e=>e.stopPropagation()));
-      row.appendChild(cap);row.appendChild(sel);settings.appendChild(row);
-    }
     el.touchTime=performance.now();
     const root=document.getElementById('tw-root');
     for(const kind of ['pointerdown','pointerup','pointercancel','click','keydown']){

@@ -316,6 +316,8 @@ assert.equal(game.state.state,'fight');
 const fight = game.state.fight;
 for (let beat = 0; beat < fight.needed; beat++) {
   fight.position = (fight.lo + fight.hi) / 2;
+  fight.clock += .20;
+  fight.hist = [fight.clock-.10, fight.position-fight.lo, fight.clock, fight.position-fight.lo];
   game.actionDown(); game.actionUp(); game.update(.016);
 }
 assert.equal(game.state.state,'result');
@@ -419,9 +421,10 @@ for(const attentive of [true,false]){
   const comfort=ctx.CV.logic.reel.comfort;
   assert.equal(comfort(1,1)/comfort(7,1),1.25);
   assert.ok(comfort(7,.08)>comfort(7,.05));assert.equal(comfort(7,.01),comfort(7,.05));
-  assert.equal(ctx.CV.logic.goldChance(1),1);assert.equal(ctx.CV.logic.goldChance(0),.15);
-  game.dock();game.depart();game.actionDown();
-  assert.equal(g.inHalo,false);assert.equal(ctx.TW.goldGlow.on,true);
+  Object.assign(h,{bitesDay:h.day,bites:3,atHome:false});
+  game.update(.016);assert.equal(ctx.TW.goldGlow.on,false);
+  h.bites++;game.update(.016);assert.equal(ctx.TW.goldGlow.on,true);
+  assert.equal(ctx.CV.logic.save.load(storage).family.haloDay,h.day);
   const halo=game.halo,b=ctx.TW.boat.rest;
   const distance=Math.hypot(halo.x-b.px,halo.z-b.pz);
   assert.ok(distance>=14 && distance<=16);
@@ -429,6 +432,31 @@ for(const attentive of [true,false]){
   b.px=x;b.pz=z-7;g.state='sail';game.actionDown();
   assert.equal(halo.x,x);assert.equal(halo.z,z);assert.equal(g.inHalo,true);
   assert.equal(ctx.CV.logic.roll({fishTable:ctx.CV.data.fish,inHalo:g.inHalo,dryStreak:0,rand:()=>.5}).fish.rarity,'golden');
+  game.dock();game.depart();game.update(.016);
+  assert.equal(ctx.TW.goldGlow.on,false);
+  const {planHalo,claimHalo}=ctx.CV.logic;
+  const progress=ctx.CV.logic.save.load(storage), family=progress.family;
+  planHalo(progress);assert.equal(claimHalo(family),false);
+  progress.goldenCaught=1;family.goldCatchDay=family.day;
+  const landed=family.day;
+  for (const [gap,draw,bite] of [[1,0,0],[2,0,0],[3,.35,0],[4,.60,0],[5,.99,10]]) {
+    family.day=landed+gap; planHalo(progress,()=>draw);assert.equal(family.haloBite,bite);
+    planHalo(progress,()=>{throw Error('Lịch bị bốc hai lần');});
+  }
+  family.bitesDay=family.day;family.bites=10;assert.equal(claimHalo(family),true);
+  family.day++;planHalo(progress,()=>0);assert.equal(family.haloBite,4);
+  for (const [gap,draw,expected] of [[3,.349,6],[4,.599,8]]) {
+    const p={goldenCaught:1,family:{day:landed+gap,goldCatchDay:landed}};
+    planHalo(p,()=>draw);assert.equal(p.family.haloBite,expected);
+  }
+
+  for (const key of ['halo','goldglow']) {
+    ctx.TW.q.set(key,'1');game.dock();game.depart();
+    game.update(key==='halo'?1.6:.016);
+    assert.equal(ctx.TW.goldGlow.on,true);
+    ctx.TW.q.delete(key);
+  }
+
 }
 
 {

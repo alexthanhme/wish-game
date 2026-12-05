@@ -8,18 +8,21 @@
     const fatigue = Math.max(0, Math.min(1, (.10-stamina)/.05));
     return (1 + .25*early) / (1 + .10*fatigue);
   }
-  function timing(fish, rod, line, novice, rough, random = Math.random, scale = 1, day = 8, zone = 0) {
+  function timing(fish, rod, line, novice, rough, random = Math.random, scale = 1, day = 8, zone = 0, goldenCaught = 0) {
+    // 05/12: Cá Vàng lần đầu dễ để ai cũng gặp được; từ lần hai khó hơn cá hiếm, đồ xịn chỉ giúp một nửa.
+    const firstGold = fish.id === 'ca-vang' && !goldenCaught, repeatGold = fish.id === 'ca-vang' && !firstGold;
+    const gear = repeatGold ? .5 : 1, gold = firstGold ? 1.9 : repeatGold ? .95 : 1.25;
     // 03/12 (anh Thanh): ngày 1-6 dễ hơn 5%, 7-10 giữ nguyên, 11-21 khó hơn 5%; mỗi bậc cần/dây dễ thêm 5,5%.
     const curve = day <= 6 ? 1.05 : day <= 10 ? 1 : .95;
     const tier = { common: 0, uncommon: 1, rare: 2, golden: 3 }[fish.rarity];
     // 02/12: giảm độ khó thêm ~5% cho toàn game (hệ số vùng xanh 1.06 -> 1.11, tốc độ kim giảm ~5%).
     // 04/12: có bù trễ nên vùng xanh hẹp lại 10% (×0.9) để game không thành quá dễ.
-    const width = (novice ? .42 : [.141, .145, .132, .15][tier] * 1.11 * .9) * (1 + .10 * rod) * scale * (tier === 3 ? 1.015 : 1.04) * (tier === 3 ? 1.25 : 1) * (novice ? 1 : curve * (1 + .055 * rod));
-    const s = { tier, width, novice, random, lineSpeed: (1 - .05 * line) / (novice ? 1 : curve * (1 + .055 * line)), weather: rough && !novice ? 1.15 : 1,
+    const width = (novice ? .42 : [.141, .145, .132, .15][tier] * 1.11 * .9) * (1 + .10 * gear * rod) * scale * (tier === 3 ? 1.015 : 1.04) * (tier === 3 ? gold : 1) * (novice ? 1 : curve * (1 + .055 * gear * rod));
+    const s = { tier, width, novice, random, lineSpeed: (1 - .05 * gear * line) / (novice ? 1 : curve * (1 + .055 * gear * line)), weather: rough && !novice ? 1.15 : 1,
       position: 0, direction: 1, speed: .5, changeIn: 0, pause: 0, elapsed: 0,
       needed: novice ? 1 : [2, 3, 3, 3][tier], hits: 0, perfect: true,
       // 04/12 (anh Thanh): luôn có ít nhất 1 lượt bấm lại, kể cả dây bậc 0.
-      retries: Math.max(1, Math.ceil(line / 2) + (tier === 3 ? 1 : 0)), done: null, feedback: '',
+      retries: Math.max(1, Math.ceil(line / 2) + (tier === 3 && !repeatGold ? 1 : 0)), done: null, feedback: '',
       clock: 0, hist: [], freeze: 0 };
     if(['hac-ngu','ca-kiem-anh-kim'].includes(fish.id)){s.legend=true;s.thrashIn=2.5+1.5*random();s.thrashTell=0;s.thrash=0;s.retries=Math.max(1,s.retries);}
     if(fish.id==='hac-ngu'){s.black=true;s.warning=.6;s.needed=5;s.width*=.75;}
@@ -43,20 +46,32 @@
   }
   // 04/12: bù trễ cảm ứng + màn hình. lag (giây) = trễ giả định giữa lúc mắt thấy kim và lúc game nhận chạm.
   // Không truyền lag thì chấm đúng vị trí hiện tại như cũ (dùng cho test).
-  const TOL = .03;
+  const TOL = .015;
   function seen(s, lag) {
-    if (lag == null) return { pos: s.position, hit: s.position >= s.lo && s.position <= s.hi };
-    const from = s.clock - lag - TOL, at = s.clock - lag;
-    let hit = false, pos = s.position, best = Infinity;
-    for (let i = 0; i < s.hist.length; i += 2) {
-      const t = s.hist[i], p = s.hist[i + 1] + s.lo;
-      if (t < from) continue;
-      if (p >= s.lo && p <= s.hi) hit = true;
-      if (Math.abs(t - at) < best) { best = Math.abs(t - at); pos = p; }
+    const width = s.hi - s.lo;
+    if (lag == null) {
+      return { pos: s.position, hit: s.position >= s.lo && s.position <= s.hi };
     }
-    if (s.position >= s.lo && s.position <= s.hi) hit = true;
-    if (hit && !(pos >= s.lo && pos <= s.hi)) pos = Math.max(s.lo, Math.min(s.hi, pos));
-    return { pos: Math.max(0, Math.min(1, pos)), hit };
+    const hist = s.hist;
+    const at = s.clock - lag;
+    if (!hist.length || at + TOL < hist[0]) return { pos: s.position, hit: false };
+    const from = at - TOL, to = at + TOL;
+    let offset = hist[1], hit = false;
+    for (let i = 0; i < hist.length; i += 2) {
+      const t = hist[i], p = hist[i + 1];
+      if (t >= from && t <= to && p >= 0 && p <= width) hit = true;
+      if (i < 2) continue;
+      const prev = hist[i - 2], q = hist[i - 1];
+      if (prev > to) break;
+      if (t < from || t <= prev) continue;
+      const slope = (p - q) / (t - prev);
+      const a = q + slope * (Math.max(prev, from) - prev);
+      const b = q + slope * (Math.min(t, to) - prev);
+      if (Math.min(a,b) <= width && Math.max(a,b) >= 0) hit = true;
+      if (prev <= at && at <= t) offset = q + slope * (at - prev);
+    }
+    if (hit) offset = Math.max(0, Math.min(width, offset));
+    return { pos: Math.max(0, Math.min(1, s.lo + offset)), hit };
   }
   function judge(s, timeout, lag) {
     if (s.done) return;
@@ -87,6 +102,7 @@
     if(s.black && s.warning>0){s.warning-=dt;return;}
     // 04/12: kim đứng lại 0,15 s ở chỗ vừa chấm để người chơi thấy mình sớm hay muộn.
     if (s.freeze > 0) { s.freeze -= dt; return; }
+    if (!s.hist.length) s.hist.push(s.clock, s.position - s.lo);
     s.elapsed += dt;
     s.clock += dt;
     if (s.style === 'drift') {
@@ -126,7 +142,7 @@
       s.returned = true;
     }
     s.hist.push(s.clock, s.position - s.lo);
-    while (s.hist.length > 2 && s.hist[0] < s.clock - .3) s.hist.splice(0, 2);
+    while (s.hist.length > 2 && s.hist[0] < s.clock - .34) s.hist.splice(0, 2);
   }
   function bless(s,on) {
     if (!!s.blessed === on) return;

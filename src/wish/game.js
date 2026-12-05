@@ -115,10 +115,7 @@
     prog.rankSkipped=(prog.rankSkipped||0)+900;
     spendSeaTime(.25);
     if(prog.family.atHome)return;
-    const family=prog.family;
-    const due=!prog.goldenCaught && !family.goldMet && family.goldMisses>0;
-    if(!halo.on && (due || (!G.tutStep && !family.goldMet && Math.random()<CV.logic.goldChance(0)))) lightGold(bearing());
-    if (!halo.on && !halo.debugDelay) halo.next -= 15;
+    haloTick(0);
     persist();
     const b = TW.boat.rest; let h = b.heading, dist = CAST_DIST;
     // quầng vàng ở gần: ông lão tự nhắm vào quầng
@@ -133,13 +130,8 @@
     go('cast');
   }
   function reelIn() { rig.active = false; rig.fighting = false; rig.landed = null; rig.shadow.a = 0; G.fight = null; go('sail'); }
-  // 04/12: độ trễ người chơi chỉnh trong Cài đặt (ms), mặc định 70.
-  let lag = null;
-  function lagMs(set) {
-    if (set !== undefined) { lag = null; try { localStorage.setItem('wish.lag', set); } catch (e) { lag = +set; } }
-    if (lag === null) { let raw = null; try { raw = localStorage.getItem('wish.lag'); } catch (e) { /* không đọc được thì dùng mặc định */ } lag = raw !== null && Number.isFinite(+raw) ? +raw : 70; }
-    return Math.max(0, Math.min(200, lag));
-  }
+  // 05/12 (anh Thanh): bỏ mục chỉnh độ trễ trong Cài đặt; bù trễ cố định 70 ms, không đọc mức đã lưu cũ.
+  const LAG_MS = 70;
   function tap(ev) {
     if (blocked() || prog.family.atHome) return;
     if (G.state === 'sail') castLine();
@@ -148,9 +140,9 @@
     }
     else if ((G.state === 'wait' || G.state === 'cast') && !G.tutStep) reelIn();
     else if (G.state === 'fight') {
-      // trễ = mức chỉnh + thời gian sự kiện chạm chờ trong hàng đợi trình duyệt
+      // trễ = mức cố định + thời gian sự kiện chạm chờ trong hàng đợi trình duyệt
       const queued = ev && ev.timeStamp ? Math.max(0, Math.min(100, performance.now() - ev.timeStamp)) : 0;
-      reel.judge(G.fight, false, (lagMs() + queued) / 1000);
+      reel.judge(G.fight, false, (LAG_MS + queued) / 1000);
     }
     else if (G.state === 'result' && !rig.landed && G.t > 0.5) castLine();
     else if (G.state === 'show' && G.t > 0.9) closeShow();
@@ -230,7 +222,7 @@
   function pack() { return CV.data.packs[(prog && prog.packId) || 'vinh-nha'] || CV.data.packs['vinh-nha']; }
 
   // ---- quầng vàng
-  const halo = { on: false, x: 0, z: 0, t: 0, left: 0, debugDelay: TW.q.get('halo') === '1', next: TW.q.get('halo') === '1' ? 1.5 : 34, k: 0, emitT: 0 };
+  const halo = { on: false, x: 0, z: 0, t: 0, left: 0, debugDelay: 1.5, k: 0, emitT: 0 };
   TW.goldGlow={on:false,x:0,z:0,strength:0};
   function bearing(){return cam.init ? cam.yaw : TW.boat.rest.heading || 0;}
   function lightGold(a){
@@ -241,24 +233,25 @@
   }
   let dbgShow = TW.q.get('show');
   function haloEvent() { return (pack().events || []).find((e) => e.id === 'quang-vang') || { minMinutes: 30, maxMinutes: 40, durationSeconds: 28 }; }
-  function haloTick(dt, minutes) {
-    if(TW.q.has('goldglow') && !halo.on) lightGold(bearing());
-    const ev = haloEvent(), b = TW.boat.rest;
+  function haloTick(dt) {
+    const b = TW.boat.rest, h = prog.family;
+    const debug = TW.q.has('goldglow') || TW.q.get('halo') === '1';
+    if (!debug && h.haloPlanDay !== h.day) {
+      if (halo.on) haloEnd();
+      CV.logic.planHalo(prog);
+      persist();
+    }
     halo.k = TW.damp(halo.k, halo.on ? 1 : 0, 2.5, dt);
     if (!halo.on) {
-      halo.next -= halo.debugDelay ? dt : minutes; if (halo.next > 0) return;
-      halo.debugDelay = false;
-      halo.next = ev.minMinutes + Math.random() * (ev.maxMinutes - ev.minMinutes);
-      const mood = (TW.weather && TW.weather.mood) || { haloChance: 0.02 };
-      // người mới: sau con cá thứ tư, quầng vàng đầu tiên chắc chắn hiện, để ai cũng được gặp cá vàng một lần
-      // chưa có cá vàng nào: mỗi ngày, sau 3 lần giật cá, quầng vàng đầu tiên trong ngày chắc chắn hiện
-      const fam = prog && prog.family, luck = fam && !prog.goldenCaught && fam.haloDay !== fam.day && (fam.bites || 0) >= 3;
-      const sure = TW.q.get('halo') === '1' || luck;
-      if (!sure && !CV.logic.rollHalo(mood, Math.random)) return;
-      // hiện ngay trước ống kính, đủ gần để cả quầng nằm trọn trong khung màn hình dọc
-      const a = (cam.init ? cam.yaw : b.heading) + (Math.random() - 0.5) * 0.3;
-      lightGold(a);
-      if (fam) fam.haloDay = fam.day;
+      if (debug) {
+        halo.debugDelay -= dt;
+        if (!TW.q.has('goldglow') && halo.debugDelay > 0) return;
+        halo.debugDelay = 1.5;
+      } else {
+        if (!['sail','result'].includes(G.state) || rig.landed || !CV.logic.claimHalo(h)) return;
+        persist();
+      }
+      lightGold(bearing() + (Math.random() - .5) * .3);
       play('goldenHalo'); buzz([40, 60, 40]);
     } else {
       halo.t += dt;
@@ -313,7 +306,7 @@
     spendSeaTime(elapsed);
     if(h.atHome)return;
     if(Math.floor(before*6)!==Math.floor(h.hour*6))persist();
-    G.t+=dt;if(!reading)haloTick(dt,elapsed*60);
+    G.t+=dt;if(!reading)haloTick(dt);
     // ?show=ca-bop: mở thẳng màn khoe cá của một loài, để chỉnh hình và chụp ảnh
     if (dbgShow && S.time > 0.3 && G.state === 'sail') { const f = CV.data.fish.find((x) => x.id === dbgShow) || (CV.data.previewFish || []).find((x) => x.id === dbgShow); dbgShow = null; if (f) openShow({ fish: f, mutant: TW.q.get('mutant') || null, weightKg: (f.weightKg[0] + f.weightKg[1]) / 2, lengthCm: 0, isNew: true, coins: Math.round(f.sellPrice || 0), view: false }); }
     // ---- hướng chèo, tính theo hướng ống kính
@@ -365,9 +358,9 @@
         if (G.cast.blackChance) h.blackDry = G.cast.fish.id === 'hac-ngu' ? 0 : (h.blackDry || 0) + 1;
         // Bão/giông: cá mập rình cá hiếm đang kéo (bão 12%, giông 18%), báo trước bằng vây quanh dây.
         { const md = mood && mood.id; G.cast.sharkBite = G.cast.tier === 'rare' && !G.tutStep && Math.random() < (md === 'squall' ? .18 : md === 'storm' ? .12 : 0); }
-        if(G.cast.fish.id==='ca-vang'){h.goldMet=true;h.goldMisses=0;}
+        if (G.cast.fish.id === 'ca-vang' && G.inHalo) haloEnd();
         { const fam = prog.family; if (fam.bitesDay !== fam.day) { fam.bitesDay = fam.day; fam.bites = 0; } fam.bites++; tally(fam.day,'b'); }
-        G.fight = reel.timing(G.cast.fish, prog.rod, prog.line, G.tutStep === 3, ['squall','storm'].includes(mood?.id), Math.random, reel.comfort(h.day,h.stamina), h.day, CV.logic.zones.current(prog));
+        G.fight = reel.timing(G.cast.fish, prog.rod, prog.line, G.tutStep === 3, ['squall','storm'].includes(mood?.id), Math.random, reel.comfort(h.day,h.stamina), h.day, CV.logic.zones.current(prog), prog.goldenCaught);
         TW.cleanHUD.reelHint(G.fight.style, h);
         if (G.cast.sharkBite) buzz(80);
         if (TW.fx && TW.fx.emit) TW.safe('fx.splash', () => {
@@ -439,7 +432,7 @@
             }
             if (TW.ocean && TW.ocean.addWake) TW.ocean.addWake(bx, bz, 1.0, 1.5 + szK * 1.2);
           });
-          G.caught++; play('fishThrash', G.cast.weightKg); setTimeout(() => play('landed'), 160); buzz(50); record(G.cast,f.perfect); if (golden) prog.goldenCaught++; if (prog && !golden) {const zn=CV.logic.zones.current(prog);prog.family.basket.push((mutant ? [fish.id,f.perfect?"gold":"",mutant,mult].join(":") : fish.id+(f.perfect?":gold":""))+(zn>0?':z'+zn:''));} persist();
+          G.caught++; play('fishThrash', G.cast.weightKg); setTimeout(() => play('landed'), 160); buzz(50); record(G.cast,f.perfect); if (golden) { prog.goldenCaught++; h.goldCatchDay = h.day; h.haloDay = h.day; } if (prog && !golden) {const zn=CV.logic.zones.current(prog);prog.family.basket.push((mutant ? [fish.id,f.perfect?"gold":"",mutant,mult].join(":") : fish.id+(f.perfect?":gold":""))+(zn>0?':z'+zn:''));} persist();
           G.msg = ''; if (G.inHalo) haloEnd();
         } else if (f.done === 'snapped') { G.lost++; play('snap'); buzz(200); G.msg = 'Đứt dây'; }
         else if (f.done === 'shark') { G.lost++; play('snap'); buzz(200); G.msg = CV.i18n.lang() === 'en' ? 'A shark snatched it off the hook!' : 'Cá mập đớp mất con cá!'; }
@@ -558,8 +551,8 @@
   TW.game = { tally, tallyReset, init, update, camera, input, rig, stick, state: G, tap, halo, view, buy, price, answerWish, canWishFamily, fishTable,
     blocked, spendSeaTime, strength:()=>prog.family.stamina,
     prog() { return prog; }, pack, persist,
-    dock() { const h=prog.family; if(!h.goldMet) h.goldMisses=(h.goldMisses||0)+1; tornado.phase='off'; delete prog.family.race; TW.seaEvents.hide(); rig.escape=null; reelIn(); haloEnd(); stick.sx = stick.sy = input.mx = input.mz = 0; input.anchored = true; G.panel = false; TW.emit('panel', false); G.wish = null; go('home'); },
-    depart() { const h=prog.family;h.baitActive=h.baitReady||h.baitUntil>=h.day;h.baitReady=false;prog.family.goldMet=false; go('sail'); },
+    dock() { tornado.phase='off'; delete prog.family.race; TW.seaEvents.hide(); rig.escape=null; reelIn(); haloEnd(); stick.sx = stick.sy = input.mx = input.mz = 0; input.anchored = true; G.panel = false; TW.emit('panel', false); G.wish = null; go('home'); },
+    depart() { const h=prog.family;h.baitActive=h.baitReady||h.baitUntil>=h.day;h.baitReady=false; go('sail'); },
     restart() { tallyReset();
       const old = prog; prog = Object.assign(CV.logic.save.fresh(), { lang: old.lang, journal: old.journal, escapedTornado: old.escapedTornado, tutorialSeen: false, bestDays: old.bestDays, endings: old.endings });
       TW.rankings.begin(prog);
@@ -567,5 +560,5 @@
     },
     panel(v) { if(v && blocked())return; if (v && G.state !== 'sail' && G.state !== 'result') return; G.panel = v; TW.emit('panel', G.panel); },
     // cho việc thử tự động: giữ hoặc nhả dây mà không cần ngón tay
-    setStick, actionDown, actionUp, lagMs, catchLength, finishTutorial };
+    setStick, actionDown, actionUp, catchLength, finishTutorial };
 })();
