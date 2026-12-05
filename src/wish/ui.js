@@ -290,11 +290,11 @@
     const actions = mk(ui, 'w-top-actions');
     const menu = el.menu = button(el.hudc, 'k-rnd k-rnd36 w-rmenu', '', () => toggleMenu(actions.hidden));
     menu.innerHTML=ICON.menu;
-    let resetArmed=false;
+    let resetTimer;
     const veil=button(ui,'w-sheet-veil','',()=>toggleMenu(false));
     veil.tabIndex=-1;veil.setAttribute('aria-hidden','true');
     function toggleMenu(open) {
-      if(!open && resetArmed){resetArmed=false;reset.textContent=t('Chơi lại từ đầu');}
+      if(!open && resetTimer!==undefined) disarmReset();
       TW.game.state.menu=open;veil.hidden=!open;
       ui.classList.toggle('w-options-open',open);
       actions.hidden = !open;
@@ -340,16 +340,22 @@
     el.restore = button(ui, 'w-restore', '', () => setPhoto(false));
     const rename=button(actions,'w-rename','',()=>{toggleMenu(false);TW.rankings.rename(TW.game.prog());});
     const reset=button(settings, 'w-reset', '', () => {
-      if(resetArmed){TW.game.restart();location.reload();return;}
-      resetArmed=true;reset.textContent='OK?';
+      if(resetTimer!==undefined){TW.game.restart();location.reload();return;}
+      reset.textContent=t('Chạm lần nữa để chơi lại');
+      reset.classList.add('w-confirm');
+      resetTimer=setTimeout(disarmReset,4000);
     });
-    settings.addEventListener('toggle',()=>{if(!settings.open){resetArmed=false;reset.textContent=t('Chơi lại từ đầu');}});
+    function disarmReset(){
+      clearTimeout(resetTimer);resetTimer=undefined;
+      reset.textContent=t('Chơi lại từ đầu');
+      reset.classList.remove('w-confirm');
+    }
+    settings.addEventListener('toggle',()=>{if(!settings.open)disarmReset();});
     const done=button(actions,'w-menu-done','',()=>{toggleMenu(false);menu.focus?.();});
     function photoLabels() {
       rename.textContent=CV.i18n.lang()==='vi'?'Đổi tên trên bảng':'Rename player';
-      resetArmed=false;done.textContent=t('Đóng');
+      disarmReset();done.textContent=t('Đóng');
       menu.setAttribute('aria-label', CV.i18n.lang()==='vi'?'Tùy chọn':'Options');
-      reset.textContent=t('Chơi lại từ đầu');
       el.photo.innerHTML='<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 12Q12-2 22 12Q12 26 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
       el.photo.innerHTML+='<span>'+t('Chụp cảnh, ẩn nút')+'</span>';
       el.crown.innerHTML=crownIcon+'<span>'+t('Bảng xếp hạng')+'</span>';

@@ -58,6 +58,21 @@ const nameOf=b=>wishRankName(b.name);
 const legendKeys=[...legendLengths.keys()].map(fish=>({key:fish+':grams',fish,metric:'grams'}));
 const boards=[...keys.map(key=>({key,metric:key})),...legendKeys];
 const mystery='mystery';
+const mysteryReady=new WeakMap();
+function ensureMystery(db){
+  let ready=mysteryReady.get(db);
+  if(!ready){
+    ready=Promise.resolve().then(()=>db.batch([
+      db.prepare(`CREATE TABLE IF NOT EXISTS mystery_scores (
+        id INTEGER PRIMARY KEY, run TEXT UNIQUE NOT NULL, owner TEXT UNIQUE NOT NULL,
+        name TEXT NOT NULL, seconds INTEGER NOT NULL, submitted_at INTEGER NOT NULL
+      )`),
+      db.prepare('CREATE INDEX IF NOT EXISTS mystery_earliest ON mystery_scores(seconds,submitted_at,id)')
+    ])).catch(err=>{mysteryReady.delete(db);throw err;});
+    mysteryReady.set(db,ready);
+  }
+  return ready;
+}
 function mysteryReply(rows,b,mine){
   if(mine?.run===b.run || (mine && b.seconds>=mine.value) ||
      (rows.length===10 && b.seconds>=rows[9].value))return json({eligible:false});
@@ -141,8 +156,11 @@ async function d1Request({request,env}){
     :db.prepare('SELECT name,'+metric+' AS value FROM scores WHERE '+metric+'>0 ORDER BY '+metric+' DESC,id LIMIT 10');
   const mysteryQuery=columns=>db.prepare('SELECT '+columns+' FROM mystery_scores ORDER BY seconds,submitted_at,id LIMIT 10');
   if(request.method==='GET'){
-    const data=await db.batch([...boards.map(query),mysteryQuery('name')]);
-    return json({...Object.fromEntries(boards.map(({key},i)=>[key,data[i].results])),[mystery]:data[boards.length].results});
+    const mysteryRows=ensureMystery(db)
+      .then(()=>mysteryQuery('name').all()).then(result=>result.results)
+      .catch(()=>[]);
+    const [data,names]=await Promise.all([db.batch(boards.map(query)),mysteryRows]);
+    return json({...Object.fromEntries(boards.map(({key},i)=>[key,data[i].results])),[mystery]:names});
   }
   if(request.method!=='POST')return json({},405);
   const [b,err]=await readScore(request,env);if(err)return err;
@@ -159,11 +177,20 @@ async function d1Request({request,env}){
     const statements=[];
     if(b.run)statements.push(db.prepare('INSERT OR IGNORE INTO rank_owners VALUES(?,?)').bind(b.run,b.owner));
     for(const table of ['scores','legend_scores'])statements.push(db.prepare('UPDATE '+table+' SET name=? WHERE run IN (SELECT run FROM rank_owners WHERE owner=?)').bind(nameOf(b),b.owner));
-    statements.push(db.prepare('UPDATE mystery_scores SET name=? WHERE owner=?').bind(nameOf(b),b.owner));
     await db.batch(statements);
+    try{
+      await ensureMystery(db);
+      await db.prepare('UPDATE mystery_scores SET name=? WHERE owner=?').bind(nameOf(b),b.owner).run();
+    }catch{ /* Keep legacy renames available if the mystery board is unavailable. */ }
     return json({accepted:true});
   }
   if(b.kind===mystery){
+    try{
+      await ensureMystery(db);
+      return await writeMystery();
+    }catch{return json({error:'offline'},503);}
+  }
+  async function writeMystery(){
     const mine=await db.prepare('SELECT seconds AS value,run FROM mystery_scores WHERE owner=?').bind(b.owner).first();
     const [top]=await db.batch([mysteryQuery('seconds AS value')]);
     const reply=mysteryReply(top.results,b,mine);if(reply)return reply;

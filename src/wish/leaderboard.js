@@ -54,12 +54,19 @@
     return profile;
   }
   function storePlayer(){try{localStorage.setItem(profileKey,JSON.stringify(profile));}catch{}}
+  let pendingToast, activeToast;
   function toast(message){
-    const node=add(dialog||document.body,'p',message,'w-rank-toast');
-    node.setAttribute('role','status');setTimeout(()=>node.remove(),4000);
+    if(editor){pendingToast=message;return;}
+    activeToast?.remove();
+    const node=activeToast=add(dialog||document.body,'p',message,'w-rank-toast');
+    node.setAttribute('role','status');setTimeout(()=>{
+      node.remove();
+      if(activeToast===node)activeToast=null;
+    },4000);
   }
   function nameDialog(initial,save,renaming=false,board=''){
     return new Promise(resolve=>{
+      activeToast?.remove();activeToast=null;
       const d=editor=add(document.body,'dialog','','w-rank-name');
       add(d,'strong',renaming?lang('Đổi tên trên bảng','Rename player'):'🏆 '+lang('Lọt top 10!','Top 10!'));
       if(board)add(d,'em',lang('Bảng: ','Board: ')+board,'w-rank-board');
@@ -69,7 +76,11 @@
       const submit=add(d,'button',renaming?lang('Lưu tên','Save name'):lang('Ghi tên','Submit'));
       const skip=add(d,'button',lang('Để sau','Later'));
       let accepted=false;
-      d.onclose=()=>{editor=null;d.remove();resolve(accepted);};
+      d.onclose=()=>{
+        editor=null;d.remove();
+        if(pendingToast){toast(pendingToast);pendingToast=null;}
+        resolve(accepted);
+      };
       d.oncancel=e=>{if(submit.disabled)e.preventDefault();};
       skip.onclick=()=>d.close();
       submit.onclick=async()=>{
@@ -80,7 +91,7 @@
           accepted=await save(name);d.close();
         }catch(err){
           submit.disabled=skip.disabled=false;
-          if(err.reason==='implausible'){d.close();toast(fairPlay());return;}
+          if(err.reason==='implausible'){toast(fairPlay());d.close();return;}
           hint.textContent=err.field==='name'?lang('Vui lòng chọn tên khác.','Please choose another name.'):
             err.status===429?lang('Đã đạt giới hạn trong giờ.','Hourly limit reached.'):lang('Chưa lưu được. Thử lại nhé.','Could not save. Please retry.');
         }

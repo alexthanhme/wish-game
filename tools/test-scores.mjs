@@ -7,11 +7,22 @@ import {onRequest as start} from '../functions/api/run.js';
 import {ranges,legendLengths} from '../functions/lib/fish.js';
 const sqlite=new DatabaseSync(':memory:');
 sqlite.exec(readFileSync(new URL('../schema.sql',import.meta.url),'utf8'));
-const DB={prepare(sql){
-  const stmt=sqlite.prepare(sql);
-  const bind=(...args)=>({first:()=>stmt.get(...args),run:()=>stmt.run(...args),rows:()=>stmt.all(...args)});
-  return {bind,rows:()=>stmt.all()};
-},batch:queries=>queries.map(q=>({results:q.rows()}))};
+const mockD1=(database,beforePrepare=()=>{})=>({
+  prepare(sql){
+    // D1 prepares lazily. SQLite resolves table names when preparing.
+    beforePrepare(sql);
+    const bind=(...args)=>({
+      first:()=>database.prepare(sql).get(...args),
+      run:()=>database.prepare(sql).run(...args),
+      all:()=>({results:database.prepare(sql).all(...args)})
+    });
+    return {...bind(),bind};
+  },
+  batch:queries=>queries.map(q=>q.all())
+});
+sqlite.exec('DROP TABLE mystery_scores');
+let initializationCount=0;
+const DB=mockD1(sqlite,sql=>{if(sql.startsWith('CREATE TABLE'))initializationCount++;});
 const url='https://wish.test/api/scores';
 const origin='https://wish.test';
 const secret='fixture-only';
@@ -32,6 +43,20 @@ const entry={seconds:64000,skipped:20000,grams:900,catches:12,fish:'ca-vang',mut
 for(const storage of [{DB},{BOARD}]){
   const env={...storage,RUN_SECRET:secret};
   const send=(body,ip)=>onRequest({env,request:body?post(url,body,ip):new Request(url)});
+  if(storage.DB){
+    assert.equal(sqlite.prepare("SELECT name FROM sqlite_master WHERE name='mystery_scores'").get(),undefined);
+    const firstReads=await Promise.all([send(),send()]);
+    for(const response of firstReads){
+      assert.equal(response.status,200);
+      assert.deepEqual(await response.json(),{'seconds':[],'grams':[],'catches':[],'hac-ngu:grams':[],'ca-kiem-anh-kim:grams':[],mystery:[]});
+    }
+    assert.equal(initializationCount,1);
+    const meeting={...entry,kind:'mystery',seconds:67000,skipped:30000,owner:crypto.randomUUID(),name:'First',token:await getToken()};
+    now+=180000;
+    assert.deepEqual(await (await send(meeting,'bootstrap')).json(),{accepted:true});
+    assert.deepEqual((await (await send()).json()).mystery,[{name:'First'}]);
+    sqlite.exec('DELETE FROM mystery_scores');
+  }
   const token=await getToken();
   assert.equal((await send({...entry,seconds:50*86400,token})).status,422);
   assert.equal((await send({...entry,seconds:80000,skipped:0,token})).status,422);
@@ -133,6 +158,25 @@ for(const storage of [{DB},{BOARD}]){
   assert.equal((await send({...entry,token:undefined})).status,422);
   console.log(Object.keys(storage)[0]+': signed 180s run accepted; invalid/altered/expired token, impossible time/catches/weight, replay, quota and missing secret rejected.');
 }
+for(const failOn of ['CREATE TABLE','SELECT name FROM mystery_scores']){
+  const isolated=mockD1(sqlite,sql=>{if(sql.startsWith(failOn))throw Error('fixture mystery outage');});
+  const env={DB:isolated,RUN_SECRET:secret};
+  const send=(body,ip)=>onRequest({env,request:body?post(url,body,ip):new Request(url)});
+  const result=await send();
+  assert.equal(result.status,200);
+  const legacy=await result.json();
+  assert.equal(Object.keys(legacy).length,6);
+  assert.ok(legacy.seconds.length && legacy['hac-ngu:grams'].length);
+  assert.deepEqual(legacy.mystery,[]);
+  const owner=crypto.randomUUID();
+  const regular={...entry,seconds:85000,skipped:50000,token:await getToken(),name:'Legacy',owner};
+  now+=180000;
+  assert.deepEqual(await (await send(regular,failOn)).json(),{accepted:true});
+  assert.deepEqual(await (await send({action:'rename',owner,name:'Renamed'},failOn)).json(),{accepted:true});
+  assert.ok((await (await send()).json()).seconds.some(r=>r.name==='Renamed'));
+}
+assert.equal(initializationCount,1);
+console.log('PASS D1 mystery bootstrap and isolation: concurrent GET, first write/read, failed creation/query, legacy scores and rename.');
 assert.equal((await start({env:{},request:post(origin+'/api/run',{})})).status,503);
 assert.equal((await start({env:{RUN_SECRET:secret},request:new Request(origin+'/api/run')})).status,405);
 assert.equal((await start({env:{RUN_SECRET:secret},request:new Request(origin+'/api/run',{method:'POST',headers:{origin:'https://evil.test'}})})).status,403);

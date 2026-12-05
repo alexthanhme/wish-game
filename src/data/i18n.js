@@ -276,6 +276,7 @@
   " ngày · Kết cục đã gặp: ": " days · Endings discovered: ",
   "Chơi lại": "Play again",
   "Chơi lại từ đầu": "Start over",
+  "Chạm lần nữa để chơi lại": "Tap again to restart",
   "Nhã · ": "Nhã · ",
   "“Mai giỗ má, nhớ để dành 10 xu mua lễ.”": "“Tomorrow’s the anniversary of Mother’s passing. Save 10 coins for an offering.”",
   "Tối nay cần thêm 10 xu mua lễ. Thiếu lễ mất 12 điểm.": "Tonight’s offering costs 10 extra coins. Miss it and Nhã’s feelings drop by 12.",
