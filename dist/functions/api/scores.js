@@ -47,13 +47,24 @@ async function readScore(request,env){
   if(run.age<-5 || !Number.isSafeInteger(b.skipped) || b.skipped<0 || b.skipped>maxSkip ||
      b.seconds>21*86400 || b.seconds>grace*270+b.skipped ||
      b.catches>Math.floor(grace)+2 || !validWeight(b))return invalid();
-  if(b.kind!==undefined && (b.kind!=='legend' || !validLength(b.fish,b.grams,b.cm)))return invalid();
+  if(b.kind==='mystery'){
+    // Elapsed time starts at 05:30 on day 1; day 2 starts at midnight.
+    if(!b.owner || !b.catches || b.seconds<66600)return invalid();
+  }else if(b.kind!==undefined && (b.kind!=='legend' || !validLength(b.fish,b.grams,b.cm)))return invalid();
   b.run=run.id;
   return [b,null];
 }
 const nameOf=b=>wishRankName(b.name);
 const legendKeys=[...legendLengths.keys()].map(fish=>({key:fish+':grams',fish,metric:'grams'}));
 const boards=[...keys.map(key=>({key,metric:key})),...legendKeys];
+const mystery='mystery';
+function mysteryReply(rows,b,mine){
+  if(mine?.run===b.run || (mine && b.seconds>=mine.value) ||
+     (rows.length===10 && b.seconds>=rows[9].value))return json({eligible:false});
+  if(b.check===true)return json({eligible:true,boards:[mystery]});
+  if(!nameOf(b))return json({error:'name'},422);
+  return null;
+}
 function fits(board,rows,b){
   return (b.kind==='legend'?board.fish===b.fish:!board.fish) && b[board.metric]>0 &&
     (rows.length<10 || b[board.metric]>rows[9].value);
@@ -64,8 +75,8 @@ const improves=(board,rows,b,old)=>fits(board,rows,b) && (b.kind==='legend' || b
 // KV: one JSON key holds every top-10 board; per-IP hourly counter expires on its own.
 async function kvRequest({request,env}){
   const kv=env.BOARD;
-  const load=async()=>{const v=await kv.get('boards','json');return Object.fromEntries(boards.map(({key})=>[key,v?.[key]||[]]));};
-  const pub=all=>Object.fromEntries(boards.map(({key})=>[key,all[key].map(({name,value,grams})=>({name,value,grams}))]));
+  const load=async()=>{const v=await kv.get('boards','json');return Object.fromEntries([...boards.map(b=>b.key),mystery].map(key=>[key,v?.[key]||[]]));};
+  const pub=all=>({...Object.fromEntries(boards.map(({key})=>[key,all[key].map(({name,value,grams})=>({name,value,grams}))])),[mystery]:all[mystery].map(({name})=>({name}))});
   if(request.method==='GET')return json(pub(await load()));
   if(request.method!=='POST')return json({},405);
   const [b,err]=await readScore(request,env);if(err)return err;
@@ -88,6 +99,16 @@ async function kvRequest({request,env}){
       for(const r of mine){r.name=name;r.owner=b.owner;}
       await kv.put('boards',JSON.stringify(all));
     }
+    return json({accepted:true});
+  }
+  if(b.kind===mystery){
+    const rows=all[mystery], mine=rows.find(r=>r.owner===b.owner);
+    const reply=mysteryReply(rows,b,mine);if(reply)return reply;
+    if(!await takeSlot())return json({},429);
+    const next=rows.filter(row=>row!==mine);
+    next.push({name:nameOf(b),value:b.seconds,owner:b.owner,run:b.run,at:Date.now()});
+    all[mystery]=next.sort((a,b)=>a.value-b.value||a.at-b.at).slice(0,10);
+    await kv.put('boards',JSON.stringify(all));
     return json({accepted:true});
   }
   const prior=b.kind==='legend'?{}:Object.fromEntries(keys.map(k=>[k,all[k].find(r=>r.run===b.run)]));
@@ -118,9 +139,10 @@ async function d1Request({request,env}){
   const query=({fish,metric})=>fish
     ?db.prepare('SELECT name,grams,'+metric+' AS value FROM legend_scores WHERE fish=? ORDER BY '+metric+' DESC,id LIMIT 10').bind(fish)
     :db.prepare('SELECT name,'+metric+' AS value FROM scores WHERE '+metric+'>0 ORDER BY '+metric+' DESC,id LIMIT 10');
+  const mysteryQuery=columns=>db.prepare('SELECT '+columns+' FROM mystery_scores ORDER BY seconds,submitted_at,id LIMIT 10');
   if(request.method==='GET'){
-    const data=await db.batch(boards.map(query));
-    return json(Object.fromEntries(boards.map(({key},i)=>[key,data[i].results])));
+    const data=await db.batch([...boards.map(query),mysteryQuery('name')]);
+    return json({...Object.fromEntries(boards.map(({key},i)=>[key,data[i].results])),[mystery]:data[boards.length].results});
   }
   if(request.method!=='POST')return json({},405);
   const [b,err]=await readScore(request,env);if(err)return err;
@@ -137,8 +159,22 @@ async function d1Request({request,env}){
     const statements=[];
     if(b.run)statements.push(db.prepare('INSERT OR IGNORE INTO rank_owners VALUES(?,?)').bind(b.run,b.owner));
     for(const table of ['scores','legend_scores'])statements.push(db.prepare('UPDATE '+table+' SET name=? WHERE run IN (SELECT run FROM rank_owners WHERE owner=?)').bind(nameOf(b),b.owner));
+    statements.push(db.prepare('UPDATE mystery_scores SET name=? WHERE owner=?').bind(nameOf(b),b.owner));
     await db.batch(statements);
     return json({accepted:true});
+  }
+  if(b.kind===mystery){
+    const mine=await db.prepare('SELECT seconds AS value,run FROM mystery_scores WHERE owner=?').bind(b.owner).first();
+    const [top]=await db.batch([mysteryQuery('seconds AS value')]);
+    const reply=mysteryReply(top.results,b,mine);if(reply)return reply;
+    if(!await takeSlot())return json({},429);
+    const sql='INSERT INTO mystery_scores(run,owner,name,seconds,submitted_at) VALUES(?,?,?,?,?) '+
+      'ON CONFLICT(owner) DO UPDATE SET run=excluded.run,name=excluded.name,seconds=excluded.seconds,'+
+      'submitted_at=excluded.submitted_at,id=(SELECT max(id)+1 FROM mystery_scores) '+
+      'WHERE excluded.seconds<mystery_scores.seconds AND NOT EXISTS(SELECT 1 FROM mystery_scores WHERE run=excluded.run) '+
+      'ON CONFLICT(run) DO NOTHING RETURNING id';
+    const [saved]=await db.batch([db.prepare(sql).bind(b.run,b.owner,nameOf(b),b.seconds,Date.now())]);
+    return json(saved.results.length?{accepted:true}:{eligible:false});
   }
   const relevant=boards.filter(board=>b.kind==='legend'?board.fish===b.fish:!board.fish);
   const data=await db.batch(relevant.map(query));

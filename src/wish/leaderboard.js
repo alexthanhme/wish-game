@@ -4,8 +4,15 @@
   function duration(n){const time=[n/3600%24,n/60%60,n%60].map(x=>String(Math.floor(x)).padStart(2,'0'));return Math.floor(n/86400)+lang(' ngày ',' days ')+time.join(':');}
   function scores(p){return {seconds:seconds(p.family),grams:p.runGrams||0,catches:p.runCatches||0};}
   function isTest(){return Array.from(TW.q?.keys() || []).some(key=>!key.startsWith('utm_') && !['lang','ref','fbclid','gclid'].includes(key));}
+  const mystery='mystery', mysteryLabel='???', memoryKey='wish.discovery';
+  function remember(){try{localStorage.setItem(memoryKey,'1');}catch{}}
+  function discovered(p){
+    if(p.starJellySeen)return true;
+    try{return localStorage.getItem(memoryKey)==='1';}catch{return false;}
+  }
   async function begin(p){
     if(isTest()){p.rankEligible=false;return;}
+    if(p.starJellySeen)remember();
     if(p.rankEligible===false || p.rankToken)return;
     // An older save or an interrupted/offline start stays playable locally.
     if(p.rankStarted || p.family.day!==1 || p.family.hour!==5.5 || p.runCatches){p.rankEligible=false;return;}
@@ -31,7 +38,7 @@
     const el=document.createElement(tag);el.textContent=label||'';if(cls)el.className=cls;
     parent.appendChild(el);return el;
   }
-  const titles=()=>({seconds:lang('Trụ lâu nhất','Longest run'),grams:lang('Cá nặng nhất','Heaviest fish'),catches:lang('Tổng số cá','Most fish'),'hac-ngu':lang('Hắc Ngư','Blackfish'),'ca-kiem-anh-kim':lang('Cá Kiếm','Swordfish')});
+  const titles=()=>({seconds:lang('Trụ lâu nhất','Longest run'),grams:lang('Cá nặng nhất','Heaviest fish'),catches:lang('Tổng số cá','Most fish'),'hac-ngu':lang('Hắc Ngư','Blackfish'),'ca-kiem-anh-kim':lang('Cá Kiếm','Swordfish'),[mystery]:mysteryLabel});
   const kg=g=>(g/1000).toLocaleString(CV.i18n.lang(),{maximumFractionDigits:3})+' kg';
   const profileKey='wish.ranking.player';
   let profile, editor, refreshBoard, lastAuto, chain=Promise.resolve();
@@ -80,7 +87,7 @@
       };
       d.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter'&&e.target===input&&!submit.disabled){e.preventDefault();submit.click();}};
       d.onkeyup=e=>e.stopPropagation();
-      if(renaming)d.showModal();else d.show();
+      if(renaming || board===mysteryLabel)d.showModal();else d.show();
     });
   }
   const fairPlay=()=>lang('Hãy chơi vui vẻ, tận hưởng game. Đừng ăn gian nhé 😊','Play for fun and enjoy the game. No cheating, please 😊');
@@ -93,9 +100,43 @@
       user.name=p.rankName=name;storePlayer();TW.game.persist();toast(lang('Đã đổi tên','Name updated'));return true;
     },true);
   }
+  function scoreBody(p){
+    return {...scores(p),token:p.rankToken,fish:p.rankFish,mutant:p.rankMutant||null,perfect:!!p.rankPerfect,skipped:Math.ceil(p.rankSkipped||0)};
+  }
+  function discovery(p){
+    remember();
+    if(!isTest() && p.rankToken && p.rankEligible!==false)
+      p.rankDiscovery={...scoreBody(p),kind:mystery};
+  }
+  let checkingDiscovery=false, nextDiscoveryCheck=0;
+  async function offerDiscovery(p){
+    if(checkingDiscovery || editor || dialog || Date.now()<nextDiscoveryCheck)return;
+    checkingDiscovery=true;
+    const user=player(p), body={...p.rankDiscovery,owner:user.owner};
+    try{
+      const result=await fetchScores({...body,check:true});
+      if(TW.game.prog()!==p)return;
+      if(result.eligible){
+        if(editor || dialog)return;
+        await nameDialog(user.name,async name=>{
+          const saved=await fetchScores({...body,name});
+          if(!saved.accepted)return false;
+          user.name=p.rankName=name;storePlayer();
+          return true;
+        },false,mysteryLabel);
+      }
+      delete p.rankDiscovery;
+      TW.game.persist();
+    }catch(err){
+      if(err.status && err.status!==429 && err.status<500){
+        delete p.rankDiscovery;
+        if(TW.game.prog()===p)TW.game.persist();
+      }else nextDiscoveryCheck=Date.now()+30000;
+    }finally{checkingDiscovery=false;}
+  }
   function entry(parent,p,fish){
     if(isTest() || !p.rankToken || p.rankEligible===false || fish?.view)return;
-    const body={...scores(p),token:p.rankToken,fish:p.rankFish,mutant:p.rankMutant||null,perfect:!!p.rankPerfect,skipped:Math.ceil(p.rankSkipped||0)};
+    const body=scoreBody(p);
     if(fish)Object.assign(body,{kind:'legend',fish:fish.fish.id,grams:Math.round(fish.weightKg*1000),cm:fish.lengthCm,perfect:!!fish.perfect,mutant:fish.mutant||null});
     if(!body.seconds && !body.catches)return;
     chain=chain.then(async()=>{
@@ -154,6 +195,7 @@
     if(!p?.rankToken || p.rankEligible===false)return;
     if(performance.now()<nextCheck)return;
     nextCheck=performance.now()+1000;
+    if(p.rankDiscovery && !['star-jelly','show','result'].includes(TW.game.state?.state))void offerDiscovery(p);
     const user=player(p);
     retryScores(user);
     const stamp=[p.rankToken,p.family.day,p.family.atHome,p.family.ending||'',p.runCatches||0,Math.floor(seconds(p.family)/86400)].join('/');
@@ -185,23 +227,25 @@
     d.setAttribute('aria-label',head.firstChild.textContent);
     function render(){
       for(const [key,button] of Object.entries(buttons))button.setAttribute('aria-pressed',String(key===tab));
-      const legend=tab.includes('-');sub.replaceChildren();list.replaceChildren();
+      const secret=tab===mystery, legend=tab.includes('-');sub.replaceChildren();list.replaceChildren();
+      help.hidden=secret;
       if(!legend)add(sub,'span',labels[tab]);
       if(legend){
         const icon=add(sub,'span');icon.setAttribute('aria-hidden','true');icon.innerHTML=fishIcon(tab);
         add(sub,'span',labels[tab]+' · '+lang('Nặng nhất','Heaviest'));
       }
-      const rows=boards?.[legend?tab+':grams':tab]||[];
+      const records=boards?.[legend?tab+':grams':tab]||[];
+      const rows=secret?Array.from({length:10},(_,i)=>records[i]||{name:mysteryLabel}):records;
       if(!rows.length)add(list,'li',offline?lang('Chưa kết nối được bảng xếp hạng.','Rankings are currently offline.'):boards?lang('Chưa có kỷ lục','No records yet'):lang('Đang tải…','Loading…'),'w-empty');
       rows.forEach((r,i)=>{
         const row=add(list,'li','','w-place');
         add(row,'b',String(i+1),'w-medal');
         add(row,'span',r.name);
-        add(row,'strong',format(r.value));
+        if(!secret)add(row,'strong',format(r.value));
       });
       mine.replaceChildren();
       // Public scores contain no player identifier. Show the actual local run separately.
-      if(!legend){
+      if(!legend && !secret){
         const value=scores(p)[tab];
         add(mine,'span',lang('Ván của bạn','Your run'));
         add(mine,'strong',format(value));
@@ -213,7 +257,12 @@
       }
     }
     for(const [id,title] of Object.entries(labels)){
-      const button=buttons[id]=add(tabs,'button',title);button.onclick=()=>{tab=id;render();};
+      const button=buttons[id]=add(tabs,'button',title);
+      if(id===mystery && discovered(p)){
+        button.setAttribute('aria-label',mysteryLabel);
+        button.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" width="23" height="23" fill="none"><path d="M3 12a9 8 0 0 1 18 0Z" fill="#68d5cd" stroke="#154745" stroke-width="1.4"/><path d="M7 12c-3 4 3 4 0 8m5-8c-3 4 3 5 0 10m5-10c-3 4 3 4 0 8" stroke="#4fb9b3" stroke-width="1.6" stroke-linecap="round"/></svg>';
+      }
+      button.onclick=()=>{tab=id;render();};
     }
     const help=add(wrap,'details','','w-rank-help');
     add(help,'summary',lang('Cách lên bảng','How to qualify'));
@@ -223,5 +272,5 @@
     try{await refresh();if(d.isConnected)entry(form,p);}
     catch{offline=true;render();}
   }
-  TW.rankings={isTest,begin,open,entry,rename,checkpoint,seconds,duration,get active(){return !!(dialog||editor?.open&&editor.matches?.(':modal'));}};
+  TW.rankings={isTest,begin,open,entry,rename,checkpoint,discovery,seconds,duration,get active(){return !!(dialog||editor?.open&&editor.matches?.(':modal'));}};
 })();

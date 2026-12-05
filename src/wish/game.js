@@ -448,7 +448,10 @@
           G.caught++;
           if (!discoverJelly) { play('fishThrash', G.cast.weightKg); setTimeout(() => play('landed'), 160); buzz(50); }
           record(G.cast,f.perfect); if (golden) { prog.goldenCaught++; h.goldCatchDay = h.day; h.haloDay = h.day; } if (prog && !golden) {const zn=CV.logic.zones.current(prog);prog.family.basket.push((mutant ? [fish.id,f.perfect?"gold":"",mutant,mult].join(":") : fish.id+(f.perfect?":gold":""))+(zn>0?':z'+zn:''));}
-          if (discoverJelly) prog.starJellySeen = true;
+          if (discoverJelly) {
+            prog.starJellySeen = true;
+            TW.rankings.discovery(prog);
+          }
           persist();
           G.msg = ''; if (G.inHalo) haloEnd();
         } else if (f.done === 'snapped') { G.lost++; play('snap'); buzz(200); G.msg = 'Đứt dây'; }

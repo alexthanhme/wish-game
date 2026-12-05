@@ -300,7 +300,7 @@ html,body{margin:0;height:100%;background:#0a1424;overflow:hidden;overscroll-beh
 .w-rank nav button,.w-catalog-filters button,.w-catalog-pages button{border:1px solid #78938f55;background:#122d32;color:#c5d5d0;border-radius:9px;min-height:44px;min-width:44px;padding:0 10px;font:600 13px system-ui;cursor:pointer}
 .w-rank nav button[aria-pressed=true],.w-catalog-filters button[aria-pressed=true]{background:#edd5a4;color:#233339;border-color:#edd5a4}
 /* 04/12 anh Thanh: tab canh đều. Bảng xếp hạng: 3 bảng chung + 2 bảng huyền thoại; Sổ cá: 5 bộ lọc một hàng */
-.w-rank nav{grid-template-columns:repeat(6,1fr);gap:6px}.w-rank nav button{grid-column:span 2;padding:0 4px;line-height:1.2}.w-rank nav button:nth-child(n+4){grid-column:span 3}
+.w-rank nav{grid-template-columns:repeat(6,1fr);gap:6px}.w-rank nav button{grid-column:span 2;padding:0 4px;line-height:1.2}.w-rank nav button svg{display:block;margin:auto}
 .w-catalog-filters{grid-template-columns:repeat(5,1fr);gap:5px}.w-catalog-filters button{padding:2px 3px;font-size:12px;line-height:1.2;white-space:normal}
 .w-rank h3{font:normal 23px 'Times New Roman',serif;color:#eeddb8;margin:16px 0 10px}.w-rank ol{margin:0;list-style:none}
 .w-rank .w-place{padding:9px 12px;min-height:34px;border-color:#bdd2c51a;font-size:14px;font-weight:600}
@@ -342,7 +342,8 @@ html,body{margin:0;height:100%;background:#0a1424;overflow:hidden;overscroll-beh
 .k-com{background:rgba(169,180,208,.16);color:var(--c-ink2)}.k-unc{background:rgba(111,211,199,.16);color:var(--c-jade)}.k-rare{background:rgba(183,156,255,.18);color:var(--c-violet)}.k-gold{background:rgba(245,166,35,.18);color:var(--c-gold)}
 .k-chip{display:inline-flex;align-items:center;gap:6px;font:500 14px/1.2 "Be Vietnam Pro",system-ui,sans-serif;color:var(--c-ink2);white-space:nowrap}
 .k-chip.k-new{color:var(--c-jade);font-weight:600}.k-chip[hidden]{display:none}.k-chip:empty{display:none}
-.k-coin{width:15px;height:15px;border-radius:50%;background:var(--c-gold);display:inline-block;flex:none}
+/* The even-odd path leaves the square hole transparent on both light and dark surfaces. */
+.k-coin{display:inline-block;width:16px;height:16px;flex:none;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 .8a7.2 7.2 0 1 0 0 14.4A7.2 7.2 0 0 0 8 .8ZM5.6 5.6h4.8v4.8H5.6Z' fill='%23efc45b' fill-rule='evenodd' stroke='%23593817' stroke-width='1.1'/%3E%3Ccircle cx='8' cy='8' r='5.7' fill='none' stroke='%23ffe3a2' stroke-width='.65'/%3E%3C/svg%3E")}
 /* Màn cá câu được: thẻ gọn ở đáy, nút "i" và soi vảy ở góc */
 #tw-root #tw-ui .w-card{position:absolute;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom,0px));max-width:440px;margin-inline:auto;box-sizing:border-box;padding:18px 18px 16px;text-align:left;opacity:0;transform:translateY(14px);transition:opacity .4s .3s,transform .5s .3s;z-index:6;pointer-events:auto}
 #tw-root #tw-ui .w-card:not(.w-show){visibility:hidden;transition:none}

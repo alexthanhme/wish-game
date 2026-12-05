@@ -94,7 +94,7 @@ for(const storage of [{DB},{BOARD}]){
   const standings=await (await send()).json();
   assert.equal(standings['ca-kiem-anh-kim:grams'][0].name,'Mai');
   assert.equal(standings['ca-kiem-anh-kim:grams'][1].name,'Lan');
-  assert.equal(Object.keys(standings).length,5);assert.ok(Object.keys(standings).every(k=>!k.endsWith(':cm')));
+  assert.equal(Object.keys(standings).length,6);assert.ok(Object.keys(standings).every(k=>!k.endsWith(':cm')));
   const black={...legend,catches:14,fish:'hac-ngu',grams:80000,cm:290};
   assert.deepEqual(await (await send(black,'legend')).json(),{accepted:true});
   assert.equal((await (await send()).json())['hac-ngu:grams'][0].value,80000);
@@ -113,6 +113,20 @@ for(const storage of [{DB},{BOARD}]){
   assert.ok(renamed.seconds.some(r=>r.name==='Mai Anh') && renamed.seconds.some(r=>r.name===name));
   assert.ok(renamed['hac-ngu:grams'].some(r=>r.name==='Mai Anh'));
   assert.equal(JSON.stringify(renamed).includes('owner'),false);
+  assert.deepEqual((await (await send()).json()).mystery,[]);
+  const mystery={...entry,kind:'mystery',seconds:67000,skipped:30000,owner,name:'Sau'};
+  const firstToken=await getToken();
+  now+=180000;
+  assert.equal((await send({...mystery,seconds:66599,token:firstToken},'mystery')).status,422);
+  assert.equal((await send(mystery,'mystery')).status,422);
+  assert.deepEqual(await (await send({...mystery,token:firstToken,check:true},'mystery')).json(),{eligible:true,boards:['mystery']});
+  assert.deepEqual(await (await send({...mystery,token:firstToken},'mystery')).json(),{accepted:true});
+  assert.deepEqual(await (await send({...mystery,token:firstToken,seconds:66600},'mystery')).json(),{eligible:false});
+  assert.deepEqual(await (await own({...mystery,owner:otherOwner,name:'Dong hang'},'mystery')).json(),{accepted:true});
+  assert.deepEqual(await (await own({...mystery,owner:crypto.randomUUID(),seconds:66600,name:'Som'},'mystery')).json(),{accepted:true});
+  assert.deepEqual((await (await send()).json()).mystery,[{name:'Som'},{name:'Sau'},{name:'Dong hang'}]);
+  assert.deepEqual(await (await own({...mystery,seconds:66699,name:'Ky luc moi'},'mystery')).json(),{accepted:true});
+  assert.deepEqual((await (await send()).json()).mystery,[{name:'Som'},{name:'Ky luc moi'},{name:'Dong hang'}]);
   const expired=await getToken();now+=91*86400000;
   assert.equal((await send({...entry,token:expired})).status,410);
   assert.equal((await onRequest({env:storage,request:post(url,replay)})).status,503);
@@ -168,3 +182,23 @@ for(const status of [0,422,429,503])await noticeCase('vi',status,'other',false,f
 }
 await noticeCase('vi',422,'implausible',true,false);
 console.log('Đạt: ba bảng top 10, thứ tự đồng hạng, tự đặt tên, gửi tối đa 15 phút/lần và lọc điểm.');
+
+for(const lang of ['vi','en']){
+  function node(tag){
+    return {tag,children:[],textContent:'',get firstChild(){return this.children[0];},appendChild(el){this.children.push(el);},
+      replaceChildren(){this.children=[];},setAttribute(){},showModal(){}};
+  }
+  const root=node('body'), TW={q:new URLSearchParams()};
+  runInNewContext(client,{TW,document:{body:root,createElement:node},
+    CV:{i18n:{lang:()=>lang}},fetch:async()=>Response.json({mystery:[]})});
+  await TW.rankings.open({family:{day:1,hour:6}});
+  const article=root.children[0].children[0];
+  const nav=article.children.find(el=>el.tag==='nav');
+  assert.equal(nav.children.length,6);
+  nav.children[5].onclick();
+  const rows=article.children.find(el=>el.tag==='ol').children;
+  assert.equal(rows.length,10);
+  for(const [i,row] of rows.entries())assert.deepEqual(row.children.map(el=>el.textContent),[String(i+1),'???']);
+  assert.doesNotMatch(JSON.stringify(article),/Sứa|jellyfish/i);
+}
+console.log('PASS mystery board: 10 placeholders, no reveal, game-second ordering, ties, and day-2 validation.');

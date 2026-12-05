@@ -23,3 +23,9 @@ CREATE TABLE IF NOT EXISTS events (
 CREATE INDEX IF NOT EXISTS events_kind_day ON events(kind,day);
 CREATE TABLE IF NOT EXISTS event_limits (bucket TEXT PRIMARY KEY, hour INTEGER NOT NULL, hits INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS event_limits_hour ON event_limits(hour);
+
+CREATE TABLE IF NOT EXISTS mystery_scores (
+ id INTEGER PRIMARY KEY, run TEXT UNIQUE NOT NULL, owner TEXT UNIQUE NOT NULL,
+ name TEXT NOT NULL, seconds INTEGER NOT NULL, submitted_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS mystery_earliest ON mystery_scores(seconds,submitted_at,id);
