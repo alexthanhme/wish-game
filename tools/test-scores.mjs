@@ -232,7 +232,7 @@ for(const lang of ['vi','en']){
     return {tag,children:[],textContent:'',get firstChild(){return this.children[0];},appendChild(el){this.children.push(el);},
       replaceChildren(){this.children=[];},setAttribute(){},showModal(){}};
   }
-  const root=node('body'), TW={q:new URLSearchParams()};
+  const root=node('body'), TW={q:new URLSearchParams(),icons:{close:'',chevron:'',info:''}};
   runInNewContext(client,{TW,document:{body:root,createElement:node},
     CV:{i18n:{lang:()=>lang}},fetch:async()=>Response.json({mystery:[]})});
   await TW.rankings.open({family:{day:1,hour:6}});
@@ -240,7 +240,7 @@ for(const lang of ['vi','en']){
   const nav=article.children.find(el=>el.tag==='nav');
   assert.equal(nav.children.length,6);
   nav.children[5].onclick();
-  const rows=article.children.find(el=>el.tag==='ol').children;
+  const rows=article.children.find(el=>el.className?.includes('w-rank-body')).children.find(el=>el.tag==='ol').children;
   assert.equal(rows.length,10);
   for(const [i,row] of rows.entries())assert.deepEqual(row.children.map(el=>el.textContent),[String(i+1),'???']);
   assert.doesNotMatch(JSON.stringify(article),/Sứa|jellyfish/i);

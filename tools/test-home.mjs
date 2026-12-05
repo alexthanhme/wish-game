@@ -286,7 +286,7 @@ assert.equal(label('w-hint'),'1/3 · Use the arrow keys to paddle');
 assert.equal(label('w-day-label'),'Day 1');
 game.state.panel = true;
 i18n.set('vi'); i18n.set('en');
-assert.equal(label('w-ptitle'),'Journal · Home Bay');
+assert.equal(label('w-sheet-title'),'Journal · Home Bay');
 game.panel('shop');
 i18n.set('vi'); i18n.set('en');
 assert.equal(label('w-ptitle'),'Upgrades');

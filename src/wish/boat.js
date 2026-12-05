@@ -1070,12 +1070,13 @@ void main(){
     poseB.clear();
     const input = TW.game.input;
     const rowing = !on && (TW.q.get('rowdemo') === '1' || Math.hypot(input.mx, input.mz) > .08);
-    // 0 = gác trong thúng, 1 = đang chèo; ~0.3 s: tay với lấy cán trước, rồi chèo mới nhấc lên (thả ra thì ngược lại)
-    st.rowK = TW.damp(st.rowK || 0, rowing ? 1 : 0, 9.5, Math.min(dt || 1 / 60, 0.1));
+    // Stage the hands before moving the shaft. The same path reverses on release.
+    const rowStep = dt / .35;
+    st.rowK = TW.saturate((st.rowK || 0) + (rowing ? rowStep : -rowStep));
     const rk = st.rowK;
-    const padK = TW.smoothstep(.42, .94, rk);
-    const reachK = TW.smoothstep(.16, .42, rk);
-    const rodK = TW.smoothstep(0, .16, rk);
+    const padK = TW.smoothstep(.22, 1, rk);
+    const reachK = TW.smoothstep(.06, .22, rk);
+    const rodK = TW.smoothstep(0, .12, rk);
     const stroke = Math.sin(st.wob), lift = Math.cos(st.wob);
     const power = TW.smoothstep(-.26, .40, lift);
     const breath = Math.sin(S.time * 1.85), sway = Math.sin(S.time * 1.15);

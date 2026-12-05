@@ -46,7 +46,7 @@
     if(!profile){
       try{profile=JSON.parse(localStorage.getItem(profileKey));}catch{}
       if(!profile?.owner)profile={owner:crypto.randomUUID(),name:wishRankName(p.rankName)};
-      // 04/12 (anh Thanh): chưa có tên thì tự đặt, không bật khung chọn tên làm đứng game. Đổi tên trong menu ⋯.
+      // 04/12 (anh Thanh): chưa có tên thì tự đặt, không bật khung chọn tên làm đứng game. Đổi tên trong menu ☰.
       if(!profile.name)profile.name=wishRankName((CV.i18n.lang()==='vi'?'Ngư thủ ':'Angler ')+(1000+Math.floor(Math.random()*9000)))||'Ngư thủ '+(1000+Math.floor(Math.random()*9000));
       if(p && !p.rankName)p.rankName=profile.name;
       storePlayer();
@@ -58,7 +58,7 @@
   function toast(message){
     if(editor){pendingToast=message;return;}
     activeToast?.remove();
-    const node=activeToast=add(dialog||document.body,'p',message,'w-rank-toast');
+    const node=activeToast=add(dialog?.firstChild||document.body,'p',message,'w-rank-toast k-card');
     node.setAttribute('role','status');setTimeout(()=>{
       node.remove();
       if(activeToast===node)activeToast=null;
@@ -67,16 +67,25 @@
   function nameDialog(initial,save,renaming=false,board=''){
     return new Promise(resolve=>{
       activeToast?.remove();activeToast=null;
-      const d=editor=add(document.body,'dialog','','w-rank-name');
-      add(d,'strong',renaming?lang('Đổi tên trên bảng','Rename player'):'🏆 '+lang('Lọt top 10!','Top 10!'));
+      const d=editor=add(document.body,'dialog','','w-rank-name k-card');
+      const title=add(d,'h2',renaming?lang('Đổi tên trên bảng','Rename player'):lang('Lọt top 10!','Top 10!'),'w-sheet-title');
+      d.setAttribute('aria-label',title.textContent);
       if(board)add(d,'em',lang('Bảng: ','Board: ')+board,'w-rank-board');
       const input=add(d,'input');input.maxLength=20;input.placeholder=lang('Tên trên bảng','Display name');
       input.setAttribute('aria-label',input.placeholder);input.value=initial;
       const hint=add(d,'small');
-      const submit=add(d,'button',renaming?lang('Lưu tên','Save name'):lang('Ghi tên','Submit'));
-      const skip=add(d,'button',lang('Để sau','Later'));
+      const submit=add(d,'button',renaming?lang('Lưu tên','Save name'):lang('Ghi tên','Submit'),'k-btn k-pri');
+      const skip=add(d,'button',lang('Để sau','Later'),'k-btn k-sec');
+      const viewport=window.visualViewport;
+      function fitEditor(){
+        if(!viewport)return;
+        d.style.setProperty('--editor-height',viewport.height+'px');
+        d.style.setProperty('--editor-top',viewport.offsetTop+'px');
+      }
       let accepted=false;
       d.onclose=()=>{
+        viewport?.removeEventListener('resize',fitEditor);
+        viewport?.removeEventListener('scroll',fitEditor);
         editor=null;d.remove();
         if(pendingToast){toast(pendingToast);pendingToast=null;}
         resolve(accepted);
@@ -98,6 +107,9 @@
       };
       d.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter'&&e.target===input&&!submit.disabled){e.preventDefault();submit.click();}};
       d.onkeyup=e=>e.stopPropagation();
+      viewport?.addEventListener('resize',fitEditor);
+      viewport?.addEventListener('scroll',fitEditor);
+      fitEditor();
       if(renaming || board===mysteryLabel)d.showModal();else d.show();
     });
   }
@@ -224,32 +236,45 @@
   async function open(p){
     if(dialog)return;
     const d=dialog=add(document.body,'dialog','','w-rank');
-    const wrap=add(d,'article'),head=add(wrap,'header');
-    add(head,'h2',lang('Bảng xếp hạng','Leaderboard'));
-    const close=add(head,'button','×');close.setAttribute('aria-label',lang('Đóng','Close'));close.onclick=()=>d.close();
+    const wrap=add(d,'article','','w-sheet k-card'),head=add(wrap,'header','','w-sheet-head');
+    add(head,'h2',lang('Bảng xếp hạng','Leaderboard'),'w-sheet-title');
+    const close=add(head,'button','','w-sheet-close');close.innerHTML=TW.icons.close;
+    close.setAttribute('aria-label',lang('Đóng','Close'));close.onclick=()=>d.close();
     d.onclose=()=>{dialog=null;refreshBoard=null;d.remove();};
     d.onkeydown=d.onkeyup=e=>e.stopPropagation();
-    d.showModal();
-    const tabs=add(wrap,'nav'),sub=add(wrap,'h3','','w-fish-head'),list=add(wrap,'ol'),form=add(wrap,'div','','w-entry');
-    const mine=add(wrap,'aside','','w-standing');
+    const tabs=add(wrap,'nav','','w-sheet-tabs'),body=add(wrap,'div','','w-sheet-scroll w-rank-body');
+    const sub=add(body,'h3','','w-fish-head'),list=add(body,'ol'),state=add(body,'div','','w-rank-state');
+    const form=add(wrap,'div','','w-entry'),mine=add(wrap,'aside','','w-standing w-sheet-row');
     const labels=titles(), buttons={};
     const format=n=>tab==='seconds'?duration(n):tab==='catches'?n.toLocaleString(CV.i18n.lang()):kg(n);
     let tab='seconds',boards=null,offline=false;
     d.setAttribute('aria-label',head.firstChild.textContent);
     function render(){
+      const previousScroll=body.scrollTop;
       for(const [key,button] of Object.entries(buttons))button.setAttribute('aria-pressed',String(key===tab));
-      const secret=tab===mystery, legend=tab.includes('-');sub.replaceChildren();list.replaceChildren();
+      const secret=tab===mystery, legend=tab.includes('-');sub.replaceChildren();list.replaceChildren();state.replaceChildren();
       help.hidden=secret;
-      if(!legend)add(sub,'span',labels[tab]);
       if(legend){
         const icon=add(sub,'span');icon.setAttribute('aria-hidden','true');icon.innerHTML=fishIcon(tab);
-        add(sub,'span',labels[tab]+' · '+lang('Nặng nhất','Heaviest'));
+        add(sub,'span',lang('Nặng nhất','Heaviest'));
       }
       const records=boards?.[legend?tab+':grams':tab]||[];
       const rows=secret?Array.from({length:10},(_,i)=>records[i]||{name:mysteryLabel}):records;
-      if(!rows.length)add(list,'li',offline?lang('Chưa kết nối được bảng xếp hạng.','Rankings are currently offline.'):boards?lang('Chưa có kỷ lục','No records yet'):lang('Đang tải…','Loading…'),'w-empty');
+      if(!rows.length || (secret && offline)){
+        const loading=!offline && !boards;
+        if(loading){
+          const skeleton=add(state,'div','','w-rank-skeleton');skeleton.setAttribute('aria-hidden','true');
+          for(let i=0;i<5;i++)add(skeleton,'i','','w-sheet-row');
+        }else{
+          const icon=add(state,'span','','w-rank-state-icon');icon.innerHTML=TW.icons.info;
+        }
+        const message=offline?lang('Chưa kết nối được bảng xếp hạng.','Rankings are currently offline.'):
+          loading?lang('Đang tải…','Loading…'):lang('Chưa có kỷ lục','No records yet');
+        add(state,'p',message,'w-empty').setAttribute('role','status');
+        if(offline)add(state,'button',lang('Thử lại','Retry'),'k-btn k-sec').onclick=load;
+      }
       rows.forEach((r,i)=>{
-        const row=add(list,'li','','w-place');
+        const row=add(list,'li','','w-place w-sheet-row');
         add(row,'b',String(i+1),'w-medal');
         add(row,'span',r.name);
         if(!secret)add(row,'strong',format(r.value));
@@ -266,6 +291,7 @@
           add(mine,'small',lang('Thêm ','Improve by ')+format(gap)+lang(' để vượt mốc hạng ',' to beat the score at #')+above.length);
         }
       }
+      body.scrollTop=previousScroll;
     }
     for(const [id,title] of Object.entries(labels)){
       const button=buttons[id]=add(tabs,'button',title);
@@ -273,15 +299,22 @@
         button.setAttribute('aria-label',mysteryLabel);
         button.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" width="23" height="23" fill="none"><path d="M3 12a9 8 0 0 1 18 0Z" fill="#68d5cd" stroke="#154745" stroke-width="1.4"/><path d="M7 12c-3 4 3 4 0 8m5-8c-3 4 3 5 0 10m5-10c-3 4 3 4 0 8" stroke="#4fb9b3" stroke-width="1.6" stroke-linecap="round"/></svg>';
       }
-      button.onclick=()=>{tab=id;render();};
+      button.onclick=()=>{tab=id;body.scrollTop=0;render();};
     }
     const help=add(wrap,'details','','w-rank-help');
-    add(help,'summary',lang('Cách lên bảng','How to qualify'));
-    add(help,'p',lang('Bắt đầu ván khi có mạng. Điểm tự lên bảng, tối đa 15 phút một lần và ngay khi hết ván hay câu được cá huyền thoại. Đổi tên trong menu ⋯.','Start online. Scores are submitted automatically, at most every 15 minutes and right away at the end of a run or on a legendary catch. Rename yourself in the ⋯ menu.'));
-    async function refresh(){boards=await fetchScores();render();}
-    refreshBoard=refresh;render();
-    try{await refresh();if(d.isConnected)entry(form,p);}
-    catch{offline=true;render();}
+    const summary=add(help,'summary',lang('Cách lên bảng','How to qualify'));
+    add(summary,'span').innerHTML=TW.icons.chevron;
+    add(help,'p',lang('Bắt đầu ván khi có mạng. Điểm tự lên bảng, tối đa 15 phút một lần và ngay khi hết ván hay câu được cá huyền thoại. Đổi tên trong menu ☰.','Start online. Scores are submitted automatically, at most every 15 minutes and right away at the end of a run or on a legendary catch. Rename yourself in the ☰ menu.'));
+    async function refresh(){boards=await fetchScores();offline=false;render();}
+    let entered=false;
+    async function load(){
+      offline=false;render();
+      try{await refresh();}
+      catch{offline=true;render();}
+      if(!entered && boards && d.isConnected){entered=true;entry(form,p);}
+    }
+    refreshBoard=refresh;d.showModal();
+    await load();
   }
   TW.rankings={isTest,begin,open,entry,rename,checkpoint,discovery,seconds,duration,get active(){return !!(dialog||editor?.open&&editor.matches?.(':modal'));}};
 })();

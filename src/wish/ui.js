@@ -10,6 +10,8 @@
   // 05/12: bộ biểu tượng chung (nét 1.7) cho nút tròn, viên thông tin và thẻ.
   const svg = (d, cls) => '<svg class="k-i' + (cls ? ' ' + cls : '') + '" viewBox="0 0 24 24" aria-hidden="true">' + d + '</svg>';
   const ICON = TW.icons = {
+    close: svg('<path d="m7 7 10 10M17 7 7 17"/>'),
+    chevron: svg('<path d="m9 6 6 6-6 6"/>'),
     zoom: svg('<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5M11 8.5v5M8.5 11h5"/>'),
     info: svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.1"/>'),
     share: svg('<path d="M12 15V4M8 7.5L12 3.5l4 4M5 12v6.5a1.5 1.5 0 001.5 1.5h11a1.5 1.5 0 001.5-1.5V12"/>'),
@@ -415,7 +417,11 @@
     if (showFps) el.fps = mk(ui, 'w-fps');
     TW.on('mood', weatherNotice);
     TW.on('sea-warning',()=>queueNotice('Sóng tạt qua mạn, cuốn mất một con cá.'));
-    TW.on('panel', (on) => { if (on) renderPanel(); el.panel.classList.toggle('w-show', !!on); });
+    TW.on('panel', (on) => {
+      if (on && !(on === true && returningToJournal)) renderPanel();
+      el.panel.classList.toggle('w-show', !!on);
+      if (on) returningToJournal = false;
+    });
     TW.on('interest',()=>queueNotice(t('Lãi sáng nay: +{n} xu tiền nợ.',{n:CV.logic.save.debtRules.dailyInterest})));
     TW.on('wish',event=>queueNotice(event?.calm?'Biển dịu lại một bậc.':'Điều ước thành sự thật. Biển dữ thêm một bậc.'));
     if (TW.weather?.mood) weatherNotice(TW.weather.mood);
@@ -528,24 +534,27 @@
     const gid = 'g_' + f.id.replace(/[^a-z0-9]/g, '');
     return '<svg class="w-silh" viewBox="0 0 68 42" width="56" height="34" aria-hidden="true"><defs><linearGradient id="' + gid + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="' + cTop + '"/><stop offset="100%" stop-color="' + cMid + '"/></linearGradient></defs><path d="' + (d || 'M10,21 Q32,10 56,21 Q32,32 10,21 Z') + '" fill="url(#' + gid + ')" stroke="rgba(255,255,255,.35)" stroke-width="1" stroke-linejoin="round"/></svg>';
   }
-  function renderJournal(p, P, pack, journal) {
+  let returningToJournal = false;
+  function renderJournal(p, title, P, pack, journal) {
     const fish=pack.fish.filter(f=>!f.retired || journal[f.id]);
     const active=fish.filter(f=>!f.retired);
     const got=active.filter(f=>journal[f.id]).length;
-    const stats=mk(p,'w-collection');
-    mk(stats,'w-collection-count',got+' / '+active.length);
+    const stats=mk(title,'w-collection');
     mk(stats,'w-collection-label',t('Loài đã câu'));
+    mk(stats,'w-collection-count',got+' / '+active.length);
     const progress=document.createElement('progress');
     progress.max=active.length || 1; progress.value=got;
     progress.setAttribute('aria-label',t('Loài đã câu')); stats.appendChild(progress);
-    mk(stats,'w-ledger',P.coins+t(' xu')+' · '+P.wishes+t(' điều ước đã nhận'));
-    if(P.escapedTornado)mk(stats,'w-ledger',t('Thoát vòi rồng'));
+    const ledger=mk(p,'w-collection-ledger w-sheet-row');
+    mk(ledger,'w-ledger',P.coins+t(' xu')+' · '+P.wishes+t(' điều ước đã nhận'));
+    if(P.escapedTornado)mk(ledger,'w-ledger',t('Thoát vòi rồng'));
     if (P.starJellySeen) {
-      const memory = mk(stats, 'w-star-memory');
+      const memory = mk(ledger, 'w-star-memory');
       mk(memory, 'w-star-memory-icon', '✦').setAttribute('aria-hidden', 'true');
       mk(memory, 'w-star-memory-label', CV.i18n.lang() === 'vi' ? 'Đã gặp Sứa Ôm Sao' : 'Met the Star-Hugging Jellyfish');
     }
-    const filters=mk(p,'w-catalog-filters'), grid=mk(p,'w-catalog-grid'), footer=mk(p,'w-catalog-pages');
+    const filters=mk(p,'w-catalog-filters w-sheet-tabs');
+    const scroll=mk(p,'w-sheet-scroll'), grid=mk(scroll,'w-catalog-grid'), footer=mk(p,'w-catalog-pages');
     const prev=button(footer,'', '‹',()=>draw(page-1));
     prev.setAttribute('aria-label',t('Trang trước'));
     const counter=mk(footer,'');
@@ -558,13 +567,16 @@
       tabs[id]=button(filters,'',t(label),()=>{selected=id;draw(0);});
     }
     function draw(index){
-      page=index;
+      page=index;scroll.scrollTop=0;
       for(const [id,tab] of Object.entries(tabs))tab.setAttribute('aria-pressed',String(id===selected));
       const group=fish.filter(f=>selected==='all'||f.rarity===selected);
       grid.replaceChildren();
       for(const f of group.slice(page*9,page*9+9)){
         const e=journal[f.id];
-        const card=e?button(grid,'w-specimen','',()=>TW.game.view(f.id)):mk(grid,'w-specimen w-undiscovered');
+        const card=e?button(grid,'w-specimen w-sheet-row','',()=>{
+          TW.game.view(f.id);
+          returningToJournal = !!TW.game.state.show?.view;
+        }):mk(grid,'w-specimen w-sheet-row w-undiscovered');
         mk(card,'w-specimen-art').innerHTML=codexSvg(f,!!e);
         mk(card,'w-specimen-name',e?t(f.name):t('Chưa gặp'));
         mk(card,'w-specimen-meta',e?kg(e.bestKg):rarityLabel(f));
@@ -611,10 +623,10 @@
     const g = TW.game, P = g.prog(), pack = g.pack(), j = (P.journal[P.packId] || {}), p = el.panel;
     p.textContent = '';
     p.classList.toggle('w-journal',g.state.panel !== 'shop');
-    const head = mk(p, 'w-phead');
-    mk(head, 'w-ptitle', g.state.panel === 'shop' ? t('Nâng cấp') : t('Sổ cá · ') + t(pack.name));
-    button(head, 'w-btn', t('Đóng'), () => g.panel(false));
     if (g.state.panel === 'shop') {
+      const head = mk(p, 'w-phead');
+      mk(head, 'w-ptitle', t('Nâng cấp'));
+      button(head, 'w-btn', t('Đóng'), () => g.panel(false));
       mk(p, 'w-pstat', P.coins + t(' xu'));
       const shop = mk(p, 'w-plist');
       const boatLevel=P.family.boatLevel||(P.boat==='thuyen-go'?1:0);
@@ -626,8 +638,14 @@
       if (P.boat === 'thuyen-go') mk(p, 'w-pnote', t('Ông lão đang có thuyền gỗ: chèo nhanh hơn.'));
       return;
     }
-    renderJournal(p,P,pack,j);
-
+    const sheet = mk(p,'w-sheet k-card'), head = document.createElement('header');
+    sheet.appendChild(head);head.className='w-sheet-head';
+    const title=mk(head,'w-journal-title'), heading=document.createElement('h2');
+    heading.className='w-sheet-title';heading.textContent=t('Sổ cá · ')+t(pack.name);
+    title.appendChild(heading);
+    const close=button(head,'w-sheet-close','',()=>g.panel(false));
+    close.innerHTML=ICON.close;close.setAttribute('aria-label',t('Đóng'));
+    renderJournal(sheet,title,P,pack,j);
   }
 
   // Lúc ghì dây: mấy con đầu thì nhắc từng nhịp GIỮ / NHẢ, quen tay rồi chỉ còn một dòng nhắc chung.
@@ -737,6 +755,7 @@
       el.recordSlot.replaceChildren();
       lastShow = G.show; const s = G.show;
       el.card.classList.toggle('w-show', !!s); el.ui.classList.toggle('w-showing', !!s);
+      el.ui.classList.toggle('w-journal-detail', !!s?.view);
       if (s) {
         const f = s.fish;
         if(!s.view && ['hac-ngu','ca-kiem-anh-kim'].includes(f.id))TW.rankings.entry(mk(el.recordSlot,'w-entry'),P,s);
