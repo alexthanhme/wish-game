@@ -286,11 +286,11 @@
         aspect: 4.85,
         thickness: 0.52,
         headRatio: 0.22,
-        snoutSharpness: 0.82, // mõm nhọn sắc của cá săn mồi
+        snoutSharpness: 0.58, // v6: mõm thon nhọn nhưng bo tù đầu, không nhọn như kim
         peduncleHeight: 0.068,// cuống đuôi cực thon khỏe có gờ bên
         profileCurve: [
           [0.00, 0.00, 0.00, 0.00],
-          [0.08, 0.30, 0.24, 0.32],
+          [0.08, 0.35, 0.29, 0.36],
           [0.20, 0.68, 0.62, 0.68],
           [0.36, 0.94, 0.90, 0.94],
           [0.54, 1.00, 0.96, 1.00],
@@ -378,34 +378,35 @@
         aspect: 3.95,
         thickness: 0.82,
         headRatio: 0.25,
-        snoutSharpness: 0.42, // đầu bè rộng hùng dũng
+        snoutSharpness: 0.04, // v5: đầu tù, dẹt, bè rộng
         peduncleHeight: 0.135,// cuống đuôi dày lực lưỡng
         profileCurve: [
           [0.00, 0.00, 0.00, 0.00],
-          [0.08, 0.32, 0.30, 0.52],
-          [0.22, 0.72, 0.74, 0.92],
-          [0.38, 0.96, 0.98, 1.00],
-          [0.56, 0.90, 0.90, 0.92],
-          [0.74, 0.68, 0.66, 0.72],
-          [0.88, 0.42, 0.40, 0.48],
-          [1.00, 0.26, 0.26, 0.30]
+          [0.05, 0.50, 0.48, 0.70],
+          [0.15, 0.82, 0.84, 0.98],
+          [0.28, 1.00, 1.00, 1.00],
+          [0.44, 0.92, 0.92, 0.88],
+          [0.62, 0.68, 0.68, 0.64],
+          [0.80, 0.40, 0.40, 0.40],
+          [0.92, 0.24, 0.24, 0.26],
+          [1.00, 0.20, 0.20, 0.22]
         ]
       },
       gradient: {
-        dorsal: '#1f1915',     // lưng nâu đen sô-cô-la đậm
-        upperFlank: '#3d332a', // nâu đồng sẫm
-        lateral: '#cfc6b8',    // dải sáng kem bạc ngang hông
-        lowerFlank: '#383028', // dải sẫm thứ hai kẹp dưới
-        belly: '#ede6d8',      // bụng trắng ngà kem ấm
-        stops: [0.0, 0.25, 0.40, 0.56, 0.80]
+        dorsal: '#22190f',     // v5: lưng nâu sẫm
+        upperFlank: '#36281c',
+        lateral: '#6b5643',    // chuyển màu quanh sọc tối
+        lowerFlank: '#cbbfa8',
+        belly: '#efe6d4',      // bụng trắng ngà
+        stops: [0.0, 0.26, 0.44, 0.58, 0.80]
       },
       iridescence: {
-        strength: 0.48,
-        fresnelPower: 2.8,
-        wetness: 0.93,        // da trơn bóng ướt đẫm
-        roughness: 0.20,
-        tintPrimary: '#c9a673',   // ánh đồng cổ ấm
-        tintSecondary: '#7a8c99'
+        strength: 0.05,       // v5: ánh ướt nhẹ, không ánh thép
+        fresnelPower: 3.2,
+        wetness: 0.70,
+        roughness: 0.30,
+        tintPrimary: '#a88a66',
+        tintSecondary: '#7d705e'
       },
       scales: {
         size: 0.015,          // vảy nhỏ chìm trong lớp da dày mượt
@@ -415,32 +416,30 @@
       markings: {
         // Đặc trưng không thể nhầm của cá bớp: dải kem bạc sáng nổi bật giữa hai dải nâu đen từ mõm qua mắt tới đuôi
         stripes: [
-          { color: '#1a1512', y: 0.62, width: 0.12, alpha: 0.90 },
-          { color: '#dfd8c8', y: 0.49, width: 0.075, alpha: 0.88 },
-          { color: '#2b231d', y: 0.38, width: 0.065, alpha: 0.78 }
+          { color: '#17110c', y: 0.50, width: 0.085, alpha: 0.86 }
         ],
-        lateralStripe: { color: '#dfd8c8', y: 0.49, width: 0.075, alpha: 0.88 },
+        lateralStripe: { color: '#17110c', y: 0.50, width: 0.085, alpha: 0.86 },
         gillSpot: null,
         bars: null,
         spots: null,
         patches: null
       },
       fins: {
-        baseColor: '#29221d',
-        tipColor: '#4a3f36',
-        rimColor: '#ded6c6',  // chóp thùy trên đuôi và mép vây điểm viền trắng ngà thật
-        rayColor: '#6e6053',
-        pectoralColor: '#241e19',
-        opacityBase: 0.92,
-        opacityTip: 0.62,
+        baseColor: '#2a2516', // v6: nâu sẫm ngả ô-liu, gốc vây đậm
+        tipColor: '#6b6040',
+        rimColor: '#6f6548',  // mép vây trong dần, không viền xám trắng
+        rayColor: '#4a422c',
+        pectoralColor: '#2e2819',
+        opacityBase: 0.95,
+        opacityTip: 0.60,
         lengthScale: 1.22,    // vây ngực sải rộng như vây cá mập
         finlets: 0
       },
       tail: {
-        shape: 'emarginate',  // đuôi bản rộng hơi khuyết trăng, thùy trên hơi vươn dài hơn thùy dưới
+        shape: 'forked',      // v5: đuôi chẻ, thùy trên hơi vươn dài hơn thùy dưới
         lengthRatio: 0.25,
         spread: 0.64,
-        notchDepth: 0.32,
+        notchDepth: 0.46,
         upperLobeBoost: 1.12,
         flowWave: 0.24
       },
@@ -1055,7 +1054,7 @@
           { color: '#2b2210', x: 0.42, y: 0.80, rx: 0.16, ry: 0.16, softness: 0.42, alpha: 0.72 },
           { color: '#382a12', x: 0.70, y: 0.76, rx: 0.12, ry: 0.14, softness: 0.45, alpha: 0.65 }
         ],
-        cheekGlow: { color: '#ffdf88', x: 0.24, y: 0.50, rx: 0.07, ry: 0.08, metallic: 0.4 },
+        cheekGlow: { color: '#eed27a', x: 0.25, y: 0.46, rx: 0.045, ry: 0.05, metallic: 0.15 }, // v6: dịu, nhỏ lại
         bars: null, gillSpot: null
       },
       fins: { baseColor: '#e6c660', tipColor: '#fff0b8', rimColor: '#8f6b22', rayColor: '#fff5d0', pectoralColor: '#f5dc82', opacityBase: 0.76, opacityTip: 0.32, lengthScale: 0.78, finlets: 0 },

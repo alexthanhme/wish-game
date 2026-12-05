@@ -53,7 +53,8 @@
     const coarse = (window.matchMedia && matchMedia('(pointer: coarse)').matches) || /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent);
     TW.isTouch = coarse;
     TW.quality.level = TW.qf('q', (coarse || software || iGPU) ? 0 : 1) | 0;
-    TW.quality.dprCap = coarse ? 1.5 : 1.75;
+    TW.quality.dprCap = coarse ? 2 : 1.75;
+    TW.quality.bloom = !software && TW.q.get('bloom') !== '0';
     if (TW.q.has('scale')) { TW.quality.scale = TW.qf('scale', 1); TW.quality.auto = false; }
     else if (software) { TW.quality.scale = 1; TW.quality.auto = false; }
     else TW.quality.scale = coarse ? 0.8 : 0.85;
@@ -71,7 +72,7 @@
     let cw = 0, ch = 0, lastScale = 0;
     function resize() {
       const cssW = Math.max(1, root.clientWidth), cssH = Math.max(1, root.clientHeight);
-      const budget = TW.qf('px', TW.isTouch ? 1.0e6 : 1.45e6);
+      const budget = TW.qf('px', TW.isTouch ? 1.35e6 : 1.45e6);
       const dpr = Math.min(window.devicePixelRatio || 1, TW.quality.dprCap, Math.sqrt(budget / (cssW * cssH))) * (TW.quality.canvasK || 1);
       const w = Math.max(2, Math.round(cssW * dpr)), h = Math.max(2, Math.round(cssH * dpr));
       if (w !== cw || h !== ch || lastScale !== TW.quality.scale) {
@@ -122,13 +123,16 @@
       if (!atHome) {
         safe('env.update', TW.env.update);
 
-        safe('post.begin', beginScene);
-        for (const [tag, draw] of renders) {
-          safe(tag, draw);
-          gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.disable(gl.BLEND); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK); gl.colorMask(true, true, true, true); gl.blendEquation(gl.FUNC_ADD); gl.activeTexture(gl.TEXTURE0);
-          if (TW.post.scene) TW.post.scene.bind();
+        const gallery = TW.show?.state;
+        if (!(gallery?.on && gallery.cur && gallery.k >= .85)) {
+          safe('post.begin', beginScene);
+          for (const [tag, draw] of renders) {
+            safe(tag, draw);
+            gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.disable(gl.BLEND); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK); gl.colorMask(true, true, true, true); gl.blendEquation(gl.FUNC_ADD); gl.activeTexture(gl.TEXTURE0);
+            if (TW.post.scene) TW.post.scene.bind();
+          }
+          safe('post.end', endScene);
         }
-        safe('post.end', endScene);
         safe('show.draw', TW.show && TW.show.draw);TW.catchPhoto.capture();   // màn khoe cá vẽ đè sau cùng
       }
       if (warm) { S.flash = warm.flash; S.dawn = warm.dawn; S.rain = warm.rain; }
@@ -138,11 +142,24 @@
       if (TW.stats.frames === 2 && loading) { loading.classList.add('w-start');
         let sloganBox=null;
         if(typeof TW.sloganSVG==='function'){const text=loading.querySelector('svg text');if(text){sloganBox=document.createElement('div');sloganBox.innerHTML=TW.sloganSVG({lang:CV.i18n.lang()});if(sloganBox.firstElementChild){text.remove();loading.appendChild(sloganBox);}else sloganBox=null;}}
-        const btn=document.createElement('button');btn.textContent=CV.i18n.lang()==='vi'?'Chạm để ra khơi':'Tap to set sail';loading.appendChild(btn);btn.focus({preventScroll:true});
+        const btn=document.createElement('button');btn.className='k-btn k-pri w-go';btn.textContent=CV.i18n.lang()==='vi'?'Chạm để ra khơi':'Tap to set sail';loading.appendChild(btn);btn.focus({preventScroll:true});
         const langBar=document.createElement('div');langBar.className='w-langs';
         const langBtns=[['vi','Tiếng Việt'],['en','English']].map(([code,label])=>{const b=document.createElement('button');b.textContent=label;b.onclick=ev=>{ev.stopPropagation();CV.i18n.set(code);};langBar.appendChild(b);return [code,b];});
         const markLang=lang=>langBtns.forEach(([code,b])=>b.setAttribute('aria-pressed',String(code===lang)));markLang(CV.i18n.lang());loading.appendChild(langBar);
-        const offLang=CV.i18n.onChange&&CV.i18n.onChange(lang=>{if(loading.hidden)return;if(sloganBox&&typeof TW.sloganSVG==='function')sloganBox.innerHTML=TW.sloganSVG({lang});btn.textContent=lang==='vi'?'Chạm để ra khơi':'Tap to set sail';markLang(lang);});
+        // 05/12 (anh Thanh): Android có nút toàn màn hình; iPhone không cho trang web toàn màn hình nên gợi ý thêm vào Màn hình chính
+        // (thẻ apple-mobile-web-app-capable trong build.mjs giúp mở ra không còn thanh trình duyệt).
+        const docEl=document.documentElement,standalone=navigator.standalone||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches;
+        const fsLabel=lang=>'<svg class="k-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>'+(lang==='vi'?'Toàn màn hình':'Full screen');
+        const a2hsLabel=lang=>lang==='vi'?'Mẹo: bấm Chia sẻ rồi “Thêm vào MH chính” để chơi toàn màn hình':'Tip: tap Share, then “Add to Home Screen” to play full screen';
+        let fsBtn=null,a2hs=null;
+        if(!standalone&&(document.fullscreenEnabled||document.webkitFullscreenEnabled)){
+          fsBtn=document.createElement('button');fsBtn.className='k-btn k-glass w-fs';fsBtn.innerHTML=fsLabel(CV.i18n.lang());
+          fsBtn.onclick=ev=>{ev.stopPropagation();const req=docEl.requestFullscreen||docEl.webkitRequestFullscreen;
+            try{const p=req.call(docEl,{navigationUI:'hide'});if(p&&p.then)p.then(()=>{try{screen.orientation?.lock?.('portrait')?.catch?.(()=>{});}catch(e){}}).catch(()=>{});}catch(e){}};
+          document.addEventListener('fullscreenchange',()=>{fsBtn.hidden=!!document.fullscreenElement;});
+          loading.appendChild(fsBtn);
+        }else if(!standalone&&/iPhone|iPad|iPod/.test(navigator.userAgent)){a2hs=document.createElement('div');a2hs.className='w-a2hs';a2hs.textContent=a2hsLabel(CV.i18n.lang());loading.appendChild(a2hs);}
+        const offLang=CV.i18n.onChange&&CV.i18n.onChange(lang=>{if(loading.hidden)return;if(sloganBox&&typeof TW.sloganSVG==='function')sloganBox.innerHTML=TW.sloganSVG({lang});btn.textContent=lang==='vi'?'Chạm để ra khơi':'Tap to set sail';markLang(lang);if(fsBtn)fsBtn.innerHTML=fsLabel(lang);if(a2hs)a2hs.textContent=a2hsLabel(lang);});
         loading.onclick=()=>{TW.analytics.mark(TW.game.prog(),'start');TW.game.persist();TW.awaitStart=false;loading.hidden=true;loading.onclick=null;if(offLang)offLang();}; }
       if (rdt > 0.25) { acc = 0; accN = 0; slow = 0; } else { acc += rdt; accN++; }
       if (accN >= 15) {
@@ -153,7 +170,8 @@
           // Đích chung 60 fps trên cả điện thoại tầm trung 2021 và máy tính: nếu tụt dưới ~53 fps thì tự hạ q rồi hạ scale.
           const bad = 18.8, good = 14.8;
           if (ms > bad) { slow++; fast = 0; } else if (ms < good) { fast++; slow = 0; } else { slow = 0; fast = 0; }
-          if (slow >= 2 && TW.quality.level > 0) { TW.quality.level = 0; if (TW.ocean && TW.ocean.setShaderQuality) TW.ocean.setShaderQuality(0); slow = 0; cap = 1; capHold = 180; }
+          if (slow >= 2 && TW.quality.bloom) { TW.quality.bloom = false; slow = 0; }
+          else if (slow >= 2 && TW.quality.level > 0) { TW.quality.level = 0; if (TW.ocean && TW.ocean.setShaderQuality) TW.ocean.setShaderQuality(0); slow = 0; cap = 1; capHold = 180; }
           else if (slow >= 2 && TW.quality.scale > floorScale) { cap = Math.max(floorScale, TW.quality.scale - 0.05); capHold = 180; TW.quality.scale = Math.max(floorScale, TW.quality.scale - 0.1); slow = 0; }
           else if (slow >= 2 && (TW.quality.canvasK || 1) > 0.7) { TW.quality.canvasK = (TW.quality.canvasK || 1) - 0.14; slow = 0; }
           else if (fast >= 6 && TW.quality.scale < Math.min(1, cap)) { TW.quality.scale = Math.min(1, cap, TW.quality.scale + 0.05); fast = 0; }

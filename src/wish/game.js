@@ -31,7 +31,7 @@
   function go(state) { G.state = state; G.t = 0; }
 
   const tornado = TW.tornado = {phase:'off',x:0,z:0,dist01:1,t:0,dur:0};
-  const preview=['tornado','event','goldglow'].some(key=>TW.q.has(key));
+  const preview=!!TW.sharkScene || ['tornado','event','goldglow'].some(key=>TW.q.has(key));
   let forceTornado = TW.q.has('tornado');
   function badDay(h) {
     if(h.forecastDay!==h.day){
@@ -294,7 +294,7 @@
   }
 
   function update(dt) {
-    if (TW.awaitStart || G.photo || prog.family.atHome) return;
+    if (TW.awaitStart || TW.sharkScene || G.photo || prog.family.atHome) return;
     const h = prog.family;
     const before = h.hour;
     const reading = G.panel || G.state === 'show' || G.state === 'wish';
@@ -456,6 +456,7 @@
 
   // Ống kính: lúc chèo nhìn từ sau lưng, lúc câu nhìn 3/4 từ trên xuống để thấy cả thuyền lẫn phao.
   function camera(dt) {
+    if (TW.sharkScene) { TW.sharkScene.camera(); return; }
     const b = S.boat, c = S.cam;
     if (!cam.init) { cam.init = true; cam.yaw = b.heading; cam.x = b.x; cam.y = b.y; cam.z = b.z; }
     const fishing = G.state !== 'sail';

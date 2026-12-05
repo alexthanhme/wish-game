@@ -7,6 +7,28 @@
   const TW = window.TW, S = TW.state;
   const PAL = CV.data.palette;
   const RARE = { common: 'Thường gặp', uncommon: 'Ít gặp', rare: 'Hiếm', golden: 'Huyền thoại' };
+  // 05/12: bộ biểu tượng chung (nét 1.7) cho nút tròn, viên thông tin và thẻ.
+  const svg = (d, cls) => '<svg class="k-i' + (cls ? ' ' + cls : '') + '" viewBox="0 0 24 24" aria-hidden="true">' + d + '</svg>';
+  const ICON = TW.icons = {
+    zoom: svg('<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5M11 8.5v5M8.5 11h5"/>'),
+    info: svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.1"/>'),
+    share: svg('<path d="M12 15V4M8 7.5L12 3.5l4 4M5 12v6.5a1.5 1.5 0 001.5 1.5h11a1.5 1.5 0 001.5-1.5V12"/>'),
+    sound: svg('<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4 4 0 010 6M18 6.5a7.5 7.5 0 010 11"/>'),
+    mute: svg('<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5"/>'),
+    menu: svg('<path d="M5 7h14M5 12h14M5 17h14"/>'),
+    book: svg('<path d="M5 4.5h10.5A2.5 2.5 0 0118 7v12.5H7.5A2.5 2.5 0 015 17zM5 17a2.5 2.5 0 012.5-2.5H18"/>'),
+    up: svg('<path d="M12 19V6M6.5 11L12 5.5 17.5 11"/>'),
+    basket: svg('<path d="M4 10h16l-1.6 9H5.6zM8 10l3-5.5M16 10l-3-5.5"/>', 'k-i19'),
+    heart: svg('<path d="M12 20s-7-4.4-7-9.6A3.9 3.9 0 0112 8a3.9 3.9 0 017 2.4C19 15.6 12 20 12 20z"/>', 'k-i18 k-heart'),
+    moon: svg('<path d="M19 14.5A8 8 0 019.5 5a7.5 7.5 0 109.5 9.5z"/>', 'k-i18'),
+    sun: svg('<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/>', 'k-i18'),
+    cloud: svg('<path d="M7 18h10a4 4 0 000-8 5.5 5.5 0 00-10.6 1.5A3.3 3.3 0 007 18z"/>', 'k-i18'),
+    rain: svg('<path d="M7 15h10a4 4 0 000-8 5.5 5.5 0 00-10.6 1.5A3.3 3.3 0 007 15zM9 18l-1 2.5M13 18l-1 2.5M17 18l-1 2.5"/>', 'k-i18'),
+    storm: svg('<path d="M7 15h10a4 4 0 000-8 5.5 5.5 0 00-10.6 1.5A3.3 3.3 0 007 15zM12.5 15l-2 3.5h3l-2 3"/>', 'k-i18'),
+    wind: svg('<path d="M3 9h11a2.5 2.5 0 10-2.5-2.5M3 13h15a2.5 2.5 0 11-2.5 2.5M3 17h7"/>', 'k-i18'),
+    bolt: svg('<path d="M13 3L6 13.5h5L10 21l7-10.5h-5z"/>', 'k-i18')
+  };
+  const KTAG = { common: 'com', uncommon: 'unc', rare: 'rare', golden: 'gold' };
   let el = {}, lastHint = '', lastCount = '', showFps = false, fpsT = 0, lastShow = null, lastWish = null;
 
   function mk(parent, cls, text) { const d = document.createElement('div'); d.className = cls; if (text) d.textContent = text; parent.appendChild(d); return d; }
@@ -92,11 +114,42 @@
     el.skip.textContent = t('Bỏ qua hướng dẫn');
     el.skip.onclick = () => TW.game.finishTutorial();
     ui.appendChild(el.skip);
-    el.clock = mk(ui, 'w-clock');
+    // 05/12 (mẫu 1): góc phải trên là viên ngày giờ + nút âm thanh; dưới là cột nút tròn sổ cá, nâng cấp, menu.
+    el.hudr = mk(ui, 'w-hudr');
+    el.clockPill = mk(el.hudr, 'k-pill w-clockpill'); el.clockIcon = mk(el.clockPill, 'k-ic');
+    el.clock = mk(el.clockPill, 'w-clock');
+    el.sound = button(el.hudr, 'k-rnd k-rnd36 w-sound', '', toggleSound);
+    el.hudc = mk(ui, 'w-hudc');
     el.boost = mk(ui, 'w-boost'); el.boost.hidden = true;
     el.haloArrow=mk(ui,'w-halo-arrow','➤');
   }
 
+  // Nút âm thanh trên màn: tắt hẳn hoặc bật lại đúng như trước khi tắt (nhạc nền / tiếng biển chỉnh riêng trong Cài đặt).
+  let soundBefore = null, soundKey = '';
+  const soundOn = A => !(A.muted || (A.musicMuted && A.sfxMuted));
+  function toggleSound() {
+    const A = TW.audio; if (!A) return;
+    if (!A._started && A.start) A.start();
+    if (soundOn(A)) {
+      soundBefore = { m: A.musicMuted, s: A.sfxMuted };
+      A.setMusicMuted(true); A.setSfxMuted(true);
+    } else {
+      if (A.muted) A.setMuted(false);
+      const back = soundBefore || { m: false, s: false };
+      A.setSfxMuted(back.s); A.setMusicMuted(back.m);
+      if (A.musicMuted && A.sfxMuted) A.setSfxMuted(false);
+    }
+    soundKey = '';
+    syncSound();
+  }
+  function syncSound() {
+    const A = TW.audio, on = !A || soundOn(A), key = on + CV.i18n.lang();
+    if (key === soundKey) return; soundKey = key;
+    el.sound.innerHTML = on ? ICON.sound : ICON.mute;
+    const label = on ? t('Tắt âm thanh') : t('Bật âm thanh');
+    el.sound.setAttribute('aria-label', label); el.sound.title = label;
+    el.sound.setAttribute('aria-pressed', String(on));
+  }
   function controlHint(G, sail) {
     const game = TW.game;
     const active = !G.panel && (sail || ['wait', 'cast', 'fight'].includes(G.state));
@@ -178,18 +231,40 @@
     el.sub = mk(ui, 'w-sub');
     
     installControls(ui);
-    el.book = button(ui, 'w-btn w-book', t('Sổ cá'), () => { TW.game.panel(true); });
-    el.shop = button(ui, 'w-btn w-shop', t('Nâng cấp'), () => TW.game.panel('shop'));
+    el.book = button(el.hudc, 'k-rnd k-rnd36 w-rbook', '', () => { TW.game.panel(true); }); el.book.innerHTML = ICON.book;
+    el.shop = button(el.hudc, 'k-rnd k-rnd36 w-rshop', '', () => TW.game.panel('shop')); el.shop.innerHTML = ICON.up;
     el.dial = mk(ui, 'w-dial');
     el.needle = mk(el.dial, 'w-needle');
     // bảng tên ở màn khoe cá
+    // 05/12 (anh Thanh): thẻ cá gọn ở đáy màn, cá chiếm phần lớn màn hình, không gì đè lên cá.
+    // Tên khoa học, thước đo và lời dẫn nằm trong nút "i" ở góc.
     el.card = mk(ui, 'w-card');
-    el.cTag = mk(el.card, 'w-tag'); el.cName = mk(el.card, 'w-name'); el.cSci = mk(el.card, 'w-sci');
-    el.cSize = mk(el.card, 'w-size'); el.ruler = mk(el.card, 'w-ruler'); el.marker = mk(el.ruler, 'w-marker'); el.meter = mk(el.ruler, 'w-meter', '1 m'); el.cBadge = mk(el.card, 'w-badge'); const brand=mk(el.card,'w-brand');TW.brand?.(brand);mk(brand,'w-domain','wish.games.nine.vn');
-    button(el.card,'w-catch-photo',CV.i18n.lang()==='vi'?'Lưu ảnh':'Save photo',()=>TW.catchPhoto.request());
+    for(const type of ['pointerdown','pointerup','click'])el.card.addEventListener(type,e=>e.stopPropagation());
+    const cHead=mk(el.card,'w-chead');
+    el.cName = mk(cHead, 'w-cname'); el.cTag = mk(cHead, 'k-tag'); el.cNew = mk(cHead, 'k-chip k-new');
+    const cRow=mk(el.card,'w-crow');
+    el.cSize = mk(cRow, 'w-csize'); el.cPrice = mk(cRow, 'k-chip'); el.cCoin = mk(el.cPrice, 'k-coin'); el.cPriceText = mk(el.cPrice, 'w-cprice');
     el.recordSlot=mk(el.card,'w-record-slot');
     for(const type of ['pointerdown','pointerup','click','keydown','keyup'])el.recordSlot.addEventListener(type,e=>e.stopPropagation());
-    el.cDesc = mk(el.card, 'w-desc'); el.cTap = mk(el.card, 'w-tap');
+    const cBtns=mk(el.card,'w-cbtns');
+    el.cShare=button(cBtns,'k-btn k-sec w-cshare','',()=>TW.catchPhoto.request());el.cShare.innerHTML=ICON.share+'<span>'+t('Khoe')+'</span>';el.cShare.setAttribute('aria-label',t('Khoe ảnh cá'));
+    el.cNext=button(cBtns,'k-btn k-pri w-cnext','',()=>{if(TW.game.state.state==='show')TW.game.tap();});
+    // nút góc trên: "i" và soi vảy (nút soi vảy do fish3d.js gắn vào cùng hàng)
+    el.cCorner=mk(ui,'w-ccorner');
+    el.cInfoBtn=button(el.cCorner,'k-rnd w-cinfo-btn','',()=>setInfo(!el.infoOpen));
+    el.cInfoBtn.innerHTML=ICON.info;
+    el.cInfo=mk(ui,'w-cinfo k-card');
+    for(const type of ['pointerdown','pointerup','click','wheel','touchmove'])el.cInfo.addEventListener(type,e=>e.stopPropagation());
+    el.cSci = mk(el.cInfo, 'w-sci');
+    el.ruler = mk(el.cInfo, 'w-ruler'); el.marker = mk(el.ruler, 'w-marker'); el.meter = mk(el.ruler, 'w-meter', '1 m');
+    el.cBadge = mk(el.cInfo, 'w-badge');
+    el.cDesc = mk(el.cInfo, 'w-desc');
+    function setInfo(open){
+      el.infoOpen=open;
+      el.ui.classList.toggle('w-info-open',open);
+      el.cInfoBtn.setAttribute('aria-expanded',String(open));
+    }
+    el.setInfo=setInfo;
     // sổ cá
     el.panel = mk(ui, 'w-panel');
     ['pointerdown', 'pointermove', 'pointerup', 'click', 'wheel', 'touchmove'].forEach((n) => el.panel.addEventListener(n, (ev) => ev.stopPropagation()));
@@ -213,8 +288,8 @@
     lang.textContent = 'VI / EN';
     lang.onclick = ev => { ev.stopPropagation(); CV.i18n.set(CV.i18n.lang() === 'vi' ? 'en' : 'vi'); };
     const actions = mk(ui, 'w-top-actions');
-    const menu = el.menu = button(ui, 'w-menu', '', () => toggleMenu(actions.hidden));
-    menu.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>';
+    const menu = el.menu = button(el.hudc, 'k-rnd k-rnd36 w-rmenu', '', () => toggleMenu(actions.hidden));
+    menu.innerHTML=ICON.menu;
     let resetArmed=false;
     const veil=button(ui,'w-sheet-veil','',()=>toggleMenu(false));
     veil.tabIndex=-1;veil.setAttribute('aria-hidden','true');
@@ -229,10 +304,14 @@
     toggleMenu(false);
     menu.setAttribute('aria-controls', 'tw-top-actions');
     const dock=ui.querySelector('.w-housebtn');
-    for(const item of [dock,el.shop,el.book]){
+    for(const item of [dock]){
       actions.appendChild(item);
       item.addEventListener('click',()=>toggleMenu(false),true);
     }
+    // 05/12: bảng xếp hạng và chế độ chụp cảnh chuyển vào menu để màn biển gọn như mẫu
+    el.crown=button(actions,'w-crown w-sheet-item','',()=>{toggleMenu(false);TW.rankings.open(TW.game.prog());});
+    el.photo = button(actions, 'w-photo w-sheet-item', '', () => {toggleMenu(false); setPhoto(true);});
+    const crownIcon='<svg viewBox="0 0 24 24" aria-hidden="true" fill="#ffd36b" stroke="#6b4318" stroke-width=".8" stroke-linejoin="round"><rect x="8.5" y="8" width="7" height="13" rx="1"/><rect x="2" y="12" width="6.5" height="9" rx="1" fill="#e8edf0"/><rect x="15.5" y="15" width="6.5" height="6" rx="1" fill="#e0a46a"/><path fill="#fff3b8" stroke="none" d="m12 2 1 2.2 2.4.3-1.8 1.6.5 2.4L12 7.3 9.9 8.5l.5-2.4-1.8-1.6 2.4-.3Z"/></svg>';
     const settings=document.createElement('details');
     const summary=document.createElement('summary');
     const settingsLabel=()=>summary.textContent=CV.i18n.lang()==='vi'?'⚙  Cài đặt':'⚙  Settings';
@@ -258,9 +337,6 @@
       ui.classList.toggle('w-photo-mode', on);
       (on ? el.restore : el.photo).focus?.({preventScroll:true});
     }
-    el.photo = button(ui, 'w-photo', '', () => {toggleMenu(false); setPhoto(true);});
-    el.crown=button(ui,'w-crown','',()=>{toggleMenu(false);TW.rankings.open(TW.game.prog());});
-    el.crown.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="#ffd36b" stroke="#6b4318" stroke-width=".8" stroke-linejoin="round"><rect x="8.5" y="8" width="7" height="13" rx="1"/><rect x="2" y="12" width="6.5" height="9" rx="1" fill="#e8edf0"/><rect x="15.5" y="15" width="6.5" height="6" rx="1" fill="#e0a46a"/><path fill="#fff3b8" stroke="none" d="m12 2 1 2.2 2.4.3-1.8 1.6.5 2.4L12 7.3 9.9 8.5l.5-2.4-1.8-1.6 2.4-.3Z"/></svg>';
     el.restore = button(ui, 'w-restore', '', () => setPhoto(false));
     const rename=button(actions,'w-rename','',()=>{toggleMenu(false);TW.rankings.rename(TW.game.prog());});
     const reset=button(settings, 'w-reset', '', () => {
@@ -275,7 +351,11 @@
       menu.setAttribute('aria-label', CV.i18n.lang()==='vi'?'Tùy chọn':'Options');
       reset.textContent=t('Chơi lại từ đầu');
       el.photo.innerHTML='<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 12Q12-2 22 12Q12 26 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
-      el.crown.setAttribute('aria-label',CV.i18n.lang()==='vi'?'Bảng xếp hạng':'Leaderboard');
+      el.photo.innerHTML+='<span>'+t('Chụp cảnh, ẩn nút')+'</span>';
+      el.crown.innerHTML=crownIcon+'<span>'+t('Bảng xếp hạng')+'</span>';
+      el.crown.setAttribute('aria-label',t('Bảng xếp hạng'));
+      el.book.setAttribute('aria-label',t('Sổ cá'));el.book.title=t('Sổ cá');
+      el.shop.setAttribute('aria-label',t('Nâng cấp'));el.shop.title=t('Nâng cấp');
       el.photo.title = t('Ẩn giao diện để chụp cảnh');
       el.photo.setAttribute('aria-label', el.photo.title);
       el.restore.setAttribute('aria-label', t('Hiện lại giao diện'));
@@ -283,12 +363,12 @@
     photoLabels();
     function refreshLanguage() {
       photoLabels();settingsLabel();
-      el.card.querySelector('.w-catch-photo').textContent=CV.i18n.lang()==='vi'?'Lưu ảnh':'Save photo';
+      el.cShare.innerHTML=ICON.share+'<span>'+t('Khoe')+'</span>';
+      el.cShare.setAttribute('aria-label',t('Khoe ảnh cá'));
+      el.cInfoBtn.setAttribute('aria-label',t('Thông tin về loài cá'));
       lang.setAttribute('aria-label', CV.i18n.lang() === 'vi' ? 'Switch to English' : 'Chuyển sang tiếng Việt');
       el.stick.setAttribute('aria-label', t('Cần chèo'));
       el.skip.textContent = t('Bỏ qua hướng dẫn');
-      el.book.textContent = t('Sổ cá');
-      el.shop.textContent = t('Nâng cấp');
       el.wLead.textContent = t('Cá vàng cất tiếng: “Thả ta về biển, ta cho ông một điều ước.”');
       el.normalWish.textContent = t('Ước');
       el.release.textContent = t('Thả cá, không ước');
@@ -561,7 +641,12 @@
       el.day = S.day;
       el.weatherMood = S.weatherMood;
       const time = [Math.floor(mins / 60), mins % 60].map(v => String(v).padStart(2, '0')).join(':');
-      el.clock.textContent = t('Ngày ') + S.day + ' · ' + time + ' · ' + ({calm:'☀',storm:'ϟ',rain:'☂',wind:'≈'}[TW.weather?.mood?.id]||'☁') + ' ' + t(TW.weather?.mood?.name || '');
+      // 05/12: viên "Ngày 1 · 22:00", biểu tượng trăng ban đêm, ban ngày là biểu tượng thời tiết
+      const night = S.hour >= 19 || S.hour < 5, wid = TW.weather?.mood?.id;
+      el.clockIcon.innerHTML = (night && wid !== 'storm' && wid !== 'rain' ? ICON.moon : ({calm:ICON.sun,storm:ICON.storm,rain:ICON.rain,wind:ICON.wind}[wid] || ICON.cloud));
+      el.clock.textContent = t('Ngày ') + S.day + ' · ' + time;
+      const wname = t(TW.weather?.mood?.name || '');
+      el.clockPill.title = wname; el.clockPill.setAttribute('aria-label', el.clock.textContent + (wname ? ' · ' + wname : ''));
       el.clock.classList.toggle('w-dusk', S.hour >= 17 && S.hour < 19.5);
     }
     let loveTip = '';
@@ -592,13 +677,14 @@
     el.dim=free&&!G.photo&&performance.now()-el.touchTime>=6000;
     el.ui.classList.toggle('w-dim',el.dim);
     el.photo.hidden=modal||racing||question||!['sail','wait'].includes(G.state)||!!TW.game.rig.tell;
-    el.clock.hidden = modal;
+    el.clockPill.hidden = modal || G.state === 'show';
+    el.sound.hidden = modal || G.state === 'show'; if (!el.sound.hidden) syncSound();
     { const label = TW.seaEvents.boostLabel(P.family); if (el.boost.textContent !== label) el.boost.textContent = label; el.boost.hidden = modal || atHome || !label || G.state === 'show'; }
     TW.cleanHUD.update(P,modal || G.state==='show');
     if (el.lang) el.lang.hidden = modal;
     el.crown.hidden=atHome||el.photo.hidden;
-    if (atHome) { el.stick.hidden = true; el.action.hidden = true; el.book.classList.remove('w-show'); el.shop.hidden = true; el.dial.hidden = true; return; }
-    el.book.classList.toggle('w-show', sail && !G.panel);
+    if (atHome) { el.stick.hidden = true; el.action.hidden = true; el.book.hidden = true; el.shop.hidden = true; el.dial.hidden = true; return; }
+    el.book.hidden = !(sail && !G.panel);
     el.shop.hidden = !(sail && !G.panel);
     el.shop.classList.toggle('w-affordable', ['rod', 'line'].some(k => TW.game.price(k) > 0 && P.coins >= TW.game.price(k)));
     el.dial.hidden = !fighting;
@@ -623,7 +709,8 @@
       if (s) {
         const f = s.fish;
         if(!s.view && ['hac-ngu','ca-kiem-anh-kim'].includes(f.id))TW.rankings.entry(mk(el.recordSlot,'w-entry'),P,s);
-        el.card.className = 'w-card w-show w-r-' + f.rarity;
+        el.card.className = 'w-card k-card w-show w-r-' + f.rarity;
+        el.cTag.className = 'k-tag k-' + (KTAG[f.rarity] || 'com');
         el.cTag.textContent = s.mutant ? (f.rarity === 'golden' ? rarityLabel(f) + ' · ' : '') + mutantTag(f, s.mutant) : rarityLabel(f);
         el.cName.textContent = t(f.name);
         el.cSci.textContent = f.scientificName || '';
@@ -634,12 +721,22 @@
         el.ruler.dataset.end = meters + ' m';
         el.ruler.style.setProperty('--meter', (100 / meters) + '%');
         el.marker.style.left = (length / meters) + '%';
-        el.cBadge.textContent = s.view ? t('Con nặng nhất · đã câu ') + s.count : [s.perfect ? t('Quăng câu hoàn hảo') : '', s.isNew ? t('Loài mới vào sổ') : s.record ? t('Kỷ lục mới') : '', s.coins ? t('Trong giỏ · giá ') + s.coins + t(' xu') : ''].filter(Boolean).join(' · ');
+        // 05/12: thẻ chỉ ghi "★ Loài mới" hoặc "Kỷ lục mới" và "Giá N xu"; phần còn lại vào nút "i".
+        const flag = s.view ? '' : s.isNew ? '★ ' + t('Loài mới') : s.record ? t('Kỷ lục mới') : '';
+        el.cNew.textContent = flag; el.cNew.hidden = !flag;
+        el.cCoin.hidden = !s.coins || !!s.view;
+        el.cPriceText.textContent = s.view ? t('Đã câu {n} con', {n: s.count}) : s.coins ? t('Giá {n} xu', {n: s.coins}) : '';
+        el.cPrice.hidden = !el.cPriceText.textContent;
+        el.cBadge.textContent = s.view ? t('Con nặng nhất · đã câu ') + s.count : s.perfect ? t('Quăng câu hoàn hảo') : '';
+        el.cBadge.hidden = !el.cBadge.textContent;
         el.cDesc.textContent = t(f.description) || '';
-        el.cTap.textContent = s.view ? t('Chạm để về sổ cá · kéo ngang để xoay') : f.id === 'ca-vang' ? t('Chạm để nghe cá vàng nói') : t('Chạm để về thuyền · kéo ngang để xoay');
+        el.cNext.textContent = s.view ? t('Về sổ cá') : f.id === 'ca-vang' ? t('Nghe Cá Vàng nói') : t('Câu tiếp');
+        el.setInfo(false);
       }
     }
-    el.cTap.style.opacity = G.state === 'show' && G.t > 0.9 ? 0.85 : 0;
+    if (!G.show && el.infoOpen) el.setInfo(false);
+    // "Câu tiếp" chỉ bấm được khi cá đã hiện xong (cùng mốc với chạm màn hình trong game.js)
+    el.cNext.disabled = !(G.state === 'show' && G.t > 0.9);
     if (G.wish !== lastWish) {
       lastWish = G.wish;
       if (G.wish) {

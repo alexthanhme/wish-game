@@ -251,6 +251,18 @@
       env.lanternWorld = lw;
       const lI = S.lantern.intensity * S.lantern.flicker;
 
+      // --- Hải đăng (05/12): một ngọn đèn trên mũi đá, mỗi vùng thấy ở một khoảng cách; cùng pha quay ở cả ba vùng.
+      // Vịnh: bóng tháp xa lệch phải khung nhìn; Khơi xa: tháp trên mỏm đá cách ~230 m; Vực sâu: chỉ còn ánh đèn ở chân trời.
+      const LH = env.lighthouse || (env.lighthouse = { on: 0, t: S.time });
+      const lz = zoneNow | 0, lhR = lz === 0 ? 700 : lz === 1 ? 230 : 2600, lhAz = lz === 1 ? -0.16 : -0.125;
+      LH.zone = lz; LH.x = S.boat.x + Math.sin(lhAz) * lhR; LH.z = S.boat.z + Math.cos(lhAz) * lhR; LH.y = lz === 0 ? 33.0 : 25.4;   // Vịnh: tháp cao gấp 1.3
+      // ngày tắt; chạng vạng bật dần; rạng đông tắt dần; trời mù/bão nặng thì bật cả ban ngày
+      const lhWant = Math.max(1 - TW.smoothstep(-0.03, 0.10, sunTrueEl), TW.smoothstep(0.55, 0.85, Math.max(storm, fogMood)));
+      const lhDt = TW.clamp(S.time - LH.t, 0, 0.25); LH.t = S.time;
+      LH.on = TW.q.has('lh') ? TW.qf('lh', 1) : (S.frame < 3 ? lhWant : LH.on + (lhWant - LH.on) * (1 - Math.exp(-lhDt * 0.7)));
+      LH.angle = TW.q.has('lhang') ? TW.qf('lhang', 0) : (S.time / 9.0) * Math.PI * 2;   // lhang= chỉ để chụp ảnh kiểm tra  // một vòng 9 giây
+      const lhTrail = TW.quality && TW.quality.auto === true && TW.quality.scale < 0.86 ? 0 : 1;      // tự hạ chất lượng: bỏ vệt trên nước trước
+
       // --- fill the block ---
       set4(O.camPos, cam.pos[0], cam.pos[1], cam.pos[2], S.time);
       set4(O.screen, env.sceneW, env.sceneH, 1 / env.sceneW, 1 / env.sceneH);
@@ -269,6 +281,14 @@
       set4(O.boatVel, S.boat.vx, S.boat.vz, S.boat.speed, S.boat.hull);
       const vx = TW.world && TW.world.vortex;
       if (vx) set4(O.vortex, vx.x, vx.z, vx.r, S.vortexStrength); else set4(O.vortex, 0, 0, 1, 0);
+      set4(O.beacons, LH.x, LH.y, LH.z, LH.on);
+      // v2 (05/12): chùm quay thẳng vào thuyền thì không rửa sáng cả mặt nước; cảnh cá mập (nhìn từ trên) chỉ là một dải hẹp quét qua
+      const lhShark = TW.q.get('sharkdemo') === '1';
+      const lhToBoat = Math.atan2(S.boat.x - LH.x, S.boat.z - LH.z);
+      const lhFaceBoat = Math.pow(Math.max(Math.cos(LH.angle - lhToBoat), 0), 8);
+      set4(O.beacons + 4, Math.sin(LH.angle), Math.cos(LH.angle), lhShark ? 0.075 : 1.0, lhShark ? 0.24 : 0.09 * (1 - 0.9 * lhFaceBoat));
+      set4(O.beaconCol, 1.0, 0.86, 0.60, lz === 0 ? 95 : 1100);   // w: chiều dài tắt dần của chùm (m); Vịnh ~1/4 bề ngang màn
+      set4(O.beaconCol + 4, lhShark ? 0 : lz === 0 ? 0.60 : lz === 1 ? 1.0 : 0.85, lz === 2 ? 0 : TW.smoothstep(0.05, 0.25, sunTrueEl), lhTrail * (lz === 0 ? 0.25 : lz === 1 ? 1 : 0.7), lhShark ? 0 : lz === 2 ? 0.10 : 0.015);
       set4(O.misc, 0, NW, TW.quality ? TW.quality.level : 1, env.seaScale);
       buf.set(waveA, O.waveA); buf.set(waveB, O.waveB);
       gl.bindBuffer(gl.UNIFORM_BUFFER, ubo);
@@ -330,6 +350,62 @@ layout(std140) uniform Env {
 uniform sampler2D uWorldMap; // unit 7 (auto-bound). RGBA16F over world xz in [-1536, 1536]^2. R = terrain height (m; <0 = seabed), G = distance to nearest shore (m, 0 on land, clamped 250), B = island mask/biome noise, A = reserved
 vec2 twWorldUV(vec2 xz){ return xz/(2.0*TW_WORLD_HALF)+0.5; }
 vec4 twWorld(vec2 xz){ return textureLod(uWorldMap, twWorldUV(xz), 0.0); }
+// ---- Hải đăng (05/12). uBeacons[0] = buồng đèn (xyz) + độ bật đèn 0..1; uBeacons[1] = hướng chùm (cos, sin), cao chùm.
+// uBeaconCol[0].rgb = màu đèn; uBeaconCol[1] = x độ đậm chùm trong sương, y lấp lánh kính ban ngày, z vệt trên nước (0 khi tự hạ chất lượng), w nhịp sương xa.
+// (uMisc.x vẫn = 0 nên các ô này không đụng tới "Heartlight" cũ của bầu trời.)
+#define uLhOn (uBeacons[0].w)
+vec3 twLhDir(){ return normalize(vec3(uBeacons[1].x, -0.030, uBeacons[1].y)); }
+float twLhR(float u){ return 1.1 + u*0.052; }
+// tán xạ của chùm sáng trong sương dọc tia nhìn O + D*t, t trong [0, tMax] (đi từ buồng đèn ra, không chiếu ngược)
+vec3 twLhBeam(vec3 O, vec3 D, float tMax){
+  if (uLhOn < 0.003) return vec3(0.0);
+  vec3 Lp = uBeacons[0].xyz, B = twLhDir(), w0 = O - Lp;
+  float b = dot(D, B), den = max(1.0 - b*b, 1e-4);
+  float s = clamp((b*dot(B, w0) - dot(D, w0))/den, 0.0, tMax);
+  vec3 P = O + D*s; float u = dot(P - Lp, B), uc = max(u, 0.0);
+  float r = twLhR(uc); vec3 q = P - Lp - B*uc;
+  // nhìn dọc trục chùm (đang bị quét qua mặt) thì tích phân tán xạ phải có trần, không thì cả màn trắng xoá
+  float k = min(exp(-dot(q, q)/(r*r))/(r*max(sqrt(den), 0.30)), 0.12)*(0.12 + 0.88*smoothstep(0.0, 90.0, s));
+  // người xem đứng trong nón chùm (chùm quay thẳng vào mắt): chỉ giữ vệt hướng về buồng đèn, không phủ sữa cả khung
+  float uo = max(dot(w0, B), 0.0); vec3 qo = w0 - B*uo; float ro = twLhR(uo);
+  float inside = exp(-dot(qo, qo)/(ro*ro*2.0))*step(2.0, uo);
+  k *= 1.0 - inside*(1.0 - pow(max(dot(D, -w0/max(length(w0), 1e-3)), 0.0), 400.0));
+  float fogT = exp(-s*uFogColor.w*0.7);
+  return uBeaconCol[0].rgb*(uLhOn*uBeaconCol[1].x*k*fogT*exp(-uc/max(uBeaconCol[0].w, 1.0))*smoothstep(-6.0, 5.0, u));
+}
+// 1 khi chùm đang hướng thẳng vào điểm X (dùng cho loé sáng và nhịp sương)
+float twLhFace(vec3 X, float sharp){
+  vec3 toX = X - uBeacons[0].xyz; vec2 h = normalize(toX.xz + vec2(1e-4));
+  return pow(max(dot(h, normalize(uBeacons[1].xy + vec2(1e-5))), 0.0), sharp);
+}
+// đốm đèn + quầng; loé khi chùm quét qua mắt. Ban ngày: một điểm kính bắt nắng.
+vec3 twLhGlow(vec3 O, vec3 D, float tMax){
+  vec3 toL = uBeacons[0].xyz - O; float dl = length(toL);
+  if (dl > tMax + 3.0) return vec3(0.0);
+  float c = dot(D, toL/dl), a2 = max(2.0*(1.0 - c), 0.0);
+  float sz = max(1.3/dl, 0.0016), fogT = exp(-dl*uFogColor.w*0.7);
+  float face = twLhFace(O, 36.0);
+  float core = exp(-a2/(sz*sz)), halo = exp(-a2/(sz*sz*(22.0 + 18.0*face))), wide = exp(-a2/0.0016);
+  vec3 lamp = uBeaconCol[0].rgb*(uLhOn*((core*1.6 + halo*0.22)*(0.55 + 4.0*face) + wide*0.05*face*uBeaconCol[1].x));
+  vec3 day = uSunColor.rgb*(uBeaconCol[1].y*(1.0 - uLhOn)*exp(-a2/(sz*sz*0.35))*0.10*(0.6 + 0.4*sin(uTime*2.3)));   // v2: chỉ một điểm lấp lánh nhỏ
+  return (lamp + day)*fogT;
+}
+// sương sát chân trời sáng lên rồi tối lại mỗi lần chùm quét về phía người chơi
+vec3 twLhPulse(vec3 O, vec3 D){
+  if (uLhOn < 0.003) return vec3(0.0);
+  vec2 toL = normalize(uBeacons[0].xz - O.xz + vec2(1e-4));
+  float near = pow(max(dot(normalize(D.xz + vec2(1e-5)), toL), 0.0), 3.0);
+  return uBeaconCol[0].rgb*(uLhOn*uBeaconCol[1].w*twLhFace(O, 5.0)*near*exp(-abs(D.y)/0.045));
+}
+// mức chùm sáng chạm tới điểm P (quạt ngang của thấu kính, dày hơn theo phương đứng)
+float twLhAt(vec3 P){
+  if (uLhOn < 0.003) return 0.0;
+  vec3 B = twLhDir(), q = P - uBeacons[0].xyz; float u = dot(q.xz, normalize(B.xz));
+  if (u < 2.0) return 0.0;
+  vec2 side = q.xz - normalize(B.xz)*u; float r = twLhR(u), rw = r*max(uBeacons[1].z, 0.05);
+  float vert = (q.y + 0.030*u)/(r*3.2 + 6.0);
+  return uLhOn*exp(-dot(side, side)/(rw*rw*1.6) - vert*vert)*(220.0*220.0/(220.0*220.0 + u*u));
+}
 `;
 
     TW.glsl.waves = `
@@ -404,6 +480,7 @@ vec3 twIrradiance(vec3 P, vec3 N){
   e += vec3(0.62, 0.74, 1.0)*(uFlash*1.5*twWrap(dot(N, Lf), 0.3));
   vec3 Ll = uLantern.xyz - P;
   e += twLanternAt(P)*twWrap(dot(N, normalize(Ll)), 0.45);
+  e += uBeaconCol[0].rgb*(twLhAt(P)*0.55*twWrap(dot(N, normalize(uBeacons[0].xyz - P)), 0.3));
   return e;
 }
 float twSpecTerm(vec3 N, vec3 V, vec3 L, float shin){ vec3 H = normalize(L+V); return pow(max(dot(N,H), 0.0), shin)*(shin+8.0)/25.0; }

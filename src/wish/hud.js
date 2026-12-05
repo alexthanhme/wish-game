@@ -1,39 +1,32 @@
 (function(){
+  // 05/12 (anh Thanh, mẫu 1): góc trái màn biển là hai viên kính mờ: xu | giỏ cá, và tâm tình Nhã + sức.
   const vi=()=>CV.i18n.lang()==='vi';
-  let portrait, meters, timer, prev='', previousFace='';
+  let host, portrait, purse, mood, coins, basket, love, stamina, prev='';
+  function span(parent,cls,html){const s=document.createElement('span');s.className=cls;if(html)s.innerHTML=html;parent.appendChild(s);return s;}
   function init(ui){
-    portrait=document.createElement('div');
-    portrait.className='w-nha';
-    const face=document.createElement('img');face.alt='Nhã';portrait.appendChild(face);
-    ui.appendChild(portrait);
-    meters=document.createElement('button');
-    meters.type='button';meters.className='w-meters';
-    for(const color of ['#65db95','#fac65a','#60baff']){
-      const bar=document.createElement('span');
-      bar.appendChild(document.createElement('i'));bar.appendChild(document.createElement('small'));
-      bar.firstChild.style.background=color;
-      meters.appendChild(bar);
-    }
-    meters.onclick=()=>{meters.classList.add('labels');clearTimeout(timer);timer=setTimeout(()=>meters.classList.remove('labels'),2000);};
-    ui.appendChild(meters);
+    host=ui;
+    const I=TW.icons||{};
+    const col=document.createElement('div');col.className='w-hudl';ui.appendChild(col);
+    purse=span(col,'k-pill w-purse');purse.setAttribute('role','status');
+    span(purse,'k-coin');coins=span(purse,'w-num');span(purse,'k-sep');
+    span(purse,'k-ic',I.basket||'');basket=span(purse,'w-num');
+    mood=span(col,'k-pill k-pill-sm w-moodpill');
+    span(mood,'k-ic',I.heart||'');love=span(mood,'w-num');span(mood,'k-sep');
+    span(mood,'k-ic',I.bolt||'');stamina=span(mood,'w-num');
+    col.hidden=true;
+    portrait=col;
   }
   function update(p,hidden){
-    meters.hidden=portrait.hidden=hidden;
+    portrait.hidden=hidden;
     if(hidden)return;
-    const h=p.family,face=TW.home.expression(TW.home.mood(),h.day);
-    if(face!==previousFace){previousFace=face;TW.home.setArt(portrait.firstChild,face);}
-    const goals=[h.debt,...['line','rod'].map(k=>TW.game.price(k)),[50,250,600][h.house],...TW.story.gifts.filter(g=>!h.jewels?.[g[0]]).map(g=>g[2])].filter(n=>n>0);
-    const goal=h.debt||Math.min(...goals)||1;
-    const values=[Math.ceil(h.stamina*100),p.coins,h.basket.length];
-    const key=[...values,h.love,goal,vi()].join('/');
+    const h=p.family,st=Math.ceil(h.stamina*100);
+    const key=[p.coins,h.basket.length,Math.round(h.love),st,vi()].join('/');
     if(prev===key)return;prev=key;
-    portrait.style.setProperty('--love',h.love+'%');
-    const labels=[(vi()?'Sức ':'Stamina ')+values[0]+'%',p.coins+(vi()?' xu':' coins'),(vi()?'Giỏ ':'Catch ')+values[2]];
-    Array.from(meters.children).forEach((row,i)=>{
-      row.firstChild.style.width=Math.min(100,100*values[i]/[100,goal,10][i])+'%';
-      row.lastChild.textContent=labels[i];
-    });
-    meters.setAttribute('aria-label',labels.join(', '));
+    coins.textContent=String(p.coins);basket.textContent=String(h.basket.length);
+    love.textContent=String(Math.round(h.love));stamina.textContent=st+'%';
+    mood.classList.toggle('w-low',h.love<=20||st<=15);
+    purse.setAttribute('aria-label',vi()?p.coins+' xu, '+h.basket.length+' cá trong giỏ':p.coins+' coins, '+h.basket.length+' fish in the basket');
+    mood.setAttribute('aria-label',vi()?'Tâm tình Nhã '+Math.round(h.love)+', sức '+st+'%':'Nhã’s mood '+Math.round(h.love)+', stamina '+st+'%');
   }
   const tips = {
     drift: ['Vùng xanh trôi nhẹ. Chạm khi kim gặp vùng xanh.', 'The green arc drifts. Tap when the needle meets it.'],
@@ -49,8 +42,8 @@
       hint = document.createElement('div');
       hint.className = 'w-reel-tip';
       hint.setAttribute('role','status');
-      const host = (portrait && portrait.parentNode) || document.body;
-      if (host && host.appendChild) host.appendChild(hint);
+      const host2 = host || document.body;
+      if (host2 && host2.appendChild) host2.appendChild(hint);
     }
     hint.textContent = tips[style][vi() ? 0 : 1];
     hint.hidden = false;

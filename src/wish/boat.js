@@ -8,6 +8,12 @@
   const R = 0.5 * SC;
   const FLOOR = -0.14 * SC * YS + LIFT, RIM = 0.105 * SC * YS + LIFT;
   const SEAT = FLOOR + 0.30, MZ = -0.30, LEAN = 0.17, HATZ = MZ + LEAN * 0.67 + 0.02;
+  // Mái chèo gác trong lòng thúng (05/12): cán tựa cạp sau bên trái ông Tư (+x), lưỡi nằm dẹt trên đáy phía trước
+  const PAD_SC = 1.15, PAD_REST = { x: 0.66, y: RIM + 0.03, z: -0.84, yaw: 0.02, pitch: -1.36 };
+  { const L = 1.36 * PAD_SC * 0.80;
+    PAD_REST.sx = PAD_REST.x; PAD_REST.sz = PAD_REST.z;
+    PAD_REST.ex = PAD_REST.x + Math.sin(PAD_REST.yaw) * L * Math.abs(Math.sin(PAD_REST.pitch));
+    PAD_REST.ez = PAD_REST.z + Math.cos(PAD_REST.yaw) * L * Math.abs(Math.sin(PAD_REST.pitch)); }
   const ACC = 3.75, DRAG = 1.12, WINDK = 0.016; // chèo nhanh đúng 1,5 lần bản cũ (2.5 -> 3.75 m/s², giữ DRAG)
 
   const lin = (hex) => [1, 3, 5].map((i) => Math.pow(parseInt(hex.slice(i, i + 2), 16) / 255, 2.2));
@@ -133,7 +139,10 @@ void main(){ vec4 w = uModel*vec4(aPos, 1.0); vP = w.xyz; vN = mat3(uModel)*aNrm
 #include <fog>
 in vec3 vP; in vec3 vN; in vec4 vC; in vec3 vL; out vec4 o;
 uniform vec3 uInner;
+uniform sampler2D uSticker;
+uniform float uHasSticker;
 uniform float uBilge;
+uniform float uPadRest;
 const float R = ${R.toFixed(4)}, FLOOR = ${FLOOR.toFixed(4)}, RIM = ${RIM.toFixed(4)};
 float K(float a){ return step(abs(vC.a - a), 0.04); }
 float hh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7)))*43758.5453); }
@@ -152,26 +161,37 @@ void main(){
     vec2 pw = vec2(an*R, vL.y*1.25)*F, pf = vL.xz*F;
     float aa = clamp(1.0 - 1.6*max(fwidth(pf.x), fwidth(pf.y)), 0.0, 1.0);
     float w = mix(0.75, mix(wv(pf), wv(pw), wall), aa);
-    float tone = 0.78 + 0.44*hh(floor(mix(pf, pw, step(0.5, wall))));
+    float tone = mix(1.0, 0.78 + 0.44*hh(floor(mix(pf, pw, step(0.5, wall)))), aa);
     alb = mix(alb, uInner, inside);
-    alb *= mix(mix(0.62, 0.34, inside), 1.0, w)*mix(1.0, tone, 0.5 + 0.5*inside);
+    alb *= mix(mix(0.62, 0.22, inside), 1.0, w)*mix(1.0, tone, 0.5 + 0.5*inside);
     alb *= mix(1.0, mix(0.48, 1.0, smoothstep(FLOOR, RIM, vL.y)), inside);
     // vệt ướt sẫm quanh mớn nước ngoài + vệt nước đọng trong lòng thúng khi sóng tràn
     float wetOut = (1.0 - inside)*smoothstep(0.15, -0.02, vL.y);
     float wetIn = inside*step(0.003, uBilge)*(1.0 - smoothstep(FLOOR + uBilge - 0.01, FLOOR + uBilge + 0.05, vL.y));
     alb *= 1.0 - 0.44*wetOut - 0.42*wetIn;
-    rough = mix(0.9, 0.35, wetIn); spec = mix(0.006, 0.08, wetIn);
+    float wet = max(wetIn, wetOut*.85);
+    rough = mix(0.9, 0.34, wet); spec = mix(0.008, 0.075, wet);
   } else if (K(0.4) > 0.5) {
     float lash = smoothstep(0.955, 0.985, abs(sin(an*8.0)));
     alb *= 0.88 + 0.24*hh(floor(vec2(an*26.0, 2.0)));
     alb = mix(alb, alb*0.3, lash); rough = 0.86;
+    // v6: đêm thì cạp tre trầm theo sáng trời, chỉ đoạn gần đèn bão còn giữ sắc ấm
+    vec3 toLanA = uLantern.xyz - vP;
+    float nearLan = exp(-dot(toLanA, toLanA)/0.28)*step(0.02, uLantern.w);
+    float nightR = (1.0 - smoothstep(0.15, 0.65, uDawn))*(1.0 - nearLan);
+    alb = mix(alb, vec3(dot(alb, vec3(0.3, 0.55, 0.15)))*vec3(1.0, 0.93, 0.84), 0.45*nightR)*(1.0 - 0.50*nightR);
   } else if (K(0.2) > 0.5) {
-    vec2 q = vec2(vL.x + vL.z*0.6, vL.y)*320.0;
-    alb *= 0.84 + 0.16*sin(q.x)*sin(q.y);
-    alb *= 0.72 + 0.28*smoothstep(-0.5, 0.7, N.y);
-    rough = 0.97; spec = 0.005;
+    vec2 q = vec2(vL.x + vL.z*0.6, vL.y)*300.0;
+    vec2 footprint = fwidth(q);
+    float weave = sin(q.x)*sin(q.y)*(1.0 - smoothstep(1.0, 3.14, max(footprint.x, footprint.y)));
+    alb *= 0.93 + 0.07*weave;
+    // Chuyển sắc vải tự nhiên: vai đón nắng nhẹ hơn, eo & nách tối sâu tạo khối
+    float upper = smoothstep(0.06, 0.48, vL.y);
+    float hatAO = 1.0 - 0.28*smoothstep(0.40, 0.56, vL.y)*smoothstep(0.26, 0.04, abs(vL.x));
+    alb *= mix(0.60, 1.16, upper)*hatAO*(0.76 + 0.24*smoothstep(-0.5, 0.75, N.y));
+    rough = 0.94; spec = 0.010;
   } else if (K(0.3) > 0.5) {
-    rough = 0.78; spec = 0.032; alb *= 0.85 + 0.15*smoothstep(-0.4, 0.6, N.y);
+    rough = 0.72; spec = 0.042; alb *= 0.84 + 0.16*smoothstep(-0.4, 0.65, N.y);
   } else if (K(0.6) > 0.5) {
     float ring = 0.5 + 0.5*sin(vL.y*300.0), streak = hh(vec2(floor(atan(vL.z - (${(HATZ - MZ + .025).toFixed(4)}), vL.x)*14.0), 3.0));
     alb *= (0.8 + 0.2*ring)*(0.78 + 0.34*streak)*mix(1.0, 0.4, inside); rough = 0.92;
@@ -180,16 +200,54 @@ void main(){
   } else if (K(0.85) > 0.5) {
     rough = 0.16; spec = 0.28;
   }
-  if (K(.78) > .5) {
-    vec2 check = smoothstep(vec2(.46),vec2(.54),fract(vec2(vL.x*31.0,vL.y*39.0)));
-    alb *= .57 + .35*(check.x+check.y);
+  if (uHasSticker > .5 && K(.5) > .5 && rr > .85 && inside < .5) {
+    vec2 uv=vec2((fract((an+1.27)*.477465+.5)-.5)*2.5+.5,(RIM-.045-vL.y)/.32);
+    if(all(greaterThanEqual(uv,vec2(0))) && all(lessThanEqual(uv,vec2(1)))) {
+      vec4 paint=texture(uSticker,uv);
+      alb=mix(alb,pow(paint.rgb,vec3(2.2))*.9,paint.a);
+    }
   }
   vec3 c = twLight(vP, N, V, alb, rough, spec);
-  float cloth = max(max(K(.2),K(.3)),K(.78));
+  if(K(.4)>.5){
+    // cạp: đèn lồng chỉ ấm đoạn gần đèn, phần còn lại theo trời
+    vec3 toLanR = uLantern.xyz - vP;
+    c -= alb*twLanternAt(vP)*twWrap(dot(N, normalize(toLanR)), 0.45)*(1.0 - exp(-dot(toLanR, toLanR)/0.06));
+  }
+  if(K(.5)>.5 && inside>.5){
+    // v5: lòng thúng không tự phát sáng nữa. Đèn lồng chỉ ấm một góc quanh đèn, phần còn lại lấy sáng trời;
+    // người + nón che sáng trời xuống đáy (bóng mềm), sát chân vách tối hơn để vành có độ dày.
+    vec3 toLan = uLantern.xyz - vP; float dl2 = dot(toLan, toLan);
+    vec3 lan = alb*twLanternAt(vP)*twWrap(dot(N, normalize(toLan)), 0.45);
+    c -= lan*(1.0 - 0.85*exp(-dl2/0.05));
+    float floorK = 1.0 - smoothstep(FLOOR + 0.02, FLOOR + 0.16, vL.y);
+    vec2 man = vL.xz - vec2(-0.10, ${(MZ + 0.20).toFixed(3)}), hat = vL.xz - vec2(-0.16, ${(HATZ + 0.30).toFixed(3)});
+    float occ = max(0.55*exp(-dot(man, man)/0.030), 0.50*exp(-dot(hat*vec2(1.0,1.4), hat*vec2(1.0,1.4))/0.090))*floorK;
+    // bóng tiếp xúc mềm của mái chèo đang gác trong lòng thúng
+    vec2 pa = vec2(${PAD_REST.sx.toFixed(3)}, ${PAD_REST.sz.toFixed(3)}), pb = vec2(${PAD_REST.ex.toFixed(3)}, ${PAD_REST.ez.toFixed(3)}), pq = vL.xz - pa;
+    vec2 pd = pq - (pb - pa)*clamp(dot(pq, pb - pa)/dot(pb - pa, pb - pa), 0.0, 1.0);
+    occ = max(occ, uPadRest*0.40*exp(-dot(pd, pd)/0.006)*(1.0 - smoothstep(FLOOR + 0.05, FLOOR + 0.45, vL.y)));
+    float foot = smoothstep(0.80, 0.98, rr/R)*floorK;
+    c *= (1.0 - occ)*(1.0 - 0.35*foot);
+    float braid=.5+.5*sin(vL.y*119.+sin(an*70.)*.7);
+    c += uInner*(0.012 + 0.010*braid)*(1.0 - occ);
+  }
+  if(K(.2)>.5){
+    // Nếp áo mềm dọc lưng, nếp chéo từ bả vai và nếp tụ nhẹ ở eo
+    float torsoMask = smoothstep(.02, .14, vL.y)*smoothstep(.54, .44, vL.y);
+    float backMask = 1.0 - smoothstep(-.06, .08, vL.z);
+    float drape = sin(vL.y*22.0 - abs(vL.x)*19.0 + 0.6*sin(vL.x*14.0));
+    float waistFold = sin(vL.x*26.0 + vL.y*12.0)*smoothstep(.26, .04, vL.y);
+    float spineShadow = exp(-abs(vL.x)*15.0)*smoothstep(.10, .38, vL.y);
+    c *= 1.0 + torsoMask*backMask*(0.13*drape + 0.08*waistFold - 0.18*spineShadow);
+  }
+  float cloth = max(K(.2),K(.3));
+  float fres = pow(1.0 - max(0.0, dot(N, V)), 2.5);
+  vec3 rimTint = mix(vec3(.12, .20, .24), vec3(.42, .38, .28), smoothstep(-.1, .7, N.y));
+  c += cloth*(alb*.32 + rimTint*.28)*fres;
   vec3 lamp = normalize(uLantern.xyz-vP);
-  c += cloth*alb*(.22 + vec3(1.0,.41,.12)*uLantern.w*max(0.,dot(N,lamp))*.85);
+  c += cloth*alb*(.08 + vec3(1.0,.46,.16)*uLantern.w*max(0.,dot(N,lamp))*.60);
   c = c/(1.0 + 1.05*max(c.r, max(c.g, c.b)));
-  c = mix(c, vec3(dot(c, vec3(0.3, 0.55, 0.15)))*vec3(1.06, 0.98, 0.86), 0.18 + 0.20*inside)*mix(1.0, 0.80, inside);
+  c = mix(c, vec3(dot(c, vec3(0.3, 0.55, 0.15)))*vec3(1.04, 0.98, 0.90), 0.18 + 0.42*inside*K(.5))*mix(1.0, 0.72, inside*K(.5));
   c += vC.rgb*emis*(2.2 + 9.0*uLantern.w);
   o = vec4(twFog(c, vP), 1.0);
 }`;
@@ -355,7 +413,7 @@ void main(){
   const torso = M.create(), paddle = M.create(), partModel = M.create();
   const rodFrame = {points: []};
   function addArm(b, sh, hd, side) {
-    const L1 = 0.27, L2 = 0.255;
+    const L1 = 0.31, L2 = 0.29;
     let dx = hd[0] - sh[0], dy = hd[1] - sh[1], dz = hd[2] - sh[2];
     let d = Math.hypot(dx, dy, dz) || 1e-4;
     const maxD = (L1 + L2) * 0.985;
@@ -363,28 +421,46 @@ void main(){
     const ux = dx / d, uy = dy / d, uz = dz / d;
     const cosA = TW.clamp((L1 * L1 + d * d - L2 * L2) / (2 * L1 * d), -1, 1);
     const sinA = Math.sqrt(Math.max(0, 1 - cosA * cosA));
-    // Hướng khuỷu tay tự nhiên: trĩu xuống dưới và mở nhẹ sang hai bên sườn
-    let px = side * 0.44, py = -0.86, pz = -0.22;
+    // Hướng khuỷu tay tự nhiên: mở rộng sang hai bên và hơi lùi để tách rõ khỏi thân áo
+    let px = side * 1.40, py = -0.80, pz = -0.30;
     const dot = px * ux + py * uy + pz * uz;
     px -= ux * dot; py -= uy * dot; pz -= uz * dot;
     const pl = Math.hypot(px, py, pz) || 1; px /= pl; py /= pl; pz /= pl;
     const el = [sh[0] + (ux * cosA + px * sinA) * L1, sh[1] + (uy * cosA + py * sinA) * L1, sh[2] + (uz * cosA + pz * sinA) * L1];
-    const cuff = mix3(el, hd, 0.15);
-    b.segment(sh, el, 0.085, 0.068, C.shirt, 7, 0.2);
-    b.sphere(sh, 0.086, C.shirt, 7, 0.2);
-    b.sphere(el, 0.058, C.shirt, 7, 0.2);
-    b.segment(el, cuff, 0.056, 0.052, C.shirt, 7, 0.2);
-    b.segment(cuff, hd, 0.052, 0.032, C.skin, 6, 0.3);
-    b.sphere(hd, 0.047, C.skin, 6, 0.3);
+    const cuff = mix3(sh, el, 0.58), cuffEnd = mix3(sh, el, 0.67);
+    const sleeveDark = mul(C.shirt, 0.84), cuffCol = mul(C.shirt, 0.72);
+    b.sphere(sh, 0.068, C.shirt, 12, 0.2);
+    b.segment(sh, cuff, 0.076, 0.062, sleeveDark, 12, 0.2);
+    b.segment(cuff, cuffEnd, 0.066, 0.064, cuffCol, 12, 0.2);
+    b.segment(cuffEnd, el, 0.050, 0.045, C.skin, 8, 0.3);
+    b.sphere(el, 0.047, C.skin, 8, 0.3);
+    b.segment(el, hd, 0.045, 0.030, C.skin, 8, 0.3);
+    b.sphere(hd, 0.042, C.skin, 8, 0.3);
   }
 
+  let stickerTexture, stickerId;
+  function setSticker(id) {
+    const art = CV.data.boatStickers.paint(id);
+    stickerId = art ? id : null;
+    if (!stickerTexture) return;
+    gl.bindTexture(gl.TEXTURE_2D, stickerTexture);
+    if (art) gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,art);
+    else gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4));
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  }
   function init() {
     gl = TW.gl;
+    stickerTexture = gl.createTexture();
+    setSticker(TW.q.get('sticker') || stickerId);
+    TW.sharkScene?.init(builder, lathe, tube);
+    TW.lighthouse?.init(builder, lathe, tube);
     const ALB = TW.qf('alb', 0.4), MT = PAL.materials, col = (hex, k) => mul(lin(hex), ALB * (k || 1));
-    C.boat = col(MT.hullOuter.color, 1.72); C.inner = col(MT.hullInner.color, 1.32); C.rim = col(MT.hullRim.accent, 0.48); C.bench = col(MT.bench.color);
-    C.shirt = col('#ad704a', 1.45); C.pants = col('#66574c'); C.skin = col('#c78d62', 1.35);
+    C.boat = col(MT.hullOuter.color, 1.72); C.inner = col('#9a7a58', 1.05); C.rim = col(MT.hullRim.accent, 0.48); C.bench = col(MT.bench.color);
+    C.shirt = col('#3f7276', 1.26); C.pants = col('#313e56', 1.05); C.skin = col('#c6885c', 1.32);
     C.hat = col(MT.hat.color, 0.5); C.beard = col('#d5d0be', 1.4);
-    C.scarf = col('#5bb3ab', 1.5);
     C.rod = col(MT.rod.color, 0.92); C.rodNode = col(MT.rod.shade, 0.72); C.wrap = col(PAL.rodWrap || '#261c15', 0.8); C.pole = col(MT.lanternPole.color);
     C.bobber = lin(PAL.bobber); C.shadow = lin(PAL.fishShadow); C.gold = lin(PAL.gold); C.foam = lin(PAL.foam);
     C.tension = PAL.tension.map(lin);
@@ -411,7 +487,8 @@ void main(){
     }
 
     const rim = []; for (let i = 0; i <= 8; i++) { const a = (i / 8) * Math.PI * 2; rim.push([R + 0.045 * Math.cos(a), RIM + 0.04 * Math.sin(a)]); }
-    lathe(b, rim, 0, 0, 0, C.rim, 48, 0.4); // cạp tre buộc lạt mây
+    const binding = col('#469f94', 1.5), cane = col('#d4a16b', .82);
+    lathe(b, rim, 0, 0, 0, (_, s) => s % 12 < 3 ? binding : cane, 72, 0.4); // cạp tre buộc lạt mây
 
     // Ghế ván ngang + giỏ tre đựng cá bên sườn trái
     const sy = SEAT;
@@ -419,11 +496,51 @@ void main(){
     lathe(b, [[0.001, 0], [0.15, 0.01], [0.18, 0.12], [0.14, 0.24], [0.16, 0.27]], -0.58, FLOOR + 0.04, 0.18, C.bench, 12, 0.5);
 
     // Thân ông lão, chân trần, đầu, râu bạc, nón lá (hai tay dựng động theo cần câu ở poseMesh)
+    // A short coil of spare line in the basket, readable against the dark hull.
+    for(let ring=0;ring<3;ring++){
+      const r=.105+.018*ring;
+      for(let i=0;i<16;i++){
+        const t=i*Math.PI/8, next=t+Math.PI/8;
+        tube(b,[-.58+r*Math.cos(t),FLOOR+.317,.18+r*Math.sin(t)],
+          [-.58+r*Math.cos(next),FLOOR+.317,.18+r*Math.sin(next)],.009,.009,C.hat,4,.7);
+      }
+    }
     const upper = builder();
     let i0 = 0;
-    lathe(upper, [[.21,-.055],[.205,.07],[.18,.21],[.214,.37],[.23,.44],[.195,.49],[.082,.54]],
-      0, 0, 0, C.shirt, 12, .2);
-    squash(upper, 0, 0, 0, 0, 1.17, .77, LEAN);
+    const shirtDeep = mul(C.shirt, 0.72), shirtMid = C.shirt, shirtTop = mul(C.shirt, 1.14);
+    const torsoProf = [
+      [.185,-.045],[.195,-.012],[.162,.075],[.136,.165],[.144,.255],
+      [.174,.345],[.208,.410],[.212,.448],[.188,.480],[.135,.506],[.078,.524]
+    ];
+    lathe(upper, torsoProf, 0, 0, 0, (i, s) => {
+      const t = i / (torsoProf.length - 1);
+      const ang = (s / 28) * Math.PI * 2;
+      const backShade = 0.90 + 0.10 * Math.sin(ang);
+      const base = t < 0.45 ? mix3(shirtDeep, shirtMid, t / 0.45) : mix3(shirtMid, shirtTop, (t - 0.45) / 0.55);
+      return mul(base, backShade);
+    }, 28, .2);
+    // Tạo dáng vai tròn dốc, eo gọn và lưng hơi còng tự nhiên của ngư phủ
+    for (let i = 0; i < upper.p.length / 3; i++) {
+      let x = upper.p[i * 3], y = upper.p[i * 3 + 1], z = upper.p[i * 3 + 2];
+      const u = TW.saturate((y + 0.045) / 0.57);
+      const sx = 1.04 + 0.24 * Math.sin(u * Math.PI * 0.92);
+      const sz = 0.84 + 0.14 * Math.sin(u * Math.PI);
+      // Lưng cong còng nhẹ về phía trước ở phần vai trên, rãnh sống lưng nhẹ phía sau
+      const hunch = (LEAN + 0.04) * y + 0.048 * Math.sin(u * Math.PI) * u;
+      const slopeDrop = -0.028 * TW.smoothstep(0.55, 0.96, u) * TW.smoothstep(0.06, 0.24, Math.abs(x));
+      const spineRecess = z < 0 ? 0.016 * Math.exp(-x * x * 95) * Math.sin(u * Math.PI) : 0;
+      upper.p[i * 3] = x * sx;
+      upper.p[i * 3 + 1] = y + slopeDrop;
+      upper.p[i * 3 + 2] = z * sz + hunch + spineRecess;
+      const nx = upper.n[i * 3] / sx, nz = upper.n[i * 3 + 2] / sz;
+      const ny = upper.n[i * 3 + 1] - (LEAN + 0.09 * u) * nz;
+      const l = Math.hypot(nx, ny, nz) || 1;
+      upper.n[i * 3] = nx / l; upper.n[i * 3 + 1] = ny / l; upper.n[i * 3 + 2] = nz / l;
+    }
+    // Đai cổ áo & gấu áo tách khối với quần
+    const collar = col('#2b555c', 1.1);
+    lathe(upper, [[.086,.495],[.094,.512],[.084,.530],[.068,.534]], 0, 0, .105, collar, 20, .2);
+    lathe(upper, [[.175,-.030],[.198,-.018],[.192,.004],[.165,.012]], 0, 0, -.005, mul(C.shirt, 0.64), 22, .2);
     for (const sgn of [-1, 1]) {
       const hip = [0.1 * sgn, sy + 0.05, MZ + 0.05], knee = [.265 * sgn, sy + .30, MZ + .36], ankle = [.22 * sgn, FLOOR + .09, MZ + .47], shin = mix3(knee, ankle, .18);
       tube(b, hip, knee, .107, .084, C.pants, 7, 0.2); tube(b, knee, shin, .089, .075, C.pants, 7, 0.2);
@@ -433,24 +550,36 @@ void main(){
       lathe(b, ball(0.05, 4), ankle[0], FLOOR + 0.045, ankle[2] + 0.06, C.skin, 6, 0.3);
       squash(b, i0, ankle[0], 0, ankle[2] + 0.06, 0.85, 1.8, 0);
     }
-    // Upper body pivots at the hips; head and scarf follow the same shoulder turn.
+    // Upper body pivots at the hips; head and neck follow the same shoulder turn.
     const hz = HATZ - MZ + .025;
-    tube(upper, [0,.50,.09], [0,.69,hz], .069,.062, C.skin, 8,.3);
-    lathe(upper, [[.064,0],[.105,.02],[.11,.073],[.09,.09]],0,.484,.083,C.scarf,10,.78);
-    tube(upper, [-.065,.54,-.004],[-.143,.32,-.072],.048,.040,C.scarf,5,.78);
-    lathe(upper, [[.057,-.12],[.105,-.068],[.119,.017],[.109,.09],[.05,.12]],0,.737,hz,C.skin,10,.3);
-    lathe(upper, [[.066,-.07],[.104,-.045],[.116,.027],[.085,.065]],0,.755,hz-.028,C.beard,10,0);
+    tube(upper,[.014,.49,.15],[.014,.365,.205],.010,.010,collar,8,.2);
+    for (const y of [.455,.405]) lathe(upper,ball(.010,4),.014,y,.17+(.455-y)*.43,C.hat,8);
+    // Cổ ngắn, to, thuôn vào vai (05/12, anh Thanh: cổ đang dài): chân cổ chìm trong cổ áo, đỉnh cổ vừa chạm hàm
+    tube(upper, [0,.47,.085], [0,.585,hz-.012], .088,.060, C.skin, 10,.3);
+    const headStart = upper.p.length;
+    lathe(upper, [[.057,-.12],[.105,-.068],[.119,.017],[.109,.09],[.05,.12]],0,.737,hz,C.skin,18,.3);
+    lathe(upper, [[.066,-.07],[.104,-.045],[.116,.027],[.085,.065]],0,.755,hz-.048,C.beard,16,0);
     lathe(upper, [[.006,-.107],[.047,-.069],[.071,.008],[.042,.038]],0,.685,hz+.08,C.beard,8,0);
     lathe(upper, [[.022,-.023],[.032,-.006],[.014,.034]],0,.738,hz+.111,C.skin,7,.3);
     for (const side of [-1,1]) {
+      lathe(upper,ball(.010,5),side*.053,.753,hz+.102,C.pants,8,0);
       lathe(upper,ball(.029,3),side*.11,.729,hz+.012,C.skin,6,.3);
       tube(upper,[side*.025,.76,hz+.106],[side*.073,.757,hz+.087],.005,.004,C.pants,5,0);
       tube(upper,[side*.025,.776,hz+.111],[side*.076,.78,hz+.083],.012,.007,C.beard,5,0);
-      tube(upper,[side*.052,.635,hz+.05],[side*.185,.839,hz],.009,.009,C.pants,5,0);
+      tube(upper,[side*.052,.635,hz+.05],[side*.175,.772,hz-.01],.009,.009,C.pants,5,0);
     }
-    const brimScale = 1.22;
+    const brimScale = 1.10;
     lathe(upper, [[.315*brimScale,0],[.305*brimScale,.012],[.16*brimScale,.10],[.001,.185]],
-      0,.843,hz,C.hat,22,.6);
+      0,.772,hz-.01,C.hat,32,.6);   // nón đội sụp tới ngang trán: vành che gáy
+    // Seat the head naturally above the collar. Keep the broad leaf hat silhouette.
+    // Hạ cả đầu + nón xuống sát vai rồi cúi đầu nhẹ về trước (khớp lưng còng); vành nón che gần hết gáy
+    const HEAD_DROP = .078, NOD = .20, py = .60, pz = hz, cN = Math.cos(NOD), sN = Math.sin(NOD);
+    for (let i = headStart; i < upper.p.length; i += 3) {
+      const dy = upper.p[i + 1] + .009 - HEAD_DROP - py, dz = upper.p[i + 2] - pz;
+      upper.p[i + 1] = py + dy * cN - dz * sN; upper.p[i + 2] = pz + dz * cN + dy * sN + .012;
+      const ny = upper.n[i + 1], nz = upper.n[i + 2];
+      upper.n[i + 1] = ny * cN - nz * sN; upper.n[i + 2] = nz * cN + ny * sN;
+    }
     torsoMesh = upper.mesh();
     // Short one-handed paddle; the other hand keeps the rod in its existing grip.
     const wood = builder();
@@ -639,7 +768,7 @@ void main(){
     if (S.phase === 'paused') return;
     const inp = (TW.game && TW.game.input) || { mx: 0, mz: 0, anchored: false };
     const rg = rigOf(), b = S.boat, wspd = S.wind.speed * (1 + S.wind.gust);
-    const pm = Math.min(1, Math.hypot(inp.mx, inp.mz));
+    const pm = TW.q.get('rowdemo') === '1' ? 1 : Math.min(1, Math.hypot(inp.mx, inp.mz));   // rowdemo=1 chỉ để chụp ảnh kiểm tra
     st.pad = TW.damp(st.pad, pm, 5.5, dt);
 
     env.wave(st.px, st.pz, w0);
@@ -673,7 +802,7 @@ void main(){
     const tens = rg && rg.fighting ? rg.tension : 0;
 
     // Thúng tre nhẹ nổi cao trên đầu sóng; chỉ hơi khẳm xuống khi có nước đọng trong lòng
-    const ty = 0.38 * hC + 0.155 * (hF + hB + hR + hL) + 0.015 * st.pad - st.bilge * 0.34;
+    const ty = 0.38 * hC + 0.155 * (hF + hB + hR + hL) + 0.015 * st.pad + .012 * Math.sin(S.time * 1.75) - st.bilge * 0.34;
     const tp = -Math.atan2(hF - hB, 2 * d) * 0.92 + 0.055 * tens + 0.020 * st.pad * Math.sin(st.wob);
     const tr = Math.atan2(hR - hL, 2 * d) * 0.92 + 0.040 * st.pad * Math.cos(st.wob);
 
@@ -827,11 +956,12 @@ void main(){
     const sy = Math.sin(rodYaw), cy = Math.cos(rodYaw), ce = Math.cos(elev), se = Math.sin(elev);
     const axX = sy * ce, axY = se, axZ = cy * ce;
 
-    // Hai tay nắm cán cần đúng thực tế: đưa chếch ra phía trước thân người để lộ rõ thế cầm 2 tay dưới vành nón lá
+    // Hai tay nắm cán cần đúng thực tế: đưa chếch ra phía phải-trước để thấy rõ hai cánh tay tách thân và khuỷu gập
     const sy0 = SEAT;
-    const butt = [0.06 + sy * 0.08, sy0 + 0.24, MZ + 0.30];
-    const hdL = [butt[0] + axX * 0.11, butt[1] + axY * 0.11, butt[2] + axZ * 0.11];
-    const hdR = [butt[0] + axX * 0.37, butt[1] + axY * 0.37, butt[2] + axZ * 0.37];
+    // v5: tay phải vươn ra nắm cần (khuỷu lộ ngoài thân khi nhìn từ sau), tay trái tì lên đùi
+    const butt = [-0.36 + sy * 0.05, sy0 + 0.15, MZ + 0.20];
+    const hdR = [butt[0] + axX * 0.17, butt[1] + axY * 0.17, butt[2] + axZ * 0.17];
+    const hdL = [0.17, sy0 + 0.215, MZ + 0.25];
 
     // Độ uốn cong parabol của ngọn cần trúc khi cá kéo (gốc cần cứng, ngọn cong vút hướng xuống mặt nước)
     const pullLoad = on ? (rg.fighting ? 0.22 + 0.72 * tens + 0.24 * rg.pull : rg.grace ? 0.52 : ld ? 0.32 : 0.04) : 0.02;
@@ -852,22 +982,35 @@ void main(){
     // Dựng lưới động 3D: hai cánh tay + cần trúc tròn có đốt + khoen đầu cần
     poseB.clear();
     rowing = !on && st.pad > .08;
+    // 0 = gác trong thúng, 1 = đang chèo; ~0.3 s: tay với lấy cán trước, rồi chèo mới nhấc lên (thả ra thì ngược lại)
+    st.rowK = TW.damp(st.rowK || 0, rowing ? 1 : 0, 9.5, Math.min(dt || 1 / 60, 0.1));
+    const rk = st.rowK, padK = TW.smoothstep(0.30, 1.0, rk), reachK = TW.smoothstep(0.0, 0.45, rk);
     const stroke = Math.sin(st.wob), lift = Math.cos(st.wob);
+    const breath = Math.sin(S.time * 1.85), sway = Math.sin(S.time * 1.15);
     const turn = rowing ? .40 * stroke * st.pad : rodYaw * .18;
-    const lean = on && rg.fighting ? -.18 - .18 * tens : rowing ? .11 * lift : .028 * Math.sin(S.time * 1.65);
-    M.fromTRS(torso, 0, SEAT, MZ, turn, lean, 0);
-    const shL = M.transformPoint(torso, [-.232,.437,.071]);
-    const shR = M.transformPoint(torso, [.232,.437,.071]);
-    let grip = hdL;
-    if (rowing) {
-      grip = [-.48, SEAT+.50+.075*lift, MZ+.22+.21*stroke];
-      M.fromTRS(paddle, ...grip, -.35*stroke, -.40*stroke, -.92+.12*lift);
-    }
-    addArm(angler, shL, grip, -1);
-    addArm(angler, shR, hdR, 1);
+    const lean = on && rg.fighting ? -.18 - .18 * tens : rowing ? .11 * lift : .07 + .034 * breath;
+    M.fromTRS(torso, 0, SEAT + 0.007 * breath, MZ, turn + .13, lean, -.055 + .022 * sway);
+    const shL = M.transformPoint(torso, [-.242,.425,.088]);
+    const shR = M.transformPoint(torso, [.242,.425,.088]);
+    // tay phải giữ cần nên tay trái (phía +x) chèo; mái chèo luôn có mặt, nội suy giữa chỗ gác và nhịp chèo
+    const rowG = [.48, SEAT+.60+.20*lift, MZ+.22+.21*stroke];   // nhịp về nhấc lưỡi khỏi nước, cuối nhịp kéo cắm xuống
+    const pp = [PAD_REST.x + (rowG[0] - PAD_REST.x)*padK, PAD_REST.y + (rowG[1] - PAD_REST.y)*padK, PAD_REST.z + (rowG[2] - PAD_REST.z)*padK];
+    M.fromTRS(paddle, pp[0], pp[1], pp[2], PAD_REST.yaw + (.35*stroke - PAD_REST.yaw)*padK, PAD_REST.pitch + (-.40*stroke - PAD_REST.pitch)*padK, (1.08+.16*lift)*padK, PAD_SC, PAD_SC, PAD_SC);
+    st.padRest = 1 - padK;
+    // lưỡi chèo chạm nước ở cuối nhịp: một gợn bọt nhỏ khi lưỡi vừa cắm xuống (dùng hạt bọt sẵn có)
+    if (padK > 0.9) {
+      const bw = M.transformPoint(model, M.transformPoint(paddle, [0, -1.22, 0]));
+      const depth = env.seaHeight(bw[0], bw[2]) - bw[1];
+      st.padDepth = depth;
+      if (depth > 0.0 && !st.bladeWet && TW.fx) TW.fx.emit('spray', bw[0], bw[1] + depth + 0.03, bw[2], { n: 7, up: 0.9, spread: 0.7, life: 0.6 });
+      st.bladeWet = depth > 0.0;
+    } else st.bladeWet = false;
+    const grip = reachK > 0.001 ? mix3(hdL, pp, reachK) : hdL;
+    addArm(angler, shR, grip, 1);
+    addArm(angler, shL, hdR, -1);
 
-    angler.segment(butt, hdL, 0.020, 0.019, C.rodNode, 7, 0.7);
-    angler.segment(hdL, hdR, 0.019, 0.017, C.wrap, 7, 0.4);
+    angler.segment(butt, mix3(butt, hdR, 0.55), 0.021, 0.019, C.rodNode, 7, 0.7);
+    angler.segment(mix3(butt, hdR, 0.55), hdR, 0.019, 0.017, C.wrap, 7, 0.4);
     rodFrame.butt = butt; rodFrame.hdL = hdL; rodFrame.points[0] = p0;
     let prev = p0, prevR = 0.0165;
     const NSEG = 14;
@@ -977,18 +1120,20 @@ void main(){
 
   // ---------------------------------------------------------------- vẽ
   function draw() {
+    TW.lighthouse?.draw();
     TW.boatMatrix(model);
     gl.disable(gl.CULL_FACE);
     prog.use().setMat4('uModel', model);
     prog.set3fv('uInner', C.inner);
-    prog.set1f('uBilge', st.bilge);
+    prog.set1f('uBilge', st.bilge).set1f('uPadRest', st.padRest === undefined ? 1 : st.padRest);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, stickerTexture);
+    prog.set1i('uSticker',0).set1f('uHasSticker',stickerId ? 1 : 0);
     hullMesh.draw();
+    prog.set1f('uHasSticker',0);
     prog.setMat4('uModel', M.multiply(partModel, model, torso));
     torsoMesh.draw();
-    if (rowing) {
-      prog.setMat4('uModel', M.multiply(partModel, model, paddle));
-      paddleMesh.draw();
-    }
+    prog.setMat4('uModel', M.multiply(partModel, model, paddle));
+    paddleMesh.draw();
     prog.setMat4('uModel', model);
     angler.draw();
     if (poseMesh.count > 0) poseMesh.draw();
@@ -1028,7 +1173,7 @@ void main(){
       M.fromTRS(gheModel, ghe.x, ghe.y, ghe.z, ghe.heading, ghe.pitch, ghe.roll);
       if (sc < 0.999) M.multiply(gheModel, gheModel, M.scaling(tmpM, sc, sc, sc));
       prog.use().setMat4('uModel', gheModel);
-      prog.set1f('uBilge', 0);
+      prog.set1f('uBilge', 0).set1f('uPadRest', 0);
       gheMesh.draw();
     }
     gl.enable(gl.CULL_FACE);
@@ -1051,6 +1196,7 @@ void main(){
   }
 
   function drawDecals() {
+    if (TW.sharkScene) { TW.sharkScene.draw(); return; }
     const rg = rigOf(), hl = TW.game && TW.game.halo, rigOn = !!(rg && rg.active && rg.flight >= 1);
     const gheWake = ghe.on && ghe.edgeK > 0.05;
     if (!rigOn && !(hl && hl.k > 0.01) && !gheWake) return;
@@ -1147,7 +1293,7 @@ void main(){
   }
 
   TW.boat = {
-    init, update, draw, reset, articulatedMesh, rodFrame,
+    init, update, draw, reset, articulatedMesh, rodFrame, setSticker,
     rest: st, bobber: bob, tip, radius: R, rim: RIM, horizonGhe: ghe,
     bilge() { return st.bilge; },
     moveTo(x, z, heading) { reset(x, z, heading === undefined ? st.heading : heading); },

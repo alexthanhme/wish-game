@@ -111,7 +111,7 @@ vec3 twRainbowSpec(float t){
 }
 
 // Full-quality sky radiance for a unit view direction (10 noise fetches).
-vec3 twSky(vec3 dir){
+vec3 twSky(vec3 dir, float zone){
   vec3 d = normalize(dir);
   vec3 fogc = twFogColor(d);
   float y = clamp(d.y, 0.0, 1.0);
@@ -197,11 +197,11 @@ vec3 twSky(vec3 dir){
   back += uMoonColor.rgb*((0.24*exp(-mo*3.0) + 0.14*exp(-mo*0.85) + 0.07*exp(-mo*0.26))*(1.0 - mdisc)*mfront*(1.0 - 0.85*smoothstep(0.15, 0.45, uDawn)));
   // the sun: clear glowing solar disc + warm golden/sunset corona
   float sr = sqrt(max(2.0*(1.0 - sdr), 0.0))/0.033, so = max(sr - 1.0, 0.0), sK = length(uSunColor.rgb)*0.14*step(-0.03, uSunDir.y);
-  float sdisc = smoothstep(1.0, 0.86, sr);
+  float sdisc = 1.0 - smoothstep(.84, 1.06, sr);
   vec3 sCore = mix(vec3(1.0, 0.86, 0.62), vec3(1.0, 0.56, 0.26), uSunset);
   vec3 sGlow = mix(vec3(1.0, 0.72, 0.42), vec3(1.0, 0.38, 0.14), uSunset);
   back += sCore*(sK*sdisc*mix(6.5, 16.5, sqrt(max(1.0 - sr*sr, 0.0))));
-  back += sGlow*(sK*(2.8*exp(-so*2.3) + 1.2*exp(-so*0.75) + 0.48*exp(-so*0.22))*(1.0 - sdisc));
+  back += sGlow*(sK*(2.8*exp(-so*2.3) + 1.2*exp(-so*0.75) + 0.48*exp(-so*0.22))*(1.0 - .45*sdisc));
 
   vec3 cl = twSkyCloud(d, md, sd, D, dens, densL, det.g);
   // a heavy ceiling has form: paler underbellies, darker folds (small range, but present)
@@ -269,6 +269,17 @@ vec3 twSky(vec3 dir){
     col += rb*(mask*(0.58 + 0.40*D));
   }
 
+  if(zone < .5){
+    float clearDay = smoothstep(.12,.56,uDawn)*(1.-smoothstep(.30,.92,St))*(1.-smoothstep(.58,.97,uSunset));
+    float luminance=dot(col,vec3(.2126,.7152,.0722));
+    vec3 exposed=col/(1.+2.4*luminance);
+    vec3 air=mix(vec3(.21,.31,.37),vec3(.029,.115,.24),smoothstep(.0,.32,y));
+    vec3 cloud=mix(air,vec3(.31,.38,.44),clamp(aDeck*.81+scud*.44,0.,.87));
+    vec3 lit=cloud*.82+exposed*.15+vec3(.32,.19,.075)*exp(-so*1.12)*.48;
+    lit+=vec3(3.8,2.85,1.62)*(exp(-sr*sr*6.)+.47*exp(-sr*sr*1.65)+.08*exp(-sr*sr*.18))*(1.-aDeck*.63)*sK/(.08+sK);
+    col=mix(col,lit,clearDay);
+    fogc=mix(fogc,vec3(.23,.34,.40),clearDay*.92);
+  }
   return mix(col, fogc, twSkyHorizon(y));
 }
 
@@ -331,7 +342,7 @@ in vec2 vUV; out vec4 o;
 void main(){
   vec4 p = uInvViewProj*vec4(vUV*2.0 - 1.0, 1.0, 1.0);
   vec3 d = normalize(p.xyz/p.w - uCamPos.xyz);
-  vec3 c = twSky(d);
+  vec3 c = twSky(d, uSeaZone);
   vec3 fogc = twFogColor(d);
   vec2 az = normalize(d.xz + vec2(1e-5));
   float ang = atan(d.z, d.x);
@@ -363,6 +374,11 @@ void main(){
         rock += glowC*(side*side*smoothstep(h - 0.022, h, d.y)*(1.0 - air*0.6));       // light catching the crowns
         vec3 lay = mix(rock, fogc, air);
         lay = mix(lay, fogc, (0.86 - 0.14*fk)*exp(-max(d.y, 0.0)/(0.008 + 0.003*fk)));  // sương là là mặt nước che chân đảo
+        float face=.35+.65*smoothstep(.25,.78,sub*.6+streak*.4);
+        vec3 cliff=mix(vec3(.044,.092,.127),vec3(.145,.225,.25),face)*(1.-.12*fk);
+        vec3 mist=vec3(.31,.405,.46);
+        cliff=mix(cliff,mist,air+.14*(1.-air)*exp(-max(d.y,0.)*150.));
+        lay=mix(lay,cliff,(1.-nightK)*vis);
         c = mix(c, lay, m);
         if (k > 0 && nightK > 0.01) {
           float cells = k == 1 ? 96.0 : 61.0;
@@ -372,6 +388,44 @@ void main(){
           float tw = 0.75 + 0.25*sin(uTime*(1.3 + 2.0*twHash(vec2(id, 2.0))) + id);
           c += vec3(1.0, 0.60, 0.22)*(on*vis*nightK*tw*(0.9*exp(-dot(q, q)*900000.0) + 0.10*exp(-dot(q, q)*60000.0)));
         }
+      }
+      // HẢI ĐĂNG xa (~700 m): mỏm đá + tháp thon, chìm trong sương như lớp đảo giữa; vạch đỏ và kính chỉ còn gợi ý
+      vec2 lv = uBeacons[0].xz - uCamPos.xz; float ld = length(lv); vec2 lu = lv/ld;
+      float lx = (az.x*lu.y - az.y*lu.x)/max(dot(az, lu), 0.2);       // độ lệch ngang (rad) so với trục tháp
+      if (dot(az, lu) > 0.9 && abs(lx) < 30.0/ld) {
+        float Y = (d.y*ld + uCamPos.y)/1.3, X = abs(lx)*ld/1.3;        // toạ độ mét trên mặt phẳng tháp (v2: cả cụm cao gấp 1.3)
+        float rockW = mix(15.0, 3.6, smoothstep(-3.0, 7.2, Y)) + 1.6*(twNoise(vec2(Y*0.35, sign(lx)*3.0)) - 0.5);
+        float rock = step(X, rockW)*step(Y, 7.2 + 0.9*twNoise(vec2(lx*ld*0.3, 1.0)));
+        float tw = mix(2.6, 1.7, clamp((Y - 6.5)/17.5, 0.0, 1.0));
+        float tower = step(X, tw)*step(6.5, Y)*step(Y, 24.0);
+        float gal = step(X, 2.25)*step(24.0, Y)*step(Y, 24.4);
+        float lan = step(X, 1.25)*step(24.4, Y)*step(Y, 26.6);
+        float cap = step(X, 1.45*(1.0 - smoothstep(26.6, 28.3, Y)) + 0.12)*step(26.6, Y)*step(Y, 28.4);
+        float sil = max(max(rock, tower), max(max(gal, lan), cap))*vis;
+        float band = step(14.0, Y)*step(Y, 17.0)*tower;
+        float lit = 0.5 + 0.5*dot(vec2(lu.y, -lu.x)*sign(lx), mix(moonAz, sunAz, smoothstep(0.05, 0.5, uDawn)));
+        // thân tròn: một bên đón nắng, một bên khuất (không phẳng như giấy cắt)
+        float cx = clamp(lx*ld/1.3/max(tw, 0.5), -1.0, 1.0), sunSide = sign(dot(vec2(lu.y, -lu.x), mix(moonAz, sunAz, smoothstep(0.05, 0.5, uDawn))) + 1e-4);
+        float roundL = 0.42 + 0.58*clamp(0.5 + 0.5*(cx*sunSide*0.9 + sqrt(max(1.0 - cx*cx, 0.0))*0.45), 0.0, 1.0);
+        vec3 body = mix(vec3(0.66, 0.63, 0.57), vec3(0.72, 0.24, 0.15), band)*roundL;
+        vec3 stone = mix(vec3(0.16, 0.17, 0.16), vec3(0.25, 0.23, 0.19), lit);
+        vec3 glass = vec3(0.30, 0.38, 0.40);
+        vec3 tc = rock > 0.5 && tower < 0.5 ? stone : (lan > 0.5 ? glass : (cap > 0.5 || gal > 0.5 ? vec3(0.12, 0.13, 0.13) : body));
+        tc *= mix(vec3(1.0), uSunColor.rgb*0.20 + vec3(0.25), 0.25);
+        // đêm: bóng tháp tối, mờ trên nền trời (đậm hơn sương một chút để còn đọc được dáng)
+        vec3 nightTc = fogc*mix(vec3(0.30, 0.36, 0.46), vec3(0.20, 0.21, 0.25), max(tower, max(lan, max(cap, gal))));
+        tc = mix(tc, nightTc, nightK);
+        vec3 lay = mix(tc, fogc, mix(0.58 + 0.15*murk, 0.34 + 0.25*murk, nightK));   // cùng lớp không khí với dãy đảo giữa
+        lay = mix(lay, fogc, 0.80*exp(-max(d.y, 0.0)/0.010));         // sương là là che chân mỏm đá
+        // ngày (v2): tháp cùng màu sương xanh nhạt như dãy đảo phía sau, chỉ sáng hơn chút ở mặt đón nắng; vạch son rất nhạt; không phát sáng
+        float shade = clamp(0.5 + 0.5*(cx*sunSide*0.9 + sqrt(max(1.0 - cx*cx, 0.0))*0.45), 0.0, 1.0);
+        vec3 dayT = mix(vec3(0.012, 0.035, 0.055), vec3(0.17, 0.235, 0.255), shade*shade);
+        dayT = mix(dayT, dayT*vec3(1.6, 0.80, 0.70), 0.55*band);
+        dayT = lan > 0.5 ? vec3(0.07, 0.10, 0.12) : (cap > 0.5 || gal > 0.5 ? vec3(0.06, 0.085, 0.10) : dayT);
+        vec3 dayR = mix(vec3(0.030, 0.066, 0.092), vec3(0.085, 0.135, 0.155), lit);
+        vec3 dayC = mix(rock > 0.5 && tower < 0.5 && lan < 0.5 && cap < 0.5 && gal < 0.5 ? dayR : dayT, vec3(0.31, 0.405, 0.46), 0.45 + 0.14*exp(-max(d.y, 0.0)*150.0));
+        lay = mix(lay, dayC, 1.0 - nightK);
+        c = mix(c, lay, sil);
       }
     }
   } else if (uSeaZone < 1.5) {
@@ -417,6 +471,8 @@ void main(){
     float bank = exp(-max(d.y, 0.0)/(0.030 + 0.050*fb.r))*mix(0.70, 0.45 + 0.55*fb.g, smoothstep(0.0, 0.03, d.y));
     c = mix(c, twAbyssBank(fogc), bank*0.80);
   }
+  // HẢI ĐĂNG: chùm sáng quét trong sương, đốm đèn + loé khi chùm quét qua, nhịp sáng ở chân trời (cả ba vùng; ngày tắt)
+  c += twLhBeam(uCamPos.xyz, d, 1e5) + twLhGlow(uCamPos.xyz, d, 1e5) + twLhPulse(uCamPos.xyz, d);
   // static dither: keeps the dark gradients from banding on 8-bit fallback targets
   c *= 1.0 + (twHash(gl_FragCoord.xy*0.731) - 0.5)*0.035;
   o = vec4(max(c, vec3(0.0)), 1.0);

@@ -1,6 +1,19 @@
 (function () {
   'use strict';
   const english = {
+    // 05/12: màn cá câu được, bộ nút màn biển
+    "Loài mới": "New species",
+    "Giá {n} xu": "Worth {n} coins",
+    "Đã câu {n} con": "{n} caught",
+    "Về sổ cá": "Back to journal",
+    "Nghe Cá Vàng nói": "Hear the Goldfish",
+    "Khoe": "Share",
+    "Khoe ảnh cá": "Share a photo of this fish",
+    "Thông tin về loài cá": "About this fish",
+    "Tắt âm thanh": "Sound off",
+    "Bật âm thanh": "Sound on",
+    "Chụp cảnh, ẩn nút": "Photo mode (hide buttons)",
+    "Bảng xếp hạng": "Leaderboard",
     "Ghe gỗ (đi Khơi xa)": "Wooden boat (Open Sea)",
     "Loài đã câu": "Species caught",
     "Thoát vòi rồng": "Waterspout survivor",

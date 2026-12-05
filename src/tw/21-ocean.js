@@ -408,9 +408,9 @@ void main(){
   vec2 bo = vP.xz - uBoat.xz;
   float he = dot(bo, bo)/(1.15*1.15);   // WISH: thuyền thúng tròn nổi cao (mớn nước r ≈ 0.85*R, capMesh che lòng thúng)
   if (he < 0.68 && vP.y > uBoat.y - 0.04 && vP.y < uBoat.y + 0.39) discard;
-  float hullAO = 1.0 - 0.38*(1.0 - smoothstep(0.58, 1.15, he));
+  float hullAO = 1.0 - 0.57*(1.0 - smoothstep(0.56, 1.56, he));
   float hx = (sqrt(he) - 0.85)/0.095;  // WISH: bọt mỏng ôm sát đúng mớn nước nổi cao của bụng thúng tre
-  float hullFroth = exp(-hx*hx)*(0.06 + 0.58*sat(uBoatVel.z*0.20))*(0.16 + 1.45*la.b);
+  float hullFroth = exp(-hx*hx)*(0.16 + 0.48*sat(uBoatVel.z*0.20))*(0.16 + 1.45*la.b);
 
   // a breaker's life: dense core where the surface is folding NOW, webby lace where it folded ~1.2 s ago,
   // sparse wind-drawn streaks where it folded ~2.6 s ago
@@ -450,9 +450,9 @@ void main(){
     cov = max(cov, smoothstep(1.0, 0.15, depth + sn2*0.8)*landK*mix(0.40, 1.0, run));
     shoreFar = line*(0.78 + 0.22*expo)*far*(0.26 + 0.74*run)*inner*landK;
   }
-  cov = max(cov, hullFroth);
+  cov = max(cov, hullFroth*0.30);   // v5: bọt quanh thúng chủ yếu là dải mềm bên dưới, không cắt thành mảnh giấy
   cov = max(cov, cV);
-  cov = max(cov, max(wk.r*0.90, wk.g*0.66));
+  cov = max(cov, max(wk.r*0.90, wk.g*0.66)*mix(0.30, 1.0, smoothstep(0.9, 4.0, he)));   // v5: sát thúng không cắt ren sắc
   cov *= 1.0 - throat;
   float tF = mix(0.93, 0.30, cov);                           // even the heart of a breaker keeps dark holes
   float ew = 0.040 + sat(fp*0.6)*0.14;                       // soft but defined
@@ -472,7 +472,7 @@ void main(){
   vec3 R = normalize(vec3(R0.x, abs(R0.y) + 0.02, R0.z));
   vec3 refl = twSkyReflect(R);
   refl = mix(refl, vec3(0.84, 0.92, 1.0)*dot(refl, vec3(0.3, 0.5, 0.2)), 0.58*(1.0 - D));   // colder, steelier night reflections
-  refl /= 1.0 + dot(refl, vec3(0.3, 0.5, 0.2))*mix(1.5, 0.20, D);     // tame the moon's halo in the mirror: the glade is made of glints, not a sheet
+  refl /= 1.0 + dot(refl, vec3(0.3, 0.5, 0.2))*mix(1.5, .86, D);     // tame the moon's halo in the mirror: the glade is made of glints, not a sheet
 
   // height occlusion: troughs (swell + chop) sit darker than crests so calm swells still have clear 3D form
   float hN = hgt/(1.75*sea);
@@ -504,7 +504,8 @@ void main(){
 
   // glitter: one hard, energy-normalised lobe per light on the DETAILED normal. Its width follows the slope variance the
   // mips / footprint filter have already removed, so sparks near the eye relax into a soft path far away (no sparkle noise).
-  float shin = clamp(1.0/(sig2 + 0.0040), 48.0, 250.0);     // 0.004: capillary roughness the textures cannot carry
+  vec3 pixelSlope = fwidth(N);
+  float shin = clamp(1.0/(sig2 + 0.0040 + 0.18*dot(pixelSlope,pixelSlope)), 32.0, 250.0);     // 0.004: capillary roughness the textures cannot carry
   // light on water is always broken by the chop: near the eye only the little crests glint; far away (where the mips have
   // averaged the chop) the mask relaxes to an even fraction
   float farMask = 0.22 + 0.95*smoothstep(-0.30, 0.55, hN + hd*2.0);          // far away the swell itself breaks the path: crests glint, troughs do not
@@ -535,7 +536,9 @@ void main(){
 #endif
   wcol = mix(wcol, vec3(0.78, 0.93, 1.0)*dot(wcol, vec3(0.3, 0.5, 0.2)), 0.34*(1.0 - D))*mix(0.70, 1.0, D);
   if (uSeaZone < 0.5) {
-    wcol = wcol*vec3(0.75,1.13,0.94) + vec3(0.0,0.034,0.025)*(0.30+0.70*D);
+    float shallow = exp(-max(depth,0.0)*0.16);
+    vec3 lagoon = mix(vec3(.78,1.0,.97),vec3(.74,1.07,.93),shallow);
+    wcol = wcol*lagoon + mix(vec3(.001,.003,.009),vec3(.006,.030,.024),D*shallow);
   } else if (uSeaZone < 1.5) {
     float swell = vP.z*0.43 + sin(vP.x*0.095)*0.9 - tt*0.85;
     // Broad moving wave faces, broken by the same chop as the open water.
@@ -543,6 +546,14 @@ void main(){
     wcol *= vec3(0.70,0.89,1.13)*(0.90+0.30*faceLight);
   }
   vec3 col = wcol + sss*(1.0 - 0.5*F0) + spec;
+  if(uSeaZone<.5){
+    float crest=smoothstep(-.1,.78,hN+.6*hd);
+    float spark=smoothstep(.38,.84,gmask)*crest;
+    col=mix(col,wcol+sss*.65+spec*(.16+.98*spark),D);
+    float nearEye=1.-smoothstep(7.,24.,dist);
+    float ripple=.5+.5*sin(vP.x*11.+vP.z*8.+2.6*sin(vP.z*3.-tt)+tt*1.9);
+    col+=nearEye*(vec3(.011,.048,.057)*D*ripple*ripple*(.35+.65*crest));
+  }
   col *= hullAO;
 
   // foam is lit, never self-luminous, and never the brightest thing in the frame: blue-grey under the moon, warm by the
@@ -558,7 +569,13 @@ void main(){
   // foam is a diffuser, not a mirror: lamp light on it is a pale gold wash, never a saturated orange patch
   foamCol = mix(foamCol, vec3(0.95, 0.99, 1.05)*dot(foamCol, vec3(0.3, 0.5, 0.2)), 0.80*(1.0 - D));
   foamCol = max(foamCol, mix(vec3(0.068, 0.079, 0.094), vec3(0.98, 0.90, 0.76), D)*shoreFar);   // the distant surf line: never darker than mid-grey by night, cream by day
-  col = mix(col, foamCol*mix(1.0, hullAO, 0.25), foam);
+  float feather=1.-.36*(1.-smoothstep(.8,2.7,he))*(1.-la.b);
+  col = mix(col, foamCol*mix(1.0, hullAO, 0.25), foam*feather);
+  // v5: bọt mềm bám sát mạn thúng, loang mờ ra ngoài, đứt quãng nhẹ theo góc và theo lớp ren sóng
+  { float hxo = (sqrt(he) - 0.86)/0.075; float hxs = hxo < 0.0 ? hxo*2.2 : hxo*0.55;
+    float cling = exp(-hxs*hxs)*(0.40 + 0.30*sat(uBoatVel.z*0.25))*(0.55 + 0.45*la.b)
+                * (0.70 + 0.30*sin(atan(bo.y, bo.x)*7.0 + uTime*0.9 + la.b*3.0));
+    col = mix(col, foamCol*0.92, sat(cling)*0.62); }
 
   // ---- vệt sáng vàng trên mặt nước báo cá vàng (đọc TW.goldGlow = {on, x, z, strength})
   if (uGoldGlow.w > 0.005) {
@@ -592,7 +609,22 @@ void main(){
     fogc = mix(twAbyssAir(fogc), twAbyssBank(fogc), 0.56);
     fa = max(fa, 0.86*smoothstep(35.0, 520.0, dist));    // sương thấp nuốt mặt nước xa
   }
-  o = vec4(mix(col, fogc, fa), 1.0);
+  col = mix(col, fogc, fa);
+  // ---- HẢI ĐĂNG: vệt lấp lánh trên nước chạy theo chùm quét (bỏ đầu tiên khi tự hạ chất lượng), chút sáng loang,
+  // rồi chùm sáng trong sương và đốm đèn nằm trước mặt nước
+  if (uLhOn > 0.003) {
+    vec3 Lp = uBeacons[0].xyz, Ld = normalize(Lp - vP);
+    float hit = twLhAt(vP);
+    if (uBeaconCol[1].z > 0.0 && hit > 0.002) {
+      vec3 R = reflect(-V, N);
+      float sp = pow(max(dot(R, Ld), 0.0), 90.0), sp2 = pow(max(dot(R, Ld), 0.0), 900.0);
+      float spark = smoothstep(0.55, 1.0, twHash(floor(vP.xz*1.7) + floor(tt*7.0)));
+      col += uBeaconCol[0].rgb*(hit*uBeaconCol[1].z*(sp*2.2 + sp2*10.0*(0.4 + 0.6*spark))*(1.0 - 0.8*fa));
+    }
+    col += uBeaconCol[0].rgb*(hit*uBeacons[1].w*(1.0 - 0.7*fa));
+    col += twLhBeam(uCamPos.xyz, -V, dist) + twLhGlow(uCamPos.xyz, -V, dist + 400.0)*0.6 + twLhPulse(uCamPos.xyz, -V);
+  }
+  o = vec4(col, 1.0);
 }`;
 
     const WAKE_FS = `

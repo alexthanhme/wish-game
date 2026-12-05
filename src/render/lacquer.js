@@ -52,7 +52,15 @@ vec3 cvLacquerPool(sampler2D sceneTex, vec2 uv, vec2 px, float strength, out flo
   float warmness = max(s0.r - s0.b, max(sR.r - sR.b, sU.r - sU.b));
   warmEdge = smoothstep(0.05, 0.20, edgeMag) * smoothstep(0.06, 0.22, warmness);
 
-  return mix(c0, pooled, clamp(strength, 0.0, 1.0));
+  vec3 base = mix(c0, pooled, clamp(strength, 0.0, 1.0));
+  // Subpixel resolve across high-contrast stair steps using the existing cross taps.
+  vec3 across = abs(grad.x)>abs(grad.y) ? (cL+cR)*.5 : (cD+cU)*.5;
+  base = mix(base, across, .16*smoothstep(.10,.55,edgeMag));
+  if (uBloom > .5) {
+    vec3 glow = max(cL-1.0,0.) + max(cR-1.0,0.) + max(cU-1.0,0.) + max(cD-1.0,0.);
+    base += min(glow,vec3(10.))*.024;
+  }
+  return base;
 }
 
 // Hoàn thiện bề mặt sơn mài ở không gian hiển thị (sau tonemap + grade):
@@ -89,7 +97,7 @@ vec3 cvLacquerFinish(vec3 g, sampler2D depthTex, vec2 uv, vec2 px, float warmEdg
     float dz = max(abs(zR - z0), abs(zU - z0)) / max(min(z0, min(zR, zU)), 0.6);
     float nearObj = 1.0 - smoothstep(14.0, 42.0, z0);
     float silEdge = smoothstep(0.14, 0.38, dz) * nearObj;
-    float goldMask = max(silEdge * 0.55, warmEdge * 0.85) * uLacquer.y;
+    float goldMask = max(silEdge * 0.42, warmEdge * 0.63 * nearObj) * uLacquer.y;
     g = mix(g, mix(g, CV_GOLD, 0.72) + CV_GOLD * 0.18, clamp(goldMask, 0.0, 0.65));
   }
 
@@ -112,6 +120,7 @@ vec3 cvLacquerFinish(vec3 g, sampler2D depthTex, vec2 uv, vec2 px, float warmEdg
 in vec2 vUV; out vec4 o;
 uniform sampler2D uScene;
 uniform sampler2D uDepth;
+uniform float uBloom;
 uniform vec4 uP;        // exposure, vignette, fade, grade
 uniform vec4 uLacquer;  // poolStrength, goldRim, staticGrain, calmJadeLift
 uniform vec4 uWishTint; // rgb (sRGB wish sky tint), w (weight 0..1)
@@ -138,7 +147,7 @@ vec3 grade(vec3 g, float dawn){
   float k = mix(0.15, 0.46, dawn), pv = mix(0.30, 0.50, dawn);
   c += k*2.4*(c - pv)*c*(1.0 - c);
   float l2 = dot(c, LW);
-  c = mix(vec3(l2), c, mix((1.16 + 0.18*warm)*(1.0 - 0.14*smoothstep(0.62, 0.95, l2)), 1.36, dawn));
+  c = mix(vec3(l2), c, mix((1.16 + 0.18*warm)*(1.0 - 0.14*smoothstep(0.62, 0.95, l2)), 1.14, dawn));
   vec3 fl = mix(vec3(0.009, 0.013, 0.022), vec3(0.020, 0.022, 0.030), dawn);
   c = c*(1.0 - fl) + fl;
   return clamp(c, 0.0, 1.0);
@@ -148,11 +157,11 @@ void main(){
   float warmEdge = 0.0;
   vec3 c = cvLacquerPool(uScene, vUV, uScreen.zw, uLacquer.x, warmEdge);
   c = tonemap(c * uP.x);
-  c = pow(c, vec3(1.0/2.2));
+  c = mix(12.92*c,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));
   c = mix(c, grade(c, uDawn), uP.w);
   c = cvLacquerFinish(c, uDepth, vUV, uScreen.zw, warmEdge, uLacquer, uWishTint);
   vec2 q = vUV - 0.5;
-  c *= 1.0 - uP.y * 0.34 * smoothstep(0.25, 0.85, dot(q, q) * 1.9);
+  c *= 1.0 - uP.y * 0.14 * smoothstep(0.25, 0.85, dot(q, q) * 1.9);
   c *= 1.0 - uP.z;
   c += (twHash(gl_FragCoord.xy * 0.731) - 0.5) / 255.0;
   o = vec4(c, 1.0);
@@ -229,6 +238,7 @@ void main(){
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.viewport(0, 0, TW.canvas.width, TW.canvas.height);
       lacquerProg.use()
+        .set1f('uBloom', TW.quality.bloom ? 1 : 0)
         .setTex('uScene', 0, post.scene.tex)
         .setTex('uDepth', 1, post.depthTex || post.scene.tex)
         .set4f('uP', P.exposure, P.vignette, P.fade, P.grade)
