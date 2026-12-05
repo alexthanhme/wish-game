@@ -36,6 +36,7 @@
   "src/wish/shark-scene.js",
   "src/wish/lighthouse.js",
   "src/wish/boat.js",
+  "src/wish/fish-species.js",
   "src/wish/fish3d.js",
   "src/wish/weather.js",
   "src/wish/sea-events.js",

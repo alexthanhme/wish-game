@@ -1,0 +1,109 @@
+// Low-poly details for the catch card. All parts use the existing body or fin batch.
+(function () {
+  const TW = window.TW;
+  const PI = Math.PI;
+
+  function details(id, { grid, cone, tube, oval, yT, yB, hw }) {
+    const sides = [-1, 1];
+    const lamp = (x, y, z, r) => oval(x, y, z, r, r, r * 0.65, 5, 4, 3);
+    const lamps = (count, x0, length, height, width, size) => {
+      for (const side of sides) for (let i = 0; i < count; i++) {
+        const x = x0 + length * i / (count - 1);
+        lamp(x, -yB(x) * height, side * hw(x) * width, size * (1 - 0.32 * i / count));
+      }
+    };
+    const tooth = (x, y, z, dy, length) => cone(x, y, z, -0.24, dy, -z, 0.006, length, 9);
+    const mouth = (length, gape, width, teeth) => {
+      // The upper and lower lips converge at the jaw hinge. The throat is
+      // recessed behind both lips and remains visible from either side.
+      grid(14, 5, (s, t) => {
+        const a = (s - .5) * 2 * PI, lift = Math.sin(a), side = Math.cos(a);
+        const x = -length * (.67 + .15 * lift + .20 * Math.abs(lift));
+        return [x * (1 - t) + .15 * t, lift * gape * .80 * (1 - t) - .045,
+          side * width * .75 * Math.pow(1 - t, .45)];
+      }, 15);
+      for (const dir of sides) {
+        for (const side of sides) {
+          tube([
+            [-length * 0.80, dir * gape * 0.76 - 0.045, side * width * 0.50, 0.014, 0.020],
+            [-length * 0.62, dir * gape * 0.68 - 0.047, side * width * 0.77, 0.018, 0.018],
+            [-length * 0.20, dir * gape * 0.48 - 0.045, side * width * 0.82, 0.021, 0.017],
+            [0.05, dir * gape * 0.25 - 0.045, side * width * 0.68, 0.023, 0.017],
+            [0.20, dir * gape * 0.12 - 0.032, side * width * 0.12, 0.017, 0.014],
+          ], 7);
+          for (let i = 0; i < teeth; i++) {
+            const t = i / Math.max(1, teeth - 1);
+            tooth(-length * (0.65 - 0.73 * t), dir * gape * (0.65 - 0.38 * t) - 0.045,
+              side * width * (0.65 + 0.19 * Math.sin(PI * t)), -dir, gape * (i === 1 ? 0.88 : 0.43 - 0.18 * t));
+          }
+        }
+      }
+    };
+
+    switch (id) {
+      case 'ca-mat-ong':
+        for (const side of sides) {
+          oval(0.153, 0.103, side * 0.043, 0.038, 0.063, 0.026, 8);
+          oval(0.146, 0.156, side * 0.043, 0.025, 0.014, 0.025, 8);
+          oval(0.141, 0.166, side * 0.043, 0.011, 0.005, 0.011, 10);
+        }
+        oval(0.170, 0.108, 0, 0.161, 0.112, 0.115, 11, 18, 10);
+        break;
+      case 'ca-nham':
+        oval(0.183, 0.064, 0, 0.172, 0.025, 0.080, 12, 16, 8);
+        for (let k = 0; k < 11; k++) {
+          const q = (k - 5) / 6.0, x = 0.183 + q * 0.156, span = 0.067 * Math.sqrt(1 - q * q);
+          grid(6, 1, (s, t) => [x + 0.012 * (1 - (2*s - 1)**2) + t * 0.006,
+            0.069 + 0.021 * Math.sqrt(Math.max(0, 1 - q*q - ((2*s - 1)*span/0.080)**2)), span * (2*s - 1)], 13);
+        }
+        break;
+      case 'ca-rang-nanh':
+        mouth(0.092, 0.101, 0.107, 5);
+        break;
+      case 'ca-den-long':
+        mouth(0.098, 0.083, 0.082, 5);
+        break;
+      case 'ca-rong-den':
+        mouth(0.128, 0.053, 0.051, 6);
+        tube([[0.09,-0.078,0,0.010,0.010],[0.035,-0.12,0,0.008,0.008],[-0.017,-0.15,0,0.006,0.006],[-0.065,-0.128,0,0.003,0.003]], 6);
+        lamp(-0.065, -0.129, 0, 0.016);
+        lamps(12, 0.20, 0.69, 0.65, 0.82, 0.009);
+        break;
+      case 'ca-mieng-tui':
+        mouth(.25, .132, .141, 0);
+        for (const side of sides) {
+          tube([[-.185,-.140,side * .026,.014,.026],[-.135,-.167,side * .076,.028,.034],
+            [-.047,-.146,side * .089,.045,.047],[.066,-.105,side * .062,.052,.047],
+            [.165,-.056,side * .037,.030,.030]], 8);
+        }
+        lamp(1.01, -0.012, 0, 0.017);
+        break;
+      case 'ca-dai-bac':
+        for (let i = 0; i < 7; i++) {
+          const x = 0.075 + i * 0.016, length = 0.225 - 0.016 * i;
+          cone(x, yT(x) * 0.88, 0, -0.32 + i * 0.077, 0.98, 0, 0.007, length, 14);
+        }
+        for (const side of sides) {
+          cone(0.135, -yB(0.135) * 0.72, side * 0.013, 0.15, -1, side * 0.18, 0.008, 0.22, 14);
+          oval(0.166, -0.252, side * 0.05, 0.010, 0.030, 0.008, 14, 8, 4);
+        }
+        break;
+      case 'ca-riu':
+        lamps(9, 0.24, 0.42, 0.90, 0.48, 0.015);
+        break;
+      case 'ca-den-sau':
+        lamps(11, 0.20, 0.66, 0.76, 0.69, 0.013);
+        lamps(5, 0.36, 0.40, 0.36, 0.96, 0.009);
+        break;
+      case 'ca-moi':
+        for (const side of sides) for (let i = 0; i < 13; i++) {
+          const x = 0.24 + i * 0.033;
+          const y = -yB(x) * 0.995;
+          grid(1, 1, (s, t) => [x + s * 0.037 + t * 0.009, y - 0.009 * t * (1 - s), side * (0.007 + t * 0.002)], 12);
+        }
+        break;
+    }
+  }
+
+  TW.catchSpeciesDetails = details;
+})();
