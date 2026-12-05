@@ -14,6 +14,7 @@
     };
     const tooth = (x, y, z, dy, length) => cone(x, y, z, -0.24, dy, -z, 0.006, length, 9);
     const mouth = (length, gape, width, teeth) => {
+      const revised = id !== 'ca-den-long';
       // The upper and lower lips converge at the jaw hinge. The throat is
       // recessed behind both lips and remains visible from either side.
       grid(14, 5, (s, t) => {
@@ -28,13 +29,15 @@
             [-length * 0.80, dir * gape * 0.76 - 0.045, side * width * 0.50, 0.014, 0.020],
             [-length * 0.62, dir * gape * 0.68 - 0.047, side * width * 0.77, 0.018, 0.018],
             [-length * 0.20, dir * gape * 0.48 - 0.045, side * width * 0.82, 0.021, 0.017],
-            [0.05, dir * gape * 0.25 - 0.045, side * width * 0.68, 0.023, 0.017],
-            [0.20, dir * gape * 0.12 - 0.032, side * width * 0.12, 0.017, 0.014],
+            revised ? [0.05, dir * gape * 0.20 - 0.043, side * width * 0.63, 0.018, 0.016]
+              : [0.05, dir * gape * 0.25 - 0.045, side * width * 0.68, 0.023, 0.017],
+            revised ? [0.18, dir * gape * 0.07 - 0.036, side * width * 0.22, 0.012, 0.011]
+              : [0.20, dir * gape * 0.12 - 0.032, side * width * 0.12, 0.017, 0.014],
           ], 7);
           for (let i = 0; i < teeth; i++) {
             const t = i / Math.max(1, teeth - 1);
             tooth(-length * (0.65 - 0.73 * t), dir * gape * (0.65 - 0.38 * t) - 0.045,
-              side * width * (0.65 + 0.19 * Math.sin(PI * t)), -dir, gape * (i === 1 ? 0.88 : 0.43 - 0.18 * t));
+              side * width * (0.65 + 0.19 * Math.sin(PI * t)), -dir, gape * (i === 1 ? (revised ? 1.22 : .88) : (revised ? .59 - .26 * t : .43 - .18 * t)));
           }
         }
       }
@@ -43,11 +46,11 @@
     switch (id) {
       case 'ca-mat-ong':
         for (const side of sides) {
-          oval(0.153, 0.103, side * 0.043, 0.038, 0.063, 0.026, 8);
-          oval(0.146, 0.156, side * 0.043, 0.025, 0.014, 0.025, 8);
-          oval(0.141, 0.166, side * 0.043, 0.011, 0.005, 0.011, 10);
+          oval(0.139, 0.093, side * 0.064, 0.038, 0.089, 0.025, 8);
+          oval(0.132, 0.173, side * 0.064, 0.027, 0.015, 0.026, 8);
+          oval(0.126, 0.184, side * 0.064, 0.013, 0.006, 0.012, 10);
         }
-        oval(0.170, 0.108, 0, 0.161, 0.112, 0.115, 11, 18, 10);
+        oval(0.175, 0.078, 0, 0.196, 0.161, 0.135, 11, 20, 16);
         break;
       case 'ca-nham':
         oval(0.183, 0.064, 0, 0.172, 0.025, 0.080, 12, 16, 8);
@@ -65,8 +68,8 @@
         break;
       case 'ca-rong-den':
         mouth(0.128, 0.053, 0.051, 6);
-        tube([[0.09,-0.078,0,0.010,0.010],[0.035,-0.12,0,0.008,0.008],[-0.017,-0.15,0,0.006,0.006],[-0.065,-0.128,0,0.003,0.003]], 6);
-        lamp(-0.065, -0.129, 0, 0.016);
+        tube([[0.09,-0.078,0,0.010,0.010],[0.047,-0.130,0,0.009,0.009],[-0.012,-0.178,0,0.007,0.007],[-0.085,-0.147,0,0.004,0.004]], 6);
+        lamp(-0.085, -0.147, 0, 0.017);
         lamps(12, 0.20, 0.69, 0.65, 0.82, 0.009);
         break;
       case 'ca-mieng-tui':
@@ -76,7 +79,7 @@
             [-.047,-.146,side * .089,.045,.047],[.066,-.105,side * .062,.052,.047],
             [.165,-.056,side * .037,.030,.030]], 8);
         }
-        lamp(1.01, -0.012, 0, 0.017);
+        lamp(1.01, -.082, 0, .017);
         break;
       case 'ca-dai-bac':
         for (let i = 0; i < 7; i++) {

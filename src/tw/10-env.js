@@ -219,7 +219,7 @@
       L.noon = noon; L.sunset = sunset; L.starVis = starVis; L.fogMood = fogMood;
 
       const moonVis = TW.smoothstep(-0.02, 0.09, moonEl) * (1 - 0.88 * dayUp);
-      const moonI = TW.lerp(2.25, 0.58, Math.max(storm, fogMood * 0.7)) * moonVis;
+      const moonI = TW.lerp(1.25, 0.46, Math.max(storm, fogMood * 0.7)) * moonVis;
       L.moonColor = [0.56 * moonI, 0.74 * moonI, 0.98 * moonI];
 
       const sunClear = TW.lerp(1.0, 0.18, cloudDim) * TW.lerp(1.0, 0.45, fogMood);
@@ -275,7 +275,7 @@
       set4(O.wind, S.wind.dirX, S.wind.dirZ, S.wind.speed * (1 + S.wind.gust), S.tide);
       set4(O.fogColor, L.fogColor[0], L.fogColor[1], L.fogColor[2], L.fogDensity);
       set4(O.lantern, lw[0], lw[1], lw[2], lI);
-      set4(O.lanternColor, 1.0, 0.56, 0.20, 26.0);
+      set4(O.lanternColor, 1.0, 0.56, 0.20, TW.lerp(4.4, 26.0, dayUp));
       set4(O.lightningPos, S.lightning.x, S.lightning.y, S.lightning.z, S.lightning.seed);
       set4(O.boat, S.boat.x, S.boat.y, S.boat.z, S.boat.heading);
       set4(O.boatVel, S.boat.vx, S.boat.vz, S.boat.speed, S.boat.hull);

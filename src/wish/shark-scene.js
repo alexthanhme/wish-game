@@ -127,42 +127,39 @@
     crag(b, 0.34, -0.08, -0.36, 0.44, 0.34, 0.42, stone, 5.5, 6);
   }
   function reef(b) {
-    pebble(b,0,.04,0,.47,.16,.38,rgb('#5f5550'),.15);
-    for(let i=0;i<9;i++){
-      const a=i*2.39,r=.27+.09*(i%3),h=.10+.035*(i%4);
-      pebble(b,r*Math.cos(a),.11,r*Math.sin(a),h,h,h*.8,i%2?rgb('#8d6e62'):rgb('#74594f'),.12);
-    }
+    sweep(b, [[-.06,-.16,.00,.49,.40],[-.10,-.04,.02,.55,.45],
+      [.06,.095,-.045,.44,.36],[.15,.18,-.05,.28,.24],[.16,.23,-.04,.11,.12]],
+      'y', (_, layer) => rgb(layer < 2 ? '#4e6063' : '#87766c'), 7);
     // v6: san hô nhánh hữu cơ: gốc dày thuôn dần về ngọn, cong mềm, chia nhánh không đều; màu trầm
-    const hues=['#9c5b4d','#9b744f','#755d76'].map(rgb);
+    const hues=['#c17562','#d3a06b','#a1809e'].map(rgb);
     let seed=1234+pieces.length*7919;
     const rnd=()=>{seed=(seed*16807+11)%2147483647;return (seed%10000)/10000;};
     const norm=v=>{const l=Math.hypot(...v)||1;return v.map(x=>x/l);};
     const grow=(p,dir,len,r,depth,c)=>{
-      const n=3, bend=[(rnd()-.5)*.9,(rnd()-.2)*.5,(rnd()-.5)*.9];
+      const n=4, bend=[(rnd()-.5)*.9,(rnd()-.2)*.5,(rnd()-.5)*.9];
       let q=p, d=dir, rr=r;
       for(let k=0;k<n;k++){
         d=norm(d.map((v,j)=>v+bend[j]*.38+(j===1?.10:0)));
-        const last=!depth&&k===n-1, r1=last?rr*.30:rr*(depth?0.80:0.66), nq=q.map((v,j)=>v+d[j]*len/n);
+        const last=!depth&&k===n-1, r1=last?rr*.30:rr*(depth?0.88:0.77), nq=q.map((v,j)=>v+d[j]*len/n);
         tube(b,q,nq,rr,r1,last?c.map(v=>Math.min(1,v*1.30+.02)):c,6); q=nq; rr=r1;
-        if(depth>0 && k===1 && rnd()<.55){
+        if(depth>0 && (k===1 || (depth===2 && k===2))){
           const side=norm([d[0]+(rnd()-.5)*1.6,d[1]+.25,d[2]+(rnd()-.5)*1.6]);
-          grow(q,side,len*.55,rr*.78,depth-1,c);
+          grow(q,side,len*.59,rr*.87,depth-1,c);
         }
       }
       if(depth>0){
-        const kids=rnd()<.35?1:2;
+        const kids=2;
         for(let i=0;i<kids;i++){
           const sp=(i?1:-1)*(.55+.4*rnd());
-          const kd=norm([d[0]+sp*d[2]+(rnd()-.5)*.4,d[1]+.15,d[2]-sp*d[0]+(rnd()-.5)*.4]);
-          grow(q,kd,len*(.62+.18*rnd()),rr*.92,depth-1,c);
+          const kd=norm([d[0]+sp*d[2]+(rnd()-.5)*1.12,d[1]+.18,d[2]-sp*d[0]+(rnd()-.5)*1.12]);
+          grow(q,kd,len*(.78+.23*rnd()),rr*.88,depth-1,c);
         }
       }
     };
-    for(let i=0;i<6;i++){
+    for(let i=0;i<5;i++){
       const t=i*2.4+.75*rnd(), c=hues[i%3], dx=Math.cos(t), dz=Math.sin(t);
-      const root=[dx*.14,.10,dz*.14];
-      pebble(b,...root,.085,.05,.085,c);
-      grow(root,norm([dx*.82,1,dz*.82]),.31+.17*rnd(),.071+.012*(i%2),2,c);
+      const root=[dx*.20,.13,dz*.17];
+      grow(root,norm([dx*.96,1,dz*.96]),.54+.24*rnd(),.112+.012*(i%2),2,c);
     }
   }
   function wreck(b) {
@@ -358,7 +355,7 @@ if(uKind==2. && C.a==0.){
   // v6: đêm thì san hô trầm xuống
   float tips = smoothstep(.26,.76,height);
   col = col*mix(.76,1.,smoothstep(.15,.65,uDawn)) +
-    base*vec3(.28,.25,.23)*tips*(.30 + .70*max(n.y,0.));
+    base*vec3(.36,.29,.25)*tips*(.30 + .70*max(n.y,0.));
 }
 if(uSkin>.5 && C.a==0.){
   // Cá mập: lưng xám xanh, mép bụng trắng sáng dọc sườn, da ướt bắt sáng khối
@@ -400,7 +397,7 @@ if(C.a>0. && C.g>.32){
 o=vec4(col,alpha);}`,'shark-review');
     place(shark,0,-2.98,.98,-.15);
     place(rock,2.50,6.3,zone?1.18:1,-.7);
-    place(reef,-1.40,7.65,1.12,.45);
+    place(reef,-1.54,5.95,1.24,.45);
     place(wreck,1.99,.99,.91,.92);
     if(zone===0){place(net,-1.89,4.63,.88,.34);place(buoy,2.54,3.43,.89);place(rock,-2.71,-.52,.86);}
     else {place(barrel,1.29,3.76,.96);place(rock,-2.64,3.06,1.12);place(reef,-2.73,-.72,1.02);}

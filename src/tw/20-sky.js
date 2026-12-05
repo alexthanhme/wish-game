@@ -38,7 +38,7 @@ float twSkyHorizon(float y){
 // clear sky behind the deck: starry indigo night -> peach/gold/rose dawn -> azure midday -> crimson-violet sunset
 vec3 twSkyBack(float y, float md, float sd, float D){
   vec3 night = mix(vec3(0.014, 0.026, 0.062), vec3(0.002, 0.005, 0.022), smoothstep(0.0, 0.34, y));
-  night += uMoonColor.rgb*(0.015*pow(md, 7.0) + 0.075*pow(md, 34.0) + 0.22*pow(md, 175.0));
+  night += uMoonColor.rgb*(0.002*pow(md, 7.0) + 0.009*pow(md, 52.0) + 0.036*pow(md, 320.0));
   vec3 dawnHor = mix(vec3(0.62, 0.25, 0.34), vec3(1.04, 0.48, 0.14), pow(sd, 1.35));
   vec3 dawnMid = mix(vec3(0.42, 0.20, 0.38), vec3(0.95, 0.44, 0.26), sd*sd);
   vec3 duskHor = mix(vec3(0.28, 0.13, 0.26), vec3(0.94, 0.25, 0.08), pow(sd, 1.5));
@@ -68,24 +68,18 @@ vec3 twSkyCloud(vec3 d, float md, float sd, float D, float dens, float densL, fl
   return c;
 }
 vec3 twSkyStars(vec3 d){
-  vec2 g1 = d.xz/(1.0 + d.y)*56.0; vec2 id1 = floor(g1); vec2 h1 = twHash22(id1);
+  vec2 angles = vec2(atan(d.x, d.z), asin(clamp(d.y, -1.0, 1.0)));
+  vec2 g1 = angles*52.0; vec2 id1 = floor(g1); vec2 h1 = twHash22(id1);
   vec2 f1 = fract(g1) - 0.5 - (h1 - 0.5)*0.72;
   float twk = 0.68 + 0.32*sin(uTime*(1.9 + 2.6*h1.y) + h1.x*31.0);
-  float s1 = smoothstep(0.155, 0.0, length(f1))*step(0.885, twHash(id1 + 7.31))*(0.70 + 1.35*h1.x*h1.x)*twk;
+  float s1 = smoothstep(0.112, 0.018, length(f1))*step(0.885, twHash(id1 + 7.31))*(0.70 + 1.35*h1.x*h1.x)*twk;
   vec3 s1c = mix(vec3(0.76, 0.88, 1.0), vec3(1.0, 0.90, 0.72), h1.y);
-  vec2 g2 = d.xz/(1.0 + d.y)*124.0 + 13.7; vec2 id2 = floor(g2); vec2 h2 = twHash22(id2);
+  vec2 g2 = angles*116.0 + 13.7; vec2 id2 = floor(g2); vec2 h2 = twHash22(id2);
   vec2 f2 = fract(g2) - 0.5 - (h2 - 0.5)*0.7;
-  float s2 = smoothstep(0.135, 0.0, length(f2))*step(0.910, twHash(id2 + 3.19))*0.75;
+  float s2 = smoothstep(0.140, 0.026, length(f2))*step(0.910, twHash(id2 + 3.19))*0.75;
   // Dải ngân hà vắt chéo khung trời đêm dọc (d.y = 0.04..0.32), có lõi sáng, khe bụi tối và cụm sao li ti
-  float mwp = dot(d, normalize(vec3(0.55, 0.80, -0.15)));
-  float mwa = atan(d.x, d.z);
-  vec4 mn = twTexNoise(vec2(mwa*2.2 + 0.3, mwp*4.5 + 0.5));
-  vec4 mn2 = twTexNoise(vec2(mwa*6.5 - 0.7, mwp*11.0));
-  float mwBand = exp(-pow((mwp + (mn.r - 0.5)*0.075)/0.115, 2.0))*smoothstep(0.02, 0.11, d.y);
-  float mwRift = 1.0 - 0.62*exp(-pow((mwp - (mn.g - 0.5)*0.045)/0.026, 2.0))*(0.55 + 0.45*mn2.r);
-  float mwDust = smoothstep(0.18, 0.78, mn.r*0.60 + mn2.g*0.40);
-  vec3 mwCol = mix(vec3(0.20, 0.42, 0.92), vec3(0.76, 0.54, 1.00), mn.b)*mwBand*mwRift*(0.16 + 0.36*mwDust);
-  mwCol += vec3(0.92, 0.96, 1.0)*mwBand*mwRift*smoothstep(0.62, 0.92, mn2.b)*0.42;
+  float mwp = dot(d, normalize(vec3(.55,.80,-.15)));
+  vec3 mwCol = vec3(.004,.008,.024)*exp(-mwp*mwp*84.0)*smoothstep(.03,.22,d.y);
   // Sao băng hiếm: vụt chéo nhẹ trên nền trời cao mỗi ~11 giây
   vec3 meteor = vec3(0.0);
   float tM = uTime + 8.5, cyc = floor(tM/11.0), ph = fract(tM/11.0);
@@ -101,7 +95,7 @@ vec3 twSkyStars(vec3 d){
     float env = sin(p*3.14159);
     meteor = vec3(0.92, 0.97, 1.0)*(streak*env*3.2);
   }
-  return (s1c*s1 + vec3(0.80, 0.90, 1.0)*s2)*smoothstep(0.015, 0.09, d.y) + mwCol + meteor;
+  return (s1c*s1 + vec3(0.80, 0.90, 1.0)*s2)*smoothstep(0.015, 0.09, d.y) + mwCol*.42 + meteor*.60;
 }
 // Phổ 6 màu cầu vồng quang học mượt
 vec3 twRainbowSpec(float t){
@@ -188,13 +182,13 @@ vec3 twSky(vec3 dir, float zone){
   back += twSkyStars(d)*(uStarVis*(1.0 - Dc)*hole*mix(1.15, 0.28, St)*(1.0 - hush));
   // the moon: a limb-darkened disc with faint maria, a soft edge and a three-stop silver corona
   vec3 mU = normalize(cross(vec3(0.0, 1.0, 0.0), uMoonDir.xyz)); vec3 mV = cross(uMoonDir.xyz, mU);
-  vec2 mp = vec2(dot(d, mU), dot(d, mV))/0.048; float mr = length(mp); float mfront = step(0.0, mdr)*step(-0.02, uMoonDir.y);
+  vec2 mp = vec2(dot(d, mU), dot(d, mV))/0.026; float mr = length(mp); float mfront = step(0.0, mdr)*step(-0.02, uMoonDir.y);
   float mdisc = smoothstep(1.0, 0.92, mr)*mfront;
   float limb = mix(0.74, 1.0, sqrt(max(1.0 - mr*mr, 0.0)));
   float maria = 1.0 - 0.30*smoothstep(0.36, 0.66, twNoise(mp*1.7 + 4.3)*0.6 + twNoise(mp*3.9 + 9.1)*0.4);
   float mg = max(uMoonColor.g, 1e-3), mo = max(mr - 1.0, 0.0);
-  back += uMoonColor.rgb*vec3(1.12, 1.02, 0.88)*(min(2.4, 1.25/mg)*mdisc*limb*maria*(1.0 - 0.88*smoothstep(0.15, 0.45, uDawn)));
-  back += uMoonColor.rgb*((0.24*exp(-mo*3.0) + 0.14*exp(-mo*0.85) + 0.07*exp(-mo*0.26))*(1.0 - mdisc)*mfront*(1.0 - 0.85*smoothstep(0.15, 0.45, uDawn)));
+  back += uMoonColor.rgb*vec3(1.12, 1.02, 0.88)*(min(1.35, .58/mg)*mdisc*limb*maria*(1.0 - 0.88*smoothstep(0.15, 0.45, uDawn)));
+  back += uMoonColor.rgb*((0.072*exp(-mo*4.2) + 0.024*exp(-mo*1.7) + 0.006*exp(-mo*0.56))*(1.0 - mdisc)*mfront*(1.0 - 0.85*smoothstep(0.15, 0.45, uDawn)));
   // the sun: clear glowing solar disc + warm golden/sunset corona
   float sr = sqrt(max(2.0*(1.0 - sdr), 0.0))/0.033, so = max(sr - 1.0, 0.0), sK = length(uSunColor.rgb)*0.14*step(-0.03, uSunDir.y);
   float sdisc = 1.0 - smoothstep(.84, 1.06, sr);
@@ -218,15 +212,15 @@ vec3 twSky(vec3 dir, float zone){
   hrc = mix(mix(hrc, vec3(0.62, 0.72, 0.90)*(0.45*dot(hrc, vec3(0.333))), hsil), vec3(1.0, 0.60, 0.55)*dot(hrc, vec3(0.333)), D);
   cl += hrc*(hon*hex*uHeartB.w*0.85*(0.07 + 0.93*hfc*hfc)*(0.30 + 0.70*dens));
   cl *= 1.0 - 0.42*hush;                                                             // the breath before: darker, flatter
-  vec3 col = mix(back, cl, aDeck);
+  vec3 col = mix(back, cl * mix(.29, 1.0, 1.0 - uStarVis), aDeck);
   col += vec3(1.0, 0.70, 0.40)*(sK*(1.2*exp(-so*2.4) + 0.55*exp(-so*0.75) + 0.22*exp(-so*0.22))*aDeck);   // the sun's glare comes through thin cloud too
 
   // scud: dark bellies against whatever is behind, a bright torn rim where the moon (or the low sun) is behind it
   vec3 sc = mix(vec3(0.020, 0.023, 0.036)*mix(1.25, 0.70, St), vec3(0.200, 0.140, 0.150), D)*(1.0 - 0.35*s1)*(1.0 - 0.40*hush);
-  sc += uMoonColor.rgb*(0.018 + 0.20*pow(md, 4.0)) + uSunColor.rgb*(0.030 + 0.10*pow(sd, 4.0));
+  sc += uMoonColor.rgb*(0.009 + 0.077*pow(md, 9.0)) + uSunColor.rgb*(0.030 + 0.10*pow(sd, 4.0));
   vec3 Lf = normalize(uLightningPos.xyz - uCamPos.xyz);
   sc += vec3(0.55, 0.68, 1.0)*(uFlash*(0.03 + 0.5*pow(max(dot(d, Lf), 0.0), 6.0)));
-  vec3 rim = uMoonColor.rgb*(0.03 + 0.55*pow(md, 10.0)*(0.4 + 1.2*s1)) + uSunColor.rgb*(0.06 + 0.45*pow(sd, 8.0));
+  vec3 rim = uMoonColor.rgb*(0.012 + 0.20*pow(md, 18.0)*(0.4 + 1.2*s1)) + uSunColor.rgb*(0.06 + 0.45*pow(sd, 8.0));
   sc += hcol*0.12 + vec3(1.0, 0.60, 0.24)*(hfl*0.20);
   col = mix(col, sc, smoothstep(0.0, 0.7, scud)*0.94);
   col += rim*(scudL*0.26*(0.35 + 1.3*s0.g));

@@ -118,71 +118,114 @@
     ctx.restore();
   }
 
-  function jelly(x, y, radius, alpha, t, submerged, night) {
+  // Bake the front of the ellipsoidal bell once. The rear bell and the star
+  // are composited behind it so the star remains visibly enclosed.
+  let bell;
+  function bellSurface() {
+    if (bell) return bell;
+    bell = document.createElement('canvas');
+    bell.width = 144;
+    bell.height = 100;
+    const brush = bell.getContext('2d');
+    const tex = brush.createImageData(bell.width, bell.height);
+    for (let y = 0; y < bell.height; y++) for (let x = 0; x < bell.width; x++) {
+      const nx = ((x + .5) / bell.width * 2 - 1) / .98;
+      const ny = (y + .5) / bell.height * 1.40 - 1.04;
+      const r2 = nx * nx + ny * ny;
+      if (r2 >= 1) continue;
+      const nz = Math.sqrt(1 - r2);
+      const rim = (1 - nz) ** 2;
+      const sheen = Math.max(0, -.34 * nx - .63 * ny + .70 * nz) ** 24;
+      const fold = Math.exp(-((ny - (.24 * nz - .04)) ** 2) / .014);
+      const light = Math.min(1, rim * .9 + sheen * .78 + fold * .36);
+      const i = (y * bell.width + x) * 4;
+      tex.data[i] = 22 + light * 204;
+      tex.data[i + 1] = 151 + light * 103;
+      tex.data[i + 2] = 170 + light * 81;
+      tex.data[i + 3] = 255 * Math.min(.94, .13 + rim * .80 + sheen * .49 + fold * .42)
+        * smooth(0, .027, 1 - r2);
+    }
+    brush.putImageData(tex, 0, 0);
+    return bell;
+  }
+
+  function jelly(x, y, radius, alpha, t, submerged, night, innerStar) {
     if (alpha <= 0) return;
     const pulse = reduced ? .4 : .5 + .5 * Math.sin(t * 5.4);
+    const width = 1 + .10 * pulse, height = 1.02 - .13 * pulse;
     ctx.save();
     ctx.translate(x, y);
     ctx.scale(radius, radius);
     ctx.globalAlpha *= alpha;
-    glow(0, .07, 1.8, '72,223,224', night ? .42 : .31, .78);
+    glow(0, -.31, 1.9, '49,246,211', night ? .47 : .37, .72);
     ctx.lineCap = 'round';
     for (let i = 0; i < 5; i++) {
-      const x0 = (i - 2) * .26, sway = reduced ? .08 : Math.sin(t * 4.4 + i * .52) * .22;
-      const length = .78 + .46 * Math.sin((i + 1) / 6 * Math.PI);
-      const fade = ctx.createLinearGradient(0, .04, 0, length);
-      fade.addColorStop(0, '#bbfff4d9');
-      fade.addColorStop(.47, '#80dcd9b8');
-      fade.addColorStop(1, '#60abb938');
+      const x0 = (i - 2) * .29;
+      const phase = reduced ? 0 : t * 4.2 - i * .69;
+      const length = .88 + .54 * Math.sin((i + 1) / 6 * Math.PI);
+      const fade = ctx.createLinearGradient(0, .07, 0, length);
+      fade.addColorStop(0, '#c2fff4e5');
+      fade.addColorStop(.38, '#54f4ddd8');
+      fade.addColorStop(1, '#34bfd536');
       ctx.strokeStyle = fade;
-      ctx.lineWidth = i % 2 ? .034 : .044;
+      ctx.lineWidth = i % 2 ? .051 : .064;
       ctx.beginPath();
-      ctx.moveTo(x0, .12);
-      ctx.bezierCurveTo(x0 + sway * .52, .44, x0 - sway * .7, length * .72, x0 + sway, length);
+      ctx.moveTo(x0, .10);
+      ctx.bezierCurveTo(x0 + .13 * Math.sin(phase), .50,
+        x0 + .33 * Math.sin(phase - 1.13), length * .74,
+        x0 + .40 * Math.sin(phase - 2.28), length);
       ctx.stroke();
     }
-
-    const width = .98 + .11 * pulse, height = .79 - .14 * pulse;
+    const body = ctx.createRadialGradient(-.30, -.54, .08, 0, -.27, 1.03);
+    body.addColorStop(0, '#7dfadba8');
+    body.addColorStop(.55, '#1d8d9b73');
+    body.addColorStop(1, '#1039599c');
     ctx.beginPath();
-    ctx.moveTo(-width, .09);
-    ctx.bezierCurveTo(-width * .98, -height * 1.3, width * .85, -height * 1.38, width, .09);
-    ctx.bezierCurveTo(width * .67, .34, -width * .68, .38, -width, .09);
-    ctx.closePath();
-    const glass = ctx.createLinearGradient(-.6, -height, .45, .36);
-    glass.addColorStop(0, '#dcfff5e8');
-    glass.addColorStop(.31, '#61e6e274');
-    glass.addColorStop(.68, submerged ? '#16697869' : '#185f8270');
-    glass.addColorStop(1, '#9bf5eeb0');
-    ctx.fillStyle = glass;
+    ctx.moveTo(-width * .98, .02);
+    ctx.bezierCurveTo(-width, -height * 1.36, width, -height * 1.36, width * .98, .02);
+    ctx.bezierCurveTo(width * .81, .34, -width * .81, .34, -width * .98, .02);
+    ctx.fillStyle = body;
     ctx.fill();
-    ctx.strokeStyle = submerged ? '#8af4e5ae' : '#befff2ed';
-    ctx.lineWidth = .047;
-    ctx.stroke();
+    if (innerStar > 0) star(0, -.37, .38, innerStar, night);
+    ctx.drawImage(bellSurface(), -width, -height * 1.04, 2 * width, height * 1.40);
+    const lip = ctx.createLinearGradient(-width, 0, width, .24);
+    lip.addColorStop(0, '#5ceac9a3');
+    lip.addColorStop(.35, '#dcfff4ec');
+    lip.addColorStop(.70, '#76e8da91');
+    lip.addColorStop(1, '#4ebfc96b');
     ctx.beginPath();
-    ctx.ellipse(0, .105, width * .9, .21, 0, 0, Math.PI * 2);
-    ctx.strokeStyle = '#affff095';
-    ctx.lineWidth = .035;
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.ellipse(-.29, -height * .6, .3, .06, -.4, Math.PI, 2 * Math.PI);
-    ctx.strokeStyle = '#ecfffaad';
+    ctx.moveTo(-width * .94, .10);
+    ctx.bezierCurveTo(-width * .65, .35, width * .70, .37, width * .94, .10);
+    ctx.strokeStyle = lip;
+    ctx.lineWidth = submerged ? .067 : .093;
     ctx.stroke();
     ctx.restore();
   }
 
-  function reflection(x, horizon, water, width, intensity, t) {
+  function reflection(starX, jellyX, horizon, water, width, intensity, t, night) {
     if (intensity <= 0) return;
+    const color = night ? '255,205,99' : '237,152,29';
     ctx.save();
-    ctx.globalCompositeOperation = 'screen';
-    for (let i = 0; i < 27; i++) {
-      const d = (i + 1) / 28;
-      const wobble = Math.sin(i * 3.29 + t * 1.9);
-      const dy = TW.lerp(horizon, water, d ** 1.3) + wobble * width * .016;
-      const dx = x + width * (.36 + d * .54) * wobble;
-      const spread = width * (.25 + .76 * d) * (.68 + .32 * Math.cos(i * 2.7 + t * 1.3));
-      const lit = (.63 + .37 * Math.cos(i * 5.1 + t * 2.7)) * intensity;
-      glow(dx, dy, spread, '255,181,75', lit, .15 + .045 * d);
-      if (i % 3 !== 1) glow(dx, dy, spread * .65, '255,231,160', lit * .9, .14);
+    glow((starX + jellyX) * .5, (horizon + water) * .5, (water - horizon) * .55,
+      color, intensity * .17, .98);
+    for (let i = 0; i < 31; i++) {
+      const d = (i + .35) / 31;
+      const wave = Math.sin(i * 2.39 + t * 2.1);
+      const y = TW.lerp(horizon, water, d ** 1.19);
+      const x = TW.lerp(starX, jellyX, d) + width * (.16 + .31 * d) * wave;
+      const span = width * (.19 + .67 * d) * (.68 + .32 * Math.cos(i * 3.1 + t * 1.4));
+      const lit = intensity * (.67 + .33 * Math.cos(i * 3.7 + t * 2.7));
+      const edge = ctx.createLinearGradient(x - span, y, x + span, y);
+      edge.addColorStop(0, 'transparent');
+      edge.addColorStop(.36, `rgba(${color},${lit * .75})`);
+      edge.addColorStop(.60, `rgba(${night ? "255,235,155" : "255,207,87"},${lit})`);
+      edge.addColorStop(1, 'transparent');
+      ctx.strokeStyle = edge;
+      ctx.lineWidth = (night ? .9 : 1.6) + 2.7 * d;
+      ctx.beginPath();
+      ctx.moveTo(x - span, y + wave * 1.3);
+      ctx.quadraticCurveTo(x, y - (1.1 + d * 2.0), x + span, y + wave * 1.1);
+      ctx.stroke();
     }
     ctx.restore();
   }
@@ -203,10 +246,10 @@
       pos[2] + (target[2] - pos[2]) * 260]);
     const hour = TW.state.hour;
     const night = hour >= 19.5 || hour < 5;
-    const radius = Math.min(w * .067, h * .058);
-    const x = w * (w < h ? .72 : .66);
+    const radius = Math.min(w * .097, h * .065);
+    const x = w * (w < h ? (night ? .72 : .79) : .66);
     const horizon = h * TW.clamp(horizonY, .12, .66);
-    const water = Math.max(h * .59, horizon + h * .16);
+    const water = Math.max(h * .62, horizon + h * .18);
     const motion = reduced ? 0 : .09 * Math.sin(t * 4.2);
     const lift = smooth(0, 1, t) * (1 - smooth(1.25, TOUCH, t));
     const sink = smooth(TOUCH, 5.95, t);
@@ -223,7 +266,7 @@
         ctx.lineWidth = .9;
         ctx.beginPath();
         ctx.moveTo(tx * w, ty * h);
-        ctx.quadraticCurveTo((tx * w + jx) * .5, (ty * h + jy) * .5 + 7 * (1 - lift), jx, jy - radius * .48);
+        ctx.quadraticCurveTo((tx * w + jx) * .5, (ty * h + jy) * .5 + 7 * (1 - lift), jx, jy - radius * .96);
         ctx.stroke();
       }
     }
@@ -239,15 +282,21 @@
       }
     }
 
-    const release = smooth(RELEASE, 3.72, t);
+    const release = smooth(RELEASE, 3.55, t);
     const climb = smooth(4.25, 5.93, t);
     const sx = TW.lerp(jx, x - radius * (.13 + .25 * climb), release);
     const top = Math.max(h * .065, horizon - h * (.115 + .07 * climb));
-    const sy = TW.lerp(jy - radius * .12, top, release);
-    const light = smooth(2.78, 3.72, t) * (1 - smooth(4.46, 6.27, t)) * (night ? .84 : .65);
-    reflection(sx, horizon + 3, water, radius * 1.25, light, reduced ? 0 : t);
-    jelly(jx, jy, radius, alpha * (1 - .27 * sink), t, t >= TOUCH, night);
-    star(sx, sy, radius * TW.lerp(.53, .19, climb), smooth(.24, .62, t) * (1 - .9 * smooth(5.51, 6.37, t)), night);
+    const sy = TW.lerp(jy - radius * .37, top, release);
+    const light = smooth(2.65, 3.55, t) * (1 - smooth(4.62, 6.20, t)) * (night ? .97 : .90);
+    reflection(sx, jx, horizon + 3, water, radius * (night ? 1.24 : 1.42), light, reduced ? 0 : t, night);
+    const immersion = smooth(TOUCH - .09, TOUCH + .29, t);
+    glow(jx, water, radius * 2.09, '43,249,204', immersion * alpha * (night ? .78 : .56), .25);
+    const starAlpha = smooth(.24, .62, t);
+    jelly(jx + motion * radius * immersion, jy, radius,
+      alpha * (1 - .45 * sink - .15 * immersion), t, immersion > .5, night,
+      starAlpha * (1 - smooth(RELEASE, RELEASE + .23, t)));
+    star(sx, sy, radius * TW.lerp(.46, .17, climb),
+      smooth(RELEASE, RELEASE + .23, t) * (1 - .9 * smooth(5.51, 6.37, t)), night);
 
     if (t < 1.47 && !reduced) {
       for (let i = 0; i < 6; i++) {

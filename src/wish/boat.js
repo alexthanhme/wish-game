@@ -195,7 +195,7 @@ void main(){
   } else if (K(0.6) > 0.5) {
     float ring = 0.5 + 0.5*sin(vL.y*300.0), streak = hh(vec2(floor(atan(vL.z - (${(HATZ - MZ + .025).toFixed(4)}), vL.x)*14.0), 3.0));
     alb *= (0.8 + 0.2*ring)*(0.78 + 0.34*streak)*mix(1.0, 0.4, inside); rough = 0.92;
-  } else if (K(0.7) > 0.5) {
+  } else if (max(K(0.7), K(0.77)) > 0.5) {
     alb *= 0.80 + 0.34*hh(floor(vec2(vL.y*70.0 + vL.x*9.0, vL.z*70.0))); rough = 0.68; spec = 0.045;
   } else if (K(0.85) > 0.5) {
     rough = 0.16; spec = 0.28;
@@ -240,15 +240,32 @@ void main(){
     float spineShadow = exp(-abs(vL.x)*15.0)*smoothstep(.10, .38, vL.y);
     c *= 1.0 + torsoMask*backMask*(0.13*drape + 0.08*waistFold - 0.18*spineShadow);
   }
-  float cloth = max(K(.2),K(.3));
+  float dark = 1.0 - smoothstep(.05, .62, uDawn);
+  vec3 lampDelta = uLantern.xyz - vP;
+  float localWarm = exp(-dot(lampDelta, lampDelta)/.24);
+  if (K(.7) > .5 || K(.55) > .5) {
+    float luma = dot(c, vec3(.27,.57,.16));
+    c = mix(c, luma*vec3(.56,.64,.75), dark*(1.0 - .83*localWarm)*.81);
+  }
+  if (K(.77) > .5) {
+    c = mix(c, dot(c, vec3(.27,.57,.16))*vec3(.31,.42,.51), dark*.89);
+  }
+  if (K(.3) > .5) {
+    float contour = .78 + .22 * smoothstep(-.40, .53, N.y);
+    c *= mix(vec3(1.), vec3(.68,.76,.82)*contour, dark*(1.0 - .65*localWarm));
+  }
+  if (K(.35) > .5) {
+    c = mix(c, c*vec3(.36,.49,.59), dark*(1.0 - .28*localWarm));
+  }
+  float cloth = max(K(.2), K(.3)*(1.0 - dark));
   float fres = pow(1.0 - max(0.0, dot(N, V)), 2.5);
   vec3 rimTint = mix(vec3(.12, .20, .24), vec3(.42, .38, .28), smoothstep(-.1, .7, N.y));
   c += cloth*(alb*.32 + rimTint*.28)*fres;
   vec3 lamp = normalize(uLantern.xyz-vP);
-  c += cloth*alb*(.08 + vec3(1.0,.46,.16)*uLantern.w*max(0.,dot(N,lamp))*.60);
+  c += cloth*alb*(.08 + vec3(1.0,.46,.16)*uLantern.w*max(0.,dot(N,lamp))*.60*mix(localWarm,1.0,1.0-dark));
   c = c/(1.0 + 1.05*max(c.r, max(c.g, c.b)));
   c = mix(c, vec3(dot(c, vec3(0.3, 0.55, 0.15)))*vec3(1.04, 0.98, 0.90), 0.18 + 0.42*inside*K(.5))*mix(1.0, 0.72, inside*K(.5));
-  c += vC.rgb*emis*(2.2 + 9.0*uLantern.w);
+  c += vC.rgb*emis*(2.2 + mix(4.2, 9.0, 1.0-dark)*uLantern.w);
   o = vec4(twFog(c, vP), 1.0);
 }`;
 
@@ -493,7 +510,7 @@ void main(){
 
     // Ghế ván ngang + giỏ tre đựng cá bên sườn trái
     const sy = SEAT;
-    tube(b, [-0.9, sy - 0.05, MZ - 0.02], [0.9, sy - 0.05, MZ - 0.02], 0.045, 0.045, C.bench, 6, 0.7);
+    tube(b, [-0.9, sy - 0.05, MZ - 0.02], [0.9, sy - 0.05, MZ - 0.02], 0.045, 0.045, C.bench, 6, 0.77);
     lathe(b, [[0.001, 0], [0.15, 0.01], [0.18, 0.12], [0.14, 0.24], [0.16, 0.27]], -0.58, FLOOR + 0.04, 0.18, C.bench, 12, 0.5);
 
     // Thân ông lão, chân trần, đầu, râu bạc, nón lá (hai tay dựng động theo cần câu ở poseMesh)
@@ -559,14 +576,14 @@ void main(){
     tube(upper, [0,.47,.085], [0,.585,hz-.012], .088,.060, C.skin, 10,.3);
     const headStart = upper.p.length;
     lathe(upper, [[.057,-.12],[.105,-.068],[.119,.017],[.109,.09],[.05,.12]],0,.737,hz,C.skin,18,.3);
-    lathe(upper, [[.066,-.07],[.104,-.045],[.116,.027],[.085,.065]],0,.755,hz-.048,C.beard,16,0);
-    lathe(upper, [[.006,-.107],[.047,-.069],[.071,.008],[.042,.038]],0,.685,hz+.08,C.beard,8,0);
+    lathe(upper, [[.066,-.07],[.104,-.045],[.116,.027],[.085,.065]],0,.755,hz-.048,C.beard,16,.35);
+    lathe(upper, [[.006,-.107],[.047,-.069],[.071,.008],[.042,.038]],0,.685,hz+.08,C.beard,8,.35);
     lathe(upper, [[.022,-.023],[.032,-.006],[.014,.034]],0,.738,hz+.111,C.skin,7,.3);
     for (const side of [-1,1]) {
       lathe(upper,ball(.010,5),side*.053,.753,hz+.102,C.pants,8,0);
       lathe(upper,ball(.029,3),side*.11,.729,hz+.012,C.skin,6,.3);
       tube(upper,[side*.025,.76,hz+.106],[side*.073,.757,hz+.087],.005,.004,C.pants,5,0);
-      tube(upper,[side*.025,.776,hz+.111],[side*.076,.78,hz+.083],.012,.007,C.beard,5,0);
+      tube(upper,[side*.025,.776,hz+.111],[side*.076,.78,hz+.083],.012,.007,C.beard,5,.35);
       tube(upper,[side*.052,.635,hz+.05],[side*.175,.772,hz-.01],.009,.009,C.pants,5,0);
     }
     const brimScale = 1.10;

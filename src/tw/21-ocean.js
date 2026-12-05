@@ -510,10 +510,10 @@ void main(){
   // averaged the chop) the mask relaxes to an even fraction
   float farMask = 0.22 + 0.95*smoothstep(-0.30, 0.55, hN + hd*2.0);          // far away the swell itself breaks the path: crests glint, troughs do not
   float gmask = mix(mix(farMask, smoothstep(-0.03, 0.10, mid)*1.3, midK), smoothstep(-0.03, 0.09, fine)*1.3, nearK);
-  vec3 spec = uMoonColor.rgb*(glit(N, V, uMoonDir.xyz, shin)*(0.042 + 0.95*F0)*0.27*gmask);
+  vec3 spec = uMoonColor.rgb*(glit(N, V, uMoonDir.xyz, shin)*(0.042 + 0.95*F0)*0.072*gmask);
   spec += uSunColor.rgb*(glit(N, V, uSunDir.xyz, shin)*(0.035 + 0.9*F0)*0.14*gmask);
   // the long broken path under the low moon / sun: a vertically smeared lobe, cut into glints by the chop
-  spec += (uMoonColor.rgb*(column(R0, uMoonDir.xyz, 46.0, 0.27)*0.135) + uSunColor.rgb*(column(R0, uSunDir.xyz, 40.0, 0.22)*(0.38 + 0.14*D*(1.0 - uNoon)*(1.0 - uSunset))))*((0.14 + 0.86*gmask)*(0.25 + 0.75*F0));
+  spec += (uMoonColor.rgb*(column(R0, uMoonDir.xyz, 46.0, 0.19)*0.054) + uSunColor.rgb*(column(R0, uSunDir.xyz, 40.0, 0.22)*(0.38 + 0.14*D*(1.0 - uNoon)*(1.0 - uSunset))))*((0.14 + 0.86*gmask)*(0.25 + 0.75*F0));
   // a faint broad lobe: facets turned to the light lift a little, so the chop reads by value up close
   spec += uMoonColor.rgb*(pow(max(dot(N, normalize(uMoonDir.xyz + V)), 0.0), 22.0)*0.012) + uSunColor.rgb*(pow(max(dot(N, normalize(uSunDir.xyz + V)), 0.0), 14.0)*0.014);
   spec += vec3(0.62, 0.74, 1.0)*(uFlash*(glit(N, V, Lf, min(shin, 90.0))*0.05 + F0*0.30*smoothstep(-0.6, 0.9, hN)))*flashK;
@@ -522,7 +522,7 @@ void main(){
   //  uses a half-detailed normal so the column is made of soft streaks, not hard flecks)
   vec3 Rs = reflect(-V, normalize(mix(Nw, N, 0.80)));
   float lampK = (1.0 - smoothstep(0.012, 0.080, cov))*(1.0 - foam);       // foam is a diffuser: no lamp reflection where the water is foamy (soft ramp on coverage)
-  spec += mix(uLanternColor.rgb, vec3(1.0, 0.84, 0.60), 0.45)*(uLantern.w*column(Rs, Lln, 70.0, 0.15)*0.19*lampK*exp(-dl2/36.0)*(1.0 - 0.55*D));
+  spec += mix(uLanternColor.rgb, vec3(1.0, 0.84, 0.60), 0.45)*(uLantern.w*column(Rs, Lln, 70.0, 0.15)*mix(0.062, 0.19, D)*lampK*exp(-dl2/mix(2.1, 36.0, D))*(1.0 - 0.55*D));
   refl *= mix(1.0, 0.38 + 0.62*smoothstep(-0.5, 1.1, hN), fl);
   refl *= (1.0 - 0.45*throat)*(1.0 - 0.50*vDark)*mix(0.72, 1.0, occ)*clamp(0.90 + hd*2.6, 0.55, 1.25);   // chop troughs reflect less: keeps texture inside the moon glade
 
@@ -609,6 +609,8 @@ void main(){
     fogc = mix(twAbyssAir(fogc), twAbyssBank(fogc), 0.56);
     fa = max(fa, 0.86*smoothstep(35.0, 520.0, dist));    // sương thấp nuốt mặt nước xa
   }
+  float nightLuma = dot(col, vec3(.23,.62,.15));
+  col = mix(col*vec3(.70,.82,.96)/(1.0 + .76*nightLuma), col, D);
   col = mix(col, fogc, fa);
   // ---- HẢI ĐĂNG: vệt lấp lánh trên nước chạy theo chùm quét (bỏ đầu tiên khi tự hạ chất lượng), chút sáng loang,
   // rồi chùm sáng trong sương và đốm đèn nằm trước mặt nước

@@ -1573,6 +1573,31 @@
     fins: { baseColor:'#738da1', tipColor:'#8e9eae' }, markings:{}, tail: fork(.23,.70)
   });
 
+  const softFinSpecies = [
+    'ca-nuc', 'ca-com', 'ca-bac-ma', 'ca-moi', 'ca-doi', 'ca-trich', 'ca-chim',
+    'ca-hong', 'ca-cam', 'ca-ngu-soc', 'ca-thu-ngang', 'ca-mat-to', 'ca-den-sau',
+    'ca-duoi-chuot'
+  ];
+  for (const id of softFinSpecies) {
+    const look = LOOKS[id], finish = look.iridescence;
+    finish.strength *= .72;
+    finish.wetness *= .50;
+    finish.roughness = Math.max(.61, finish.roughness);
+    look.scales = { ...look.scales, relief: look.scales.relief * .66 };
+    look.fins.softMembrane = .88;
+  }
+  Object.assign(LOOKS['ca-doi'].gradient, flank('#24323b','#485b64','#a3aeb0','#dce0d7'));
+  Object.assign(LOOKS['ca-hong'].gradient, flank('#642c36','#a74d4f','#c77d78','#efd2b5'));
+  Object.assign(LOOKS['ca-rong-den'].fins, { baseColor:'#28252e', tipColor:'#4b4451', rimColor:'#211d27', rayColor:'#81767e' });
+  Object.assign(LOOKS['ca-chuon'].fins, { pectoralColor:'#456b95', tipColor:'#9bbcd4', softMembrane:.72 });
+  Object.assign(LOOKS['hac-ngu'].fins, { baseColor:'#641e25', tipColor:'#aa4839', rimColor:'#773039', softMembrane:.64 });
+  LOOKS['hac-ngu'].scales.relief *= .38;
+  LOOKS['hac-ngu'].markings.spots = null;
+  Object.assign(LOOKS['ca-kiem-anh-kim'].gradient, flank('#19314c','#386481','#91adb9','#dce2df'));
+  Object.assign(LOOKS['ca-kiem-anh-kim'].iridescence, { tintPrimary:'#80b8b6', tintSecondary:'#8a83af', strength:.37, roughness:.46 });
+  Object.assign(LOOKS['ca-kiem-anh-kim'].fins, { baseColor:'#283d62', tipColor:'#67939e', rimColor:'#4b6681', softMembrane:.78 });
+  LOOKS['luon-bien'].fins.softMembrane = .72;
+
   // Detail changes apply only to these existing models.
   LOOKS['ca-ngua'].eye.sizeRatio = 0;
   Object.assign(LOOKS['ca-duoi'].iridescence, matte(.12,.73));
