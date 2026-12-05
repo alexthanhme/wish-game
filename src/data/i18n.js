@@ -21,6 +21,7 @@
     "Trang sau": "Next page",
     "Trang": "Page",
     "Tất cả": "All",
+    "Cũng gặp ở {zones}": "Also found in {zones}",
     "Chưa gặp": "Undiscovered",
     " con": " fish",
     "Cá Vàng sẽ ban cho ông một điều ước": "The Goldfish will grant you one wish.",

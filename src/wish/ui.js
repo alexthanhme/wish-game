@@ -272,6 +272,8 @@
     el.ruler = mk(el.cInfo, 'w-ruler'); el.marker = mk(el.ruler, 'w-marker'); el.meter = mk(el.ruler, 'w-meter', '1 m');
     el.cBadge = mk(el.cInfo, 'w-badge');
     el.cDesc = mk(el.cInfo, 'w-desc');
+    el.cOtherZones = mk(el.cInfo, 'w-badge');
+    el.cOtherZones.hidden = true;
     function setInfo(open){
       el.infoOpen=open;
       el.ui.classList.toggle('w-info-open',open);
@@ -535,15 +537,43 @@
     return '<svg class="w-silh" viewBox="0 0 68 42" width="56" height="34" aria-hidden="true"><defs><linearGradient id="' + gid + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="' + cTop + '"/><stop offset="100%" stop-color="' + cMid + '"/></linearGradient></defs><path d="' + (d || 'M10,21 Q32,10 56,21 Q32,32 10,21 Z') + '" fill="url(#' + gid + ')" stroke="rgba(255,255,255,.35)" stroke-width="1" stroke-linejoin="round"/></svg>';
   }
   let returningToJournal = false;
+  const journalTiers = ['common', 'uncommon', 'rare'];
+  function journalZoneName(zone) {
+    return CV.data.zones[zone].name[CV.i18n.lang() === 'en' ? 1 : 0];
+  }
+
+  function journalTier(f, tables) {
+    const home = f.zone || 0;
+    return CV.logic.tierAt(f, home, tables[home]);
+  }
+
+  function journalZoneTables() {
+    return CV.data.zones.map((_, seaZone) => CV.logic.zones.fishTable({family: {seaZone}}));
+  }
+
+  function journalOtherZones(f) {
+    if (f.rarity === 'golden') return '';
+    const names = journalZoneTables().flatMap((table, zone) =>
+      zone !== (f.zone || 0) && table.includes(f) && CV.logic.tierAt(f, zone, table)
+        ? [journalZoneName(zone)] : []
+    );
+    return names.length ? t('Cũng gặp ở {zones}', {zones: names.join(', ')}) : '';
+  }
+
   function renderJournal(p, title, P, pack, journal) {
-    const fish=pack.fish.filter(f=>!f.retired || journal[f.id]);
-    const active=fish.filter(f=>!f.retired);
-    const got=active.filter(f=>journal[f.id]).length;
+    const fish = pack.fish.filter(f => !f.retired);
+    const got = fish.filter(f => journal[f.id]).length;
+    const tables = journalZoneTables();
+    const entries = fish.map(f => {
+      const tier = journalTier(f, tables);
+      return {f, tier, region: tier === 'golden' ? CV.data.zones.length : (f.zone || 0)};
+    });
+    entries.sort((a, b) => a.region - b.region || journalTiers.indexOf(a.tier) - journalTiers.indexOf(b.tier));
     const stats=mk(title,'w-collection');
     mk(stats,'w-collection-label',t('Loài đã câu'));
-    mk(stats,'w-collection-count',got+' / '+active.length);
+    mk(stats,'w-collection-count',got+' / '+fish.length);
     const progress=document.createElement('progress');
-    progress.max=active.length || 1; progress.value=got;
+    progress.max=fish.length || 1; progress.value=got;
     progress.setAttribute('aria-label',t('Loài đã câu')); stats.appendChild(progress);
     const ledger=mk(p,'w-collection-ledger w-sheet-row');
     mk(ledger,'w-ledger',P.coins+t(' xu')+' · '+P.wishes+t(' điều ước đã nhận'));
@@ -561,17 +591,18 @@
     counter.setAttribute('aria-live','polite');
     const next=button(footer,'', '›',()=>draw(page+1));
     next.setAttribute('aria-label',t('Trang sau'));
-    let selected='all', page=0;
-    const tabs={};
-    for(const [id,label] of Object.entries({all:'Tất cả',...RARE})){
-      tabs[id]=button(filters,'',t(label),()=>{selected=id;draw(0);});
-    }
+    let selected = 0, page = 0;
+    const labels = [t('Tất cả'), ...CV.data.zones.map((_, zone) => journalZoneName(zone)), t(RARE.golden)];
+    const tabs = labels.map((label, index) => button(filters, '', label, () => {
+      selected = index;
+      draw(0);
+    }));
     function draw(index){
       page=index;scroll.scrollTop=0;
-      for(const [id,tab] of Object.entries(tabs))tab.setAttribute('aria-pressed',String(id===selected));
-      const group=fish.filter(f=>selected==='all'||f.rarity===selected);
+      tabs.forEach((tab, index) => tab.setAttribute('aria-pressed', String(index === selected)));
+      const group = selected ? entries.filter(({region}) => region === selected - 1) : entries;
       grid.replaceChildren();
-      for(const f of group.slice(page*9,page*9+9)){
+      for(const {f, tier} of group.slice(page*9,page*9+9)){
         const e=journal[f.id];
         const card=e?button(grid,'w-specimen w-sheet-row','',()=>{
           TW.game.view(f.id);
@@ -579,10 +610,12 @@
         }):mk(grid,'w-specimen w-sheet-row w-undiscovered');
         mk(card,'w-specimen-art').innerHTML=codexSvg(f,!!e);
         mk(card,'w-specimen-name',e?t(f.name):t('Chưa gặp'));
-        mk(card,'w-specimen-meta',e?kg(e.bestKg):rarityLabel(f));
+        mk(card, 'w-specimen-meta', t(RARE[tier]));
+        if (e) mk(card, 'w-specimen-meta', kg(e.bestKg));
         if(e){
-          const details=[rarityLabel(f),e.count+t(' con'),f.sellPrice?f.sellPrice+t(' xu'):'',...Object.entries(e.variants||{}).map(([id,n])=>variant(id)+' ×'+n)].filter(Boolean).join(' · ');
-          card.title=details;card.setAttribute('aria-label',card.textContent+' · '+details);
+          const details=[e.count+t(' con'),f.sellPrice?f.sellPrice+t(' xu'):'',...Object.entries(e.variants||{}).map(([id,n])=>variant(id)+' ×'+n)].filter(Boolean).join(' · ');
+          card.title = details;
+          card.setAttribute('aria-label', [t(f.name), t(RARE[tier]), kg(e.bestKg), details].join(' · '));
         }else if(f.id==='ca-vang')card.title=t('Chỉ gặp trong quầng sáng vàng');
       }
       const pages=Math.ceil(group.length/9);
@@ -797,9 +830,10 @@
       if (s) {
         const f = s.fish;
         if(!s.view && ['hac-ngu','ca-kiem-anh-kim'].includes(f.id))TW.rankings.entry(mk(el.recordSlot,'w-entry'),P,s);
-        el.card.className = 'w-card k-card w-show w-r-' + f.rarity;
-        el.cTag.className = 'k-tag k-' + (KTAG[f.rarity] || 'com');
-        el.cTag.textContent = s.mutant ? (f.rarity === 'golden' ? rarityLabel(f) + ' · ' : '') + mutantTag(f, s.mutant) : rarityLabel(f);
+        const tier = s.view ? journalTier(f, journalZoneTables()) : f.rarity;
+        el.card.className = 'w-card k-card w-show w-r-' + tier;
+        el.cTag.className = 'k-tag k-' + (KTAG[tier] || 'com');
+        el.cTag.textContent = s.mutant ? (tier === 'golden' ? rarityLabel(f) + ' · ' : '') + mutantTag(f, s.mutant) : t(RARE[tier]);
         el.cName.textContent = t(f.name);
         el.cSci.textContent = f.scientificName || '';
         const length = TW.game.catchLength(f, s.weightKg, s.lengthCm);
@@ -818,6 +852,8 @@
         el.cBadge.textContent = s.view ? t('Con nặng nhất · đã câu ') + s.count : s.perfect ? t('Quăng câu hoàn hảo') : '';
         el.cBadge.hidden = !el.cBadge.textContent;
         el.cDesc.textContent = t(f.description) || '';
+        el.cOtherZones.textContent = s.view ? journalOtherZones(f) : '';
+        el.cOtherZones.hidden = !el.cOtherZones.textContent;
         el.cNext.textContent = s.view ? t('Về sổ cá') : f.id === 'ca-vang' ? t('Nghe Cá Vàng nói') : t('Câu tiếp');
         el.setInfo(false);
       }
