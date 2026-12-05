@@ -123,12 +123,35 @@
       case 'ca-den-long':
         mouth(0.098, 0.083, 0.082, 5);
         break;
-      case 'ca-rong-den':
-        jaws(false);
+      case 'ca-rong-den': {
+        const gape = .049, center = -.019;
+        for (const dir of sides) {
+          const tip = dir > 0 ? -.088 : -.099;
+          const jawX = s => tip + (.175 - tip)*s;
+          const jawY = s => center + dir*gape*(1 - .93*s);
+          const jawWidth = s => .043*Math.sin(PI*(.025 + .76*s))**.78;
+          solidGrid(15, 12, (s, t) => {
+            const a = 2*PI*t;
+            const depth = (.013 + .011*s)*Math.sin(PI*s)**.75;
+            return [jawX(s), jawY(s) + depth*Math.sin(a), jawWidth(s)*Math.cos(a)];
+          }, 19);
+          for (const side of sides) for (let i = 0; i < 6; i++) {
+            const s = .12 + i*.070;
+            const length = (dir < 0 ? .042 : .038) * (1 - i*.095);
+            cone(jawX(s), jawY(s) - dir*.006, side*jawWidth(s)*.90,
+              .23, -dir, -side*.08, .0035, length, 9);
+          }
+        }
+        solidGrid(12, 7, (s, t) => {
+          const a = 2*PI*s;
+          return [-.011 + .154*t, center + gape*.49*Math.sin(a)*(1 - .84*t),
+            .025*Math.cos(a)*(1 - .76*t)];
+        }, 15);
         tube([[0.09,-0.078,0,0.010,0.010],[0.047,-0.130,0,0.009,0.009],[-0.012,-0.178,0,0.007,0.007],[-0.085,-0.147,0,0.004,0.004]], 6);
         lamp(-0.085, -0.147, 0, 0.017);
         lamps(11, .34, .56, .83, .52, .005);
         break;
+      }
       case 'ca-mieng-tui':
         mouth(.25, .132, .141, 0);
         for (const side of sides) {

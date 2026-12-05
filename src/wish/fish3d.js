@@ -486,7 +486,10 @@ void main(){
     N *= N.z < 0.0 ? -1.0 : 1.0;
     float light = .48 + .52*max(dot(N, normalize(vec3(-.35,.78,.68))), 0.0);
     float shine = pow(max(dot(N, normalize(vec3(-.30,.36,.90))), 0.0), 22.0);
-    if (vF.z > 17.5) {
+    if (vF.z > 18.5) {
+      vec3 jaw = mix(vec3(.057,.067,.095), vec3(.19,.22,.29), light);
+      o = vec4(jaw + vec3(.08,.12,.17)*shine, 1.0);
+    } else if (vF.z > 17.5) {
       float rim = pow(1.0 - clamp(N.z, 0.0, 1.0), 2.8);
       float a = .045 + rim*.45 + shine*.19;
       o = vec4(mix(vec3(.24,.54,.49),vec3(.83,1.,.93),max(rim*.68,shine))*a,a);
@@ -972,7 +975,7 @@ void main(){
       }
     } else if (form === 'crab') {
       // Cua biển (Scylla serrata): mai rộng có răng cưa hai bên, mắt có cuống, 2 càng to lệch nhau, 3 cặp chân bò + 1 cặp chân bơi dẹt
-      const cX = .50, rX = .23, rZ = .385;
+      const cX = .477, rX = .205, rZ = .447;
       const NR = 14, NA = 56;
       const baseC = pos.length / 3;
       for (let i = 0; i <= NR; i++) {
@@ -982,7 +985,7 @@ void main(){
           const a = (j / NA) * Math.PI * 2; // 0 = trước mặt (x giảm), PI = sau lưng
           const ca = Math.cos(a), sa = Math.sin(a), absA = Math.abs(Math.atan2(sa, ca));
           // Dáng mai lục giác bầu: rộng phần trước-giữa, thu nhẹ phía sau
-          let shape = 1.0 - 0.14 * Math.max(0, -ca) + 0.06 * Math.pow(Math.abs(sa), 2.0);
+          const shape = 1.0 - 0.18 * Math.max(0, -ca) + 0.10 * sa * sa;
           // 9 răng cưa anterolateral mỗi bên (góc 22°..95°) + 4 răng trán giữa hai mắt
           let tooth = 0;
           if (absA > 0.38 && absA < 1.65) {
@@ -1019,17 +1022,17 @@ void main(){
         const arm = [
           { x: 0.34, y: -0.025, z: side * 0.24, ry: 0.032 * sc, rz: 0.034 * sc, u: 0.20 },
           { x: 0.26, y: -0.020, z: side * 0.38, ry: 0.036 * sc, rz: 0.038 * sc, u: 0.34 },
-          { x: 0.16, y: -0.010, z: side * 0.40, ry: 0.044 * sc, rz: 0.046 * sc, u: 0.46 },
-          { x: 0.07, y: 0.004,  z: side * 0.34, ry: .076 * sc, rz: .062 * sc, u: 0.62 },
-          { x: -0.02, y: 0.000, z: side * 0.25, ry: .062 * sc, rz: .049 * sc, u: 0.74 },
-          { x: -0.10, y: -0.024 * sc, z: side * 0.18, ry: 0.025 * sc, rz: 0.022 * sc, u: 0.88 },
+          { x: 0.16, y: -0.010, z: side * 0.40, ry: 0.042 * sc, rz: 0.043 * sc, u: 0.46 },
+          { x: 0.08, y: 0.002,  z: side * 0.35, ry: .084 * sc, rz: .082 * sc, u: 0.62 },
+          { x: -0.02, y: -0.005, z: side * 0.26, ry: .067 * sc, rz: .065 * sc, u: 0.74 },
+          { x: -0.10, y: -0.034 * sc, z: side * 0.19, ry: 0.027 * sc, rz: 0.024 * sc, u: 0.88 },
           { x: -0.17, y: -0.018 * sc, z: side * 0.09, ry: 0.007 * sc, rz: 0.007 * sc, u: 1.00 }
         ];
         addBodyTube(arm, 14, 0.25, pos, nrm, uv, idx);
         // Ngón động trên (dactylus) uốn cong tạo khe kẹp rõ từ cả góc nhìn trên xuống
         const thumb = [
-          { x: 0.01, y: 0.036 * sc, z: side * 0.24, ry: 0.026 * sc, rz: 0.022 * sc, u: 0.72 },
-          { x: -0.07, y: 0.046 * sc, z: side * 0.13, ry: 0.021 * sc, rz: 0.018 * sc, u: 0.86 },
+          { x: 0.01, y: 0.041 * sc, z: side * 0.26, ry: 0.033 * sc, rz: 0.030 * sc, u: 0.72 },
+          { x: -0.07, y: 0.061 * sc, z: side * 0.15, ry: 0.023 * sc, rz: 0.021 * sc, u: 0.86 },
           { x: -0.16, y: 0.014 * sc, z: side * 0.08, ry: 0.006 * sc, rz: 0.006 * sc, u: 1.00 }
         ];
         addBodyTube(thumb, 10, 0.25, pos, nrm, uv, idx);
@@ -1052,8 +1055,8 @@ void main(){
         }
         // Cặp chân cuối: chân bơi dẹt (paddle swimming legs)
         const pad = [
-          { x: .67, y: -.028, z: side * .21, ry: .021, rz: .020, u: .25 },
-          { x: .72, y: -.021, z: side * .29, ry: .018, rz: .021, u: .42 },
+          { x: .57, y: -.029, z: side * .25, ry: .023, rz: .021, u: .25 },
+          { x: .66, y: -.022, z: side * .31, ry: .019, rz: .021, u: .42 },
           { x: .77, y: -.016, z: side * .37, ry: .014, rz: .032, u: .58 },
           { x: .83, y: -.012, z: side * .43, ry: .009, rz: .052, u: .75 },
           { x: .89, y: -.008, z: side * .46, ry: .008, rz: .051, u: .88 },
@@ -1914,10 +1917,10 @@ void main(){
     const th = fit.th * (1 - 0.58 * zBlend), cz = Math.cos(th), sz = Math.sin(th), S = fit.S * effZoom;
     const ent = 1 - Math.pow(1 - Math.min(1, st.t / 0.85), 3), pop = st.k * (0.70 + 0.30 * ent);
     // Cá đuối & cua biển xoay nghiêng roll lớn để lộ rõ cánh/mai & càng; mực nghiêng vừa lộ vây thoi; cá ngựa đứng thẳng
-    const baseRoll = m.form === 'remora' ? .60 : m.form === 'flying-fish' ? .91 : m.form === 'barreleye' ? .35 : m.form === 'ray' ? 0.92 : m.form === 'crab' ? 0.88 : m.form === 'squid' ? 0.66 : m.form === 'eel' ? 0.24 : (m.form === 'sunfish' || m.form === 'pomfret') ? 0.10 : m.form === 'seahorse' ? 0.06 : 0.18;
+    const baseRoll = m.form === 'remora' ? .60 : m.form === 'flying-fish' ? .91 : m.form === 'barreleye' ? .35 : m.form === 'ray' ? 0.92 : m.form === 'crab' ? 1.12 : m.form === 'squid' ? 0.66 : m.form === 'eel' ? 0.24 : (m.form === 'sunfish' || m.form === 'pomfret') ? 0.10 : m.form === 'seahorse' ? 0.06 : 0.18;
     // 05/12: thay dòng chữ hướng dẫn bằng một lần giãy nhẹ khi cá vừa hiện (gợi ý kéo ngang để xoay)
     const wig = st.t > 1.0 && st.t < 2.2 ? Math.sin(Math.PI * (st.t - 1.0) / 1.2) : 0;
-    const yaw = st.yaw + (m.form === 'crab' ? .92 : 0) + 0.30 * Math.sin(st.t * 0.68) + (1 - ent) * 1.35 + 0.42 * wig * Math.sin((st.t - 1.0) * 10.5);
+    const yaw = st.yaw + (m.form === 'crab' ? 1.25 : 0) + 0.30 * Math.sin(st.t * 0.68) + (1 - ent) * 1.35 + 0.42 * wig * Math.sin((st.t - 1.0) * 10.5);
     const roll = baseRoll + 0.07 * Math.sin(st.t * 0.95);
     const cy = Math.cos(yaw), sy = Math.sin(yaw), cx = Math.cos(roll), sx = Math.sin(roll);
     const a00 = cy, a01 = 0, a02 = sy, a10 = sx * sy, a11 = cx, a12 = -sx * cy, a20 = -cx * sy, a21 = sx, a22 = cx * cy;
