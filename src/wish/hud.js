@@ -3,10 +3,10 @@
   const vi=()=>CV.i18n.lang()==='vi';
   let host, portrait, purse, mood, coins, basket, love, stamina, prev='';
   function span(parent,cls,html){const s=document.createElement('span');s.className=cls;if(html)s.innerHTML=html;parent.appendChild(s);return s;}
-  function init(ui){
+  function init(ui,row){
     host=ui;
     const I=TW.icons||{};
-    const col=document.createElement('div');col.className='w-hudl';ui.appendChild(col);
+    const col=document.createElement('div');col.className='w-hudl';row.appendChild(col);
     purse=span(col,'k-pill w-purse');purse.setAttribute('role','status');
     span(purse,'k-coin');coins=span(purse,'w-num');span(purse,'k-sep');
     span(purse,'k-ic',I.basket||'');basket=span(purse,'w-num');
@@ -22,7 +22,10 @@
     const h=p.family,st=Math.ceil(h.stamina*100);
     const key=[p.coins,h.basket.length,Math.round(h.love),st,vi()].join('/');
     if(prev===key)return;prev=key;
-    coins.textContent=String(p.coins);basket.textContent=String(h.basket.length);
+    const short = p.coins >= 1e6 ? [1e6,'m'] : [1e3,'k'];
+    coins.textContent=p.coins<1e4 ? String(p.coins)
+      : (Math.floor(10*p.coins/short[0])/10).toFixed(1).replace('.',vi()?',':'.')+short[1];
+    basket.textContent=String(h.basket.length);
     love.textContent=String(Math.round(h.love));stamina.textContent=st+'%';
     mood.classList.toggle('w-low',h.love<=20||st<=15);
     purse.setAttribute('aria-label',vi()?p.coins+' xu, '+h.basket.length+' cá trong giỏ':p.coins+' coins, '+h.basket.length+' fish in the basket');

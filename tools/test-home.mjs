@@ -283,7 +283,7 @@ assert.equal(label('w-action'),'Thả câu');
 hud.all().find(el=>el.className==='w-lang').onclick({stopPropagation(){}});
 assert.equal(label('w-action'),'Cast');
 assert.equal(label('w-hint'),'1/3 · Use the arrow keys to paddle');
-assert.match(label('w-clock'),/Day 1/);
+assert.equal(label('w-day-label'),'Day 1');
 game.state.panel = true;
 i18n.set('vi'); i18n.set('en');
 assert.equal(label('w-ptitle'),'Journal · Home Bay');
@@ -584,7 +584,12 @@ for(const attentive of [true,false]){
     const turn=()=>new Promise(r=>setImmediate(r));
     ctx.TW.rankings.checkpoint(p);
     // 04/12: không còn khung nhập tên; game tự đặt "Ngư thủ ####" và gửi thẳng.
-    for(let i=0;i<200 && !data.get('boards');i++)await turn();await ctx.TW.rankings.entry(null,{...p,rankToken:null});for(let i=0;i<20;i++)await turn();
+    const scoreDeadline=performance.now()+3000;
+    while(!data.has('boards') && performance.now()<scoreDeadline) {
+      await new Promise(resolve=>setTimeout(resolve,5));
+    }
+    assert.ok(data.has('boards'),'Checkpoint must write the signed score');
+    await turn();
     assert.equal(posts,1);assert.match(p.rankName,/^Ngư thủ \d{4}$/);
     assert.ok(!panel.all().some(e=>e.placeholder),'Không bật khung tên');
     const auto=p.rankName;

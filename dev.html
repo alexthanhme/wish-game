@@ -39,20 +39,30 @@ html,body{margin:0;height:100%;background:#0a1424;overflow:hidden;overscroll-beh
 #tw-loading::before{content:'';position:absolute;inset:0;z-index:-1;background:#0a1424;transition:opacity .4s ease}
 #tw-loading.w-start::before{opacity:0}
 #tw-loading:not(.w-start):not([hidden])~#tw-canvas{visibility:hidden}
-.w-launch{--controls-space:186px;position:relative;width:min(84vw,440px);padding-bottom:var(--controls-space)}
+.w-launch{--controls-space:186px;position:relative;width:min(84vw,440px);padding-bottom:var(--controls-space);opacity:0}
+.w-loading-ready .w-launch{opacity:1}
 .w-launch-logo{display:block;width:100%;height:auto}
 .wish-slogan-en,:lang(en) .wish-slogan-vi{display:none}
 :lang(en) .wish-slogan-en{display:inline}
 .w-launch-controls{position:absolute;inset:calc(100% - var(--controls-space)) 0 auto;display:flex;flex-direction:column;align-items:center;opacity:0;visibility:hidden;transition:opacity .3s ease}
 .w-start .w-launch-controls{visibility:visible;opacity:1}
-.w-launch-wait{position:absolute;top:calc(100% - var(--controls-space) + 29px);left:calc(50% - 19px);width:38px;height:2px;border-radius:2px;background:#7fe3cf;opacity:.6}
-.w-start .w-launch-wait{visibility:hidden}
-@media(prefers-reduced-motion:no-preference){
-  .w-launch-wait{will-change:opacity;animation:w-launch-pulse 1s steps(5,end) infinite alternate}
-  @keyframes w-launch-pulse{from{opacity:.25}to{opacity:.8}}
-}
+.w-launch-art{position:relative}
+.w-launch-water{position:absolute;inset:68% 22% auto;height:9px;overflow:hidden;transition:opacity .3s ease,visibility 0s .3s;pointer-events:none}
+.w-launch-tide{display:block;width:200%;height:100%;color:#7fe3cf;will-change:transform;animation:w-launch-tide 2.8s linear infinite}
+.w-launch-fish{transform-box:fill-box;transform-origin:center}
+#tw-loading:not(.w-start) .w-launch-fish{will-change:transform;animation:w-launch-fish 2.8s ease-in-out infinite alternate}
+.w-start .w-launch-fish{transition:transform .3s ease;transform:none}
+@keyframes w-launch-tide{to{transform:translateX(-50%)}}
+@keyframes w-launch-fish{from{transform:translateY(0) rotate(-2deg)}to{transform:translateY(-4px) rotate(3deg)}}
+.w-launch-wait{position:absolute;inset:calc(100% - var(--controls-space) + 19px) 0 auto;color:#bce8df;font:600 13px/1.35 system-ui,sans-serif;transition:opacity .3s ease,visibility 0s .3s}
+.w-launch-retry{min-height:44px;padding:6px 16px;border:1px solid #7fe3cf;border-radius:24px;background:#163b43;color:#e3fff6;font:inherit;cursor:pointer}
+.w-start :is(.w-launch-wait,.w-launch-water){opacity:0;visibility:hidden;pointer-events:none}
+#tw-loading:not(.w-slow) [data-load=slow],.w-slow [data-load=normal]{display:none}
 @media(prefers-reduced-motion:reduce){
-  #tw-loading::before,.w-launch-controls{transition:none}
+  .w-launch-tide{will-change:opacity;animation:w-launch-glow 2s ease-in-out infinite alternate}
+  #tw-loading:not(.w-start) .w-launch-fish{animation:none}
+  #tw-loading::before,.w-launch-controls,.w-launch-fish,.w-launch-wait,.w-launch-water{transition:none}
+  @keyframes w-launch-glow{from{opacity:.53}to{opacity:.82}}
 }
 </style>
 <style id="wish-game-style">
@@ -366,11 +376,61 @@ html,body{margin:0;height:100%;background:#0a1424;overflow:hidden;overscroll-beh
 .w-cinfo .w-badge{font:600 14px/1.3 "Be Vietnam Pro",system-ui,sans-serif;color:var(--c-gold);min-height:0;margin:0 0 8px}.w-cinfo .w-badge[hidden]{display:none}
 .w-cinfo .w-desc{font:400 15px/1.55 "Be Vietnam Pro",system-ui,sans-serif;color:var(--c-ink);opacity:1;margin:0;max-width:none}
 /* Màn biển (mẫu 1 phải) */
-#tw-root #tw-ui .w-hudl{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));left:max(12px,env(safe-area-inset-left));display:flex;flex-direction:column;align-items:flex-start;gap:8px;pointer-events:none;z-index:3}
-#tw-root #tw-ui .w-hudl[hidden]{display:none}
-.w-moodpill.w-low{background:rgba(217,72,43,.62)}
-#tw-root #tw-ui .w-hudr{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right));display:flex;gap:8px;align-items:center;z-index:4;pointer-events:none}
-#tw-root #tw-ui .w-hudc{position:absolute;top:calc(58px + env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right));display:flex;flex-direction:column;gap:8px;z-index:4;pointer-events:none}
+#tw-root #tw-ui {
+  --hud-left:max(10px,env(safe-area-inset-left));
+  --hud-right:max(10px,env(safe-area-inset-right));
+  --hud-top:calc(10px + env(safe-area-inset-top,0px));
+  --hud-height:36px;
+  --hud-controls:calc(var(--hud-top) + var(--hud-height) + 8px);
+  --hud-menu:calc(var(--hud-controls) + 4 * 44px + 3 * 4px + 6px);
+}
+#tw-root #tw-ui .w-hudr{
+  position:absolute;inset:var(--hud-top) var(--hud-right) auto var(--hud-left);
+  display:flex;align-items:center;gap:6px;box-sizing:border-box;
+  min-height:var(--hud-height);padding:0 9px;border-radius:18px;
+  background:var(--c-glass);color:var(--c-ink);pointer-events:none;z-index:4;
+  font:600 13px/1.15 "Be Vietnam Pro",system-ui,sans-serif;font-variant-numeric:tabular-nums;
+}
+#tw-root #tw-ui .w-hudr[hidden],#tw-root #tw-ui .w-hudl[hidden]{display:none}
+#tw-root #tw-ui .w-hudl{display:flex;align-items:center;gap:5px;flex:none}
+#tw-root #tw-ui .w-hudr .k-pill {
+  display:flex;align-items:center;gap:4px;min-height:28px;height:auto;padding:0 3px;
+  background:none;backdrop-filter:none;-webkit-backdrop-filter:none;
+  font:inherit;white-space:nowrap;
+}
+#tw-root #tw-ui .w-hudr .k-sep{height:14px;margin-inline:0}
+#tw-root #tw-ui .w-hudr :is(.k-i,.k-coin){width:15px;height:15px}
+#tw-root #tw-ui .w-hudr .w-clockpill{margin-inline-start:auto;padding-inline:0}
+.w-day-short{display:none}
+#tw-root #tw-ui .w-hudr .w-boost{
+  position:static;display:flex;align-items:center;gap:3px;flex:none;
+  margin-inline-start:auto;transform:none;min-height:24px;padding:0 3px;
+  border:0;box-shadow:none;background:none;color:#ffe29a;font:inherit;
+}
+#tw-root #tw-ui .w-hudr .w-boost[hidden]{display:none}
+#tw-root #tw-ui .w-boost:not([hidden]) + .w-clockpill{margin-inline-start:0}
+#tw-root #tw-ui .w-hudr .w-moodpill.w-low{background:rgba(217,72,43,.62)}
+#tw-root #tw-ui .w-hudc{
+  position:absolute;top:var(--hud-controls);right:var(--hud-right);display:flex;
+  flex-direction:column;gap:4px;z-index:9;pointer-events:none;
+}
+@media(max-width:410px){
+  #tw-root #tw-ui .w-hudr{gap:4px;padding-inline:6px}
+  #tw-root #tw-ui .w-hudl{gap:4px}
+  #tw-root #tw-ui .w-hudr .k-pill{gap:3px;padding-inline:1px}
+  #tw-root #tw-ui .w-boost:not([hidden]) + .w-clockpill .w-day-label{display:none}
+  #tw-root #tw-ui .w-boost:not([hidden]) + .w-clockpill .w-day-short{display:block}
+}
+@media(max-width:380px){
+  #tw-root #tw-ui .w-clockpill .w-day-label{display:none}
+  #tw-root #tw-ui .w-clockpill .w-day-short{display:block}
+}
+#tw-root #tw-ui :is(.w-hint,.w-mood){
+  left:var(--hud-left);right:calc(var(--hud-right) + 53px);
+  max-width:min(420px,calc(100% - var(--hud-left) - var(--hud-right) - 53px));
+}
+#tw-root #tw-ui .w-hint{top:calc(var(--hud-controls) + 88px)}
+#tw-root #tw-ui .w-mood{top:calc(var(--hud-controls) + 6px)}
 #tw-root #tw-ui .w-rshop.w-affordable::before{content:'';position:absolute;top:5.5px;right:5.5px;width:9px;height:9px;border-radius:50%;background:var(--c-gold)}
 #tw-root #tw-ui.w-showing :is(.w-hudr,.w-hudc,.w-hudl){visibility:hidden}
 #tw-root #tw-ui:is(.w-question,.w-racing) .w-hudc{visibility:hidden}
@@ -382,7 +442,7 @@ html,body{margin:0;height:100%;background:#0a1424;overflow:hidden;overscroll-beh
 :root{--c-ring:rgba(244,239,230,.55);--c-halo:0 0 2px rgba(14,22,48,.85),0 1px 4px rgba(14,22,48,.55)}
 #tw-root #tw-ui .k-rnd{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;border:1.5px solid var(--c-ring);box-shadow:0 0 3px rgba(14,22,48,.35),inset 0 0 3px rgba(14,22,48,.25)}
 /* Keep the 36px ring centered inside the 44px HUD button. */
-#tw-root #tw-ui :is(.w-hudr,.w-hudc) .k-rnd36{width:44px;height:44px;margin:-4px;flex:none;border:0;border-radius:0;box-shadow:none}
+#tw-root #tw-ui :is(.w-hudr,.w-hudc) .k-rnd36{width:44px;height:44px;margin:0;flex:none;border:0;border-radius:0;box-shadow:none}
 #tw-root #tw-ui :is(.w-hudr,.w-hudc) .k-rnd36::after{content:'';position:absolute;inset:4px;border-radius:50%;border:1.5px solid var(--c-ring);box-shadow:0 0 3px rgba(14,22,48,.35),inset 0 0 3px rgba(14,22,48,.25);pointer-events:none}
 #tw-root #tw-ui .w-ccorner .k-rnd{width:44px;height:44px}
 #tw-root #tw-ui .k-rnd svg{filter:drop-shadow(0 0 1.5px rgba(14,22,48,.85)) drop-shadow(0 1px 3px rgba(14,22,48,.5))}
@@ -399,9 +459,26 @@ html,body{margin:0;height:100%;background:#0a1424;overflow:hidden;overscroll-beh
 #tw-root #tw-ui .w-hand[data-step="1"]{left:calc(72px + env(safe-area-inset-left,0px));bottom:calc(130px + env(safe-area-inset-bottom,0px))}
 #tw-root #tw-ui .w-hand:is([data-step="2"],[data-step="4"]){right:calc(60px + env(safe-area-inset-right,0px));bottom:calc(130px + env(safe-area-inset-bottom,0px))}
 /* Bảng xếp hạng, chụp cảnh nằm trong menu */
-#tw-root #tw-top-actions .w-sheet-item{position:static;inset:auto;display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:auto;min-height:44px;margin:0;padding:8px 12px;border:0;border-bottom:1px solid #ffffff19;border-radius:6px;background:transparent;color:var(--c-ink);font:500 14px "Be Vietnam Pro",system-ui,sans-serif;visibility:visible;box-shadow:none}
-#tw-root #tw-top-actions .w-sheet-item span{min-width:0;white-space:normal;overflow-wrap:anywhere}
-#tw-root #tw-top-actions .w-sheet-item[hidden]{display:none}#tw-root #tw-top-actions .w-sheet-item svg{width:21px;height:21px;flex:0 0 21px}
+#tw-root #tw-ui #tw-top-actions{
+  inset:var(--hud-menu) var(--hud-right) auto auto;
+  width:min(248px,calc(100% - var(--hud-left) - var(--hud-right)));
+  max-height:calc(100% - var(--hud-menu) - max(12px,env(safe-area-inset-bottom)));
+  overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;
+}
+#tw-root #tw-top-actions :is(.w-sheet-item,.w-housebtn,.w-menu-row){
+  position:static;inset:auto;display:flex;align-items:center;justify-content:flex-start;
+  box-sizing:border-box;gap:10px;width:100%;height:auto;min-height:44px;margin:0;
+  padding:7px 12px;border:0;border-bottom:1px solid #ffffff19;border-radius:6px;
+  background:transparent;color:var(--c-ink);text-align:left;
+  font:500 14px/1.3 "Be Vietnam Pro",system-ui,sans-serif;box-shadow:none;
+}
+#tw-root #tw-top-actions :is(.w-sheet-item,.w-housebtn,.w-menu-row):hover{background:#34535a}
+#tw-root #tw-top-actions :is(.w-sheet-item,.w-housebtn,.w-menu-row)[hidden]{display:none}
+#tw-root #tw-top-actions :is(.w-sheet-item,.w-menu-row) svg{width:24px;height:21px;flex:0 0 24px}
+#tw-root #tw-top-actions .w-housebtn::before{width:24px;height:21px;flex:0 0 24px;margin:0}
+#tw-root #tw-top-actions :is(.w-sheet-item,.w-menu-row) span{min-width:0;white-space:normal}
+#tw-root #tw-top-actions details button{justify-content:flex-start;text-align:left;padding-left:46px}
+
 /* Màn mở đầu */
 #tw-loading.w-start .w-go{margin-top:20px;width:min(260px,74vw);height:52px;min-height:52px;padding:0 20px;font-size:17px;border:0;border-radius:999px}
 #tw-loading.w-start .w-fs{margin-top:10px;width:min(260px,74vw);min-height:48px;padding:0 20px;border:0;border-radius:999px;font-size:15px}
@@ -412,7 +489,7 @@ html,body{margin:0;height:100%;background:#0a1424;overflow:hidden;overscroll-beh
 #tw-loading.w-start .w-langs button{border:0;background:rgba(255,255,255,.14);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);font:600 14px "Be Vietnam Pro",system-ui,sans-serif;color:var(--c-ink);opacity:.7}#tw-loading.w-start .w-langs button[aria-pressed=true]{opacity:1;background:rgba(255,255,255,.28)}
 .w-a2hs{margin-top:12px;max-width:min(280px,80vw);font:500 13px/1.45 "Be Vietnam Pro",system-ui,sans-serif;color:var(--c-ink2);letter-spacing:0}
 .k-ic{display:inline-flex;flex:none}
-#tw-root #tw-ui .w-clockpill .w-clock{position:static;inset:auto;display:inline;min-width:0;min-height:0;height:auto;padding:0;margin:0;border:0;border-radius:0;background:none;box-shadow:none;color:inherit;font:inherit;text-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;opacity:1;visibility:inherit}
+#tw-root #tw-ui .w-clockpill .w-clock{position:static;inset:auto;display:flex;align-items:center;gap:3px;min-width:0;min-height:0;height:auto;padding:0;margin:0;border:0;border-radius:0;background:none;box-shadow:none;color:inherit;font:inherit;text-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;opacity:1;visibility:inherit;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -429,18 +506,54 @@ html,body{margin:0;height:100%;background:#0a1424;overflow:hidden;overscroll-beh
 </script>
 <div id="tw-loading">
   <div class="w-launch">
-    <svg class="w-launch-logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 192" width="440" height="192" role="img"><title>Wish</title>
+    <div class="w-launch-art">
+      <svg class="w-launch-logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 192" width="440" height="192" role="img"><title>Wish</title>
 <g fill="none" stroke-linecap="round" stroke-linejoin="round">
 <defs><linearGradient id="gold" x2=".8" y2="1"><stop stop-color="#fff196"/><stop offset=".42" stop-color="#ffd33e"/><stop offset="1" stop-color="#ef951c"/></linearGradient><path id="letters" d="M27 53q10 4 18 56 4 24 19 0l24-46q2 74 18 57 16-15 40-72M277 55q-16-22-44-4-33 23 1 34l16 5q26 13 1 30-26 16-51-1M317 44l-22 82m86-84-23 82m-54-38q28-8 63-7"/></defs>
 <use href="#letters" stroke="#103749" stroke-width="24"/><use href="#letters" stroke="#a1eddd" stroke-width="15"/></g>
-<path d="M160 120l3-20q-12-40 23-64 13 31-10 63l4 21-9-5-13 11z" fill="url(#gold)" stroke="#103749" stroke-width="5"/><circle cx="180" cy="53" r="2.6" fill="#103749"/>
+<g class="w-launch-fish"><path d="M160 120l3-20q-12-40 23-64 13 31-10 63l4 21-9-5-13 11z" fill="url(#gold)" stroke="#103749" stroke-width="5"/><circle cx="180" cy="53" r="2.6" fill="#103749"/></g>
 <path d="M183 37Q213 9 260 22t108 2q35-14 35 12v27q0 16-12 13l-4-9 7 3" fill="none" stroke="#3f958a" stroke-width="3.5" stroke-linecap="round"/>
 <svg class="wish-slogan-vi" x="0" y="135" width="440" height="54" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 58" role="img" aria-label="Ông lão đánh cá và người vợ đẹp"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><defs><path id="wish-slogan-vi" d="M47.2 16.7C52.6 16.3 53.7 20.6 53.1 24.7C52.5 29.4 49.9 32.7 45.6 33.0C40.7 33.3 39.2 29.6 39.8 25.2C40.4 20.6 42.9 17.0 47.2 16.7M44.6 15.2L47.5 12.5L50.0 14.8M57.9 22.9L57.2 31.9M57.7 25.5C59.3 22.6 65.3 21.7 65.7 25.2L65.2 31.4M78.8 22.4C77.4 20.7 71.9 21.2 70.6 26.0C69.7 29.6 72.5 31.2 75.4 30.4C77.0 30.0 78.0 28.6 78.5 27.2M79.1 21.5L78.2 32.6C77.9 35.9 74.6 37.3 71.0 36.4M94.7 13.4L93.6 27.9Q93.4 29.6 95.2 29.4M107.8 20.8C106.4 19.1 101.1 19.5 99.9 24.4C99.0 28.0 102.0 29.5 105.0 28.7C106.4 28.2 107.3 27.0 107.7 25.7M108.3 19.8L107.7 27.5Q107.5 28.9 108.7 28.6M101.6 16.9C103.4 14.6 105.9 18.5 107.8 16.0M117.3 19.1C121.0 19.0 121.7 21.6 121.3 24.0C120.8 26.8 118.9 28.5 116.3 28.6C113.0 28.8 112.2 26.3 112.5 23.8C112.8 21.1 114.5 19.3 117.3 19.1M142.9 19.8C141.5 18.1 136.0 18.3 134.7 23.1C133.8 26.7 136.7 28.3 139.7 27.5C141.3 27.2 142.2 25.9 142.7 24.4M143.8 11.7L142.6 26.4Q142.5 27.9 143.7 27.6M140.4 15.0L145.8 14.5M156.1 19.8C154.7 18.0 149.4 18.1 148.2 23.0C147.3 26.5 150.2 28.2 153.2 27.5C154.7 27.1 155.6 25.9 155.9 24.7M156.5 18.8L155.9 26.4Q155.8 27.8 157.0 27.6M152.2 15.9L155.6 13.1M161.6 18.8L160.8 27.8M161.3 21.4C163.0 18.6 168.9 18.2 169.3 21.8L168.9 27.9M175.3 12.0L174.0 28.0M174.5 21.8C176.3 18.9 182.0 18.7 182.4 22.3L181.9 28.3M204.0 21.8C202.7 19.7 197.6 19.4 196.2 23.7C195.1 27.5 198.0 29.5 201.6 29.1Q202.9 28.9 203.8 28.0M216.0 22.2C214.6 20.3 209.3 20.1 208.1 24.9C207.2 28.3 210.1 30.2 213.1 29.7C214.6 29.4 215.5 28.3 215.8 27.0M216.4 21.1L215.8 28.8Q215.7 30.2 216.9 30.0M212.0 18.0L215.5 15.4M230.1 22.2Q231.7 27.3 233.3 31.2Q235.9 27.3 238.2 22.7M250.3 24.5C248.9 22.6 243.6 22.4 242.3 27.1C241.5 30.6 244.4 32.5 247.4 32.0C248.9 31.7 249.8 30.6 250.1 29.3M250.7 23.5L250.1 31.1Q250.0 32.5 251.2 32.4M247.9 20.4L244.8 17.4M264.7 24.4L264.0 33.3M264.5 27.0C266.2 24.3 272.1 24.2 272.5 27.7L272.0 33.8M285.6 26.5C284.2 24.7 278.8 24.5 277.5 29.2C276.6 32.7 279.4 34.6 282.3 34.2C283.8 33.9 284.9 32.6 285.4 31.2M285.9 25.6L285.0 36.7C284.8 40.0 281.5 41.0 277.8 39.6M290.8 26.0L290.3 32.0C290.1 35.1 295.5 35.6 298.1 32.5M298.7 26.3L298.1 33.8Q298.0 35.2 299.2 35.0M298.3 28.0C300.6 26.9 300.8 24.8 298.9 25.1M307.9 26.2C311.5 26.3 312.3 28.9 311.9 31.3C311.4 34.1 309.5 35.7 306.9 35.6C303.6 35.5 302.7 33.0 303.0 30.6C303.4 27.8 305.1 26.1 307.9 26.2M311.0 28.4C313.2 27.3 313.5 25.2 311.6 25.5M308.5 23.4L305.4 20.5M317.6 26.9L317.0 34.3Q316.9 35.7 318.2 35.5M317.9 22.8L318.0 23.1M332.3 26.8Q333.9 31.9 335.5 35.7Q338.1 31.5 340.5 26.8M349.1 26.3C352.7 26.2 353.5 28.8 353.0 31.1C352.6 34.0 350.7 35.7 348.1 35.7C344.8 35.8 343.9 33.3 344.2 30.9C344.6 28.1 346.2 26.3 349.1 26.3M352.2 28.3C354.4 27.1 354.7 24.9 352.8 25.3M348.0 38.6L348.1 38.9M374.7 26.6C373.3 24.9 367.7 25.3 366.4 30.2C365.5 33.8 368.5 35.3 371.5 34.4C373.0 34.0 374.0 32.7 374.4 31.2M375.6 18.4L374.4 33.2Q374.3 34.7 375.5 34.4M372.1 21.9L377.6 21.2M380.0 29.6L387.9 28.7C388.3 25.8 386.3 24.6 384.2 24.8C381.1 25.1 379.6 27.8 379.6 30.5C379.7 33.6 382.3 34.6 385.7 33.8Q386.9 33.4 387.7 32.5M383.2 37.1L383.3 37.5M392.7 24.5L391.5 39.7M392.6 26.6C394.4 24.0 400.2 23.6 400.5 27.9C400.8 31.7 397.5 33.7 394.3 33.2Q392.9 32.9 392.1 31.8"/></defs><use href="#wish-slogan-vi" stroke="#103749" stroke-width="6.4"/><use href="#wish-slogan-vi" stroke="#ffe39a" stroke-width="2.75"/><path d="M74 49q36-5 72 0t74 0 74 0 72 0" stroke="#103749" stroke-width="3.6" opacity=".72"/><path d="M74 49q36-5 72 0t74 0 74 0 72 0" stroke="#7fe3cf" stroke-width="1.7" opacity=".90"/></g></svg><svg class="wish-slogan-en" x="0" y="135" width="440" height="54" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 58" role="img" aria-label="The Old Fisherman and His Beautiful Wife"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><defs><path id="wish-slogan-en" d="M27.2 20.4Q32.3 19.2 37.3 19.9M32.3 19.8L31.3 33.6M40.8 19.0L39.8 33.1M40.2 27.6C41.7 25.0 46.7 24.4 47.1 27.4L46.7 32.7M51.0 28.4L57.8 27.6C58.2 25.0 56.4 24.0 54.5 24.2C51.9 24.5 50.6 26.8 50.6 29.2C50.7 31.8 53.0 32.7 55.9 32.0Q57.0 31.7 57.7 30.9M74.9 17.1C79.7 16.9 80.6 20.7 80.2 24.2C79.7 28.3 77.4 31.1 73.7 31.3C69.4 31.6 68.1 28.3 68.6 24.5C69.1 20.5 71.2 17.4 74.9 17.1M85.4 16.5L84.5 29.1Q84.4 30.7 86.0 30.5M96.8 23.1C95.6 21.6 90.7 21.9 89.6 26.2C88.9 29.3 91.4 30.6 94.1 29.9C95.4 29.5 96.2 28.4 96.6 27.1M97.5 15.9L96.6 28.8Q96.5 30.1 97.6 29.8M109.3 15.7L108.4 29.5M109.3 15.9Q113.6 15.2 117.2 15.8M108.9 22.5Q112.3 22.1 115.3 22.3M121.0 21.5L120.5 28.0Q120.5 29.3 121.6 29.0M121.3 17.9L121.3 18.2M131.8 22.4C130.9 20.7 126.7 20.7 125.9 22.9C125.2 24.8 131.9 24.4 131.7 26.9C131.5 29.2 126.7 29.5 125.1 27.9M136.2 14.9L135.2 28.9M135.6 23.4C137.1 20.9 142.1 20.5 142.5 23.6L142.1 28.9M146.3 24.8L153.2 24.4C153.6 21.9 151.8 20.7 149.9 20.8C147.2 20.9 145.9 23.2 146.0 25.6C146.1 28.2 148.4 29.3 151.3 28.8Q152.4 28.5 153.0 27.7M157.0 21.1L156.4 28.9M156.8 23.8C158.0 21.2 160.3 20.7 161.8 21.7M165.0 21.2L164.5 29.0M164.9 23.5C166.1 21.0 170.1 20.8 170.5 23.8L170.2 29.1M170.6 23.6C171.8 21.1 175.8 20.9 176.2 23.9L175.8 29.3M186.8 22.7C185.5 21.1 180.9 21.1 179.9 25.3C179.1 28.3 181.7 29.9 184.3 29.3C185.6 29.1 186.4 28.1 186.7 27.0M187.1 21.8L186.7 28.5Q186.6 29.7 187.6 29.6M191.1 22.0L190.6 29.8M190.9 24.2C192.4 21.8 197.5 21.6 197.9 24.7L197.6 30.1M216.1 24.1C214.8 22.5 210.2 22.3 209.2 26.5C208.4 29.6 211.0 31.1 213.6 30.7C214.9 30.4 215.7 29.4 216.0 28.3M216.4 23.2L216.0 29.9Q215.9 31.1 216.9 30.9M220.4 23.4L219.9 31.2M220.3 25.7C221.7 23.3 226.8 23.2 227.2 26.3L226.9 31.6M238.2 25.4C237.0 23.8 232.1 23.6 231.0 27.7C230.3 30.8 232.9 32.4 235.5 31.9C236.8 31.7 237.6 30.6 238.0 29.4M238.9 18.3L238.0 31.1Q237.9 32.4 239.0 32.2M250.7 19.1L249.7 33.0M259.3 19.6L258.3 33.5M250.2 26.0Q254.5 25.8 258.8 26.5M263.9 26.1L263.4 32.6Q263.3 33.8 264.5 33.7M264.1 22.6L264.2 22.9M274.7 27.7C273.7 26.1 269.5 25.7 268.8 27.9C268.1 29.8 274.7 29.8 274.5 32.3C274.4 34.5 269.5 34.6 268.0 32.9M286.6 21.1L285.6 34.9M286.6 21.3C291.6 20.9 294.6 22.4 294.2 24.8C293.8 27.1 290.8 27.8 286.2 27.6M286.2 27.6C291.7 27.6 294.8 29.2 294.3 31.9C293.8 34.6 290.4 35.3 285.6 34.9M298.1 31.3L304.9 31.1C305.3 28.6 303.6 27.4 301.7 27.4C299.0 27.5 297.7 29.7 297.8 32.0C297.9 34.7 300.2 35.8 303.1 35.4Q304.1 35.1 304.8 34.4M315.2 28.9C313.9 27.4 309.3 27.4 308.3 31.5C307.5 34.6 310.1 36.1 312.7 35.6C314.0 35.3 314.8 34.3 315.1 33.2M315.5 28.0L315.1 34.7Q315.0 35.9 316.0 35.7M319.5 28.2L319.1 33.4C318.9 36.2 323.6 36.5 325.9 33.7M326.4 28.3L325.9 34.9Q325.8 36.1 326.9 35.9M332.4 24.3L331.7 34.6Q331.6 36.2 334.3 35.8M329.9 28.3L334.8 28.2M339.2 28.4L338.7 34.9Q338.6 36.2 339.8 35.9M339.4 24.8L339.5 25.1M349.2 22.9C347.8 21.7 345.8 22.5 345.6 25.1L344.9 36.0M343.4 28.4L348.3 28.3M352.1 28.2L351.8 33.5C351.6 36.2 356.3 36.4 358.6 33.5M359.0 28.1L358.6 34.7Q358.5 35.9 359.5 35.7M364.6 21.7L363.7 34.2Q363.6 35.8 365.1 35.7M376.6 21.6Q377.5 28.9 378.7 35.1Q380.8 30.2 383.1 24.9Q384.5 30.0 386.0 34.8Q388.0 28.4 390.0 21.0M393.9 26.9L393.5 33.4Q393.4 34.7 394.6 34.4M394.2 23.3L394.3 23.6M404.0 21.0C402.6 19.8 400.6 20.7 400.4 23.3L399.6 34.3M398.2 26.7L403.1 26.4M406.7 29.9L413.5 29.1C413.9 26.5 412.1 25.5 410.3 25.7C407.6 25.9 406.3 28.2 406.3 30.6C406.4 33.3 408.7 34.2 411.7 33.5Q412.7 33.1 413.4 32.4"/></defs><use href="#wish-slogan-en" stroke="#103749" stroke-width="5.6"/><use href="#wish-slogan-en" stroke="#ffe39a" stroke-width="2.4"/><path d="M74 49q36-5 72 0t74 0 74 0 72 0" stroke="#103749" stroke-width="3.6" opacity=".72"/><path d="M74 49q36-5 72 0t74 0 74 0 72 0" stroke="#7fe3cf" stroke-width="1.7" opacity=".90"/></g></svg>
 </svg>
-    <span class="w-launch-wait" aria-hidden="true"></span>
+      <div class="w-launch-water" aria-hidden="true"><svg class="w-launch-tide" viewBox="0 0 384 12" preserveAspectRatio="none">
+        <defs><path id="w-tide-line" d="M0 6q12-8 24 0t24 0t24 0t24 0t24 0t24 0t24 0t24 0"/></defs>
+        <g fill="none" stroke="currentColor" stroke-width="1.6"><use href="#w-tide-line"/><use href="#w-tide-line" x="192"/></g>
+        <g transform="translate(-12 4)" fill="none" stroke="#4d998e" stroke-width="1"><use href="#w-tide-line"/><use href="#w-tide-line" x="192"/><use href="#w-tide-line" x="384"/></g>
+      </svg></div>
+    </div>
+    <div class="w-launch-wait">
+      <div role="status"><span data-load="normal">Đang ra khơi…</span><span data-load="slow">Mạng hơi chậm, chờ chút nhé…</span></div>
+      <button type="button" class="w-launch-retry" hidden>Không tải được. Chạm để thử lại</button>
+    </div>
     <div class="w-launch-controls"></div>
   </div>
 </div>
+<script>
+(() => {
+  const overlay = document.getElementById('tw-loading');
+  const status = overlay.querySelector('[role=status]');
+  const retry = overlay.querySelector('.w-launch-retry');
+  if (document.documentElement.lang === 'en') {
+    status.querySelector('[data-load=normal]').textContent = 'Setting sail…';
+    status.querySelector('[data-load=slow]').textContent = 'Slow connection, hang on…';
+    retry.textContent = "Couldn't load. Tap to retry";
+  }
+  overlay.classList.add('w-loading-ready');
+  const timer = setTimeout(() => overlay.classList.add('w-slow'), 8000);
+  const finish = () => { clearTimeout(timer); observer.disconnect(); window.removeEventListener('wish:boot-error', failed); };
+  const failed = () => {
+    finish();
+    status.hidden = true;
+    retry.hidden = false;
+    retry.onclick = () => location.reload();
+  };
+  const observer = new MutationObserver(() => {
+    if (overlay.hidden || overlay.classList.contains('w-start')) finish();
+  });
+  observer.observe(overlay, {attributes:true, attributeFilter:['class','hidden']});
+  window.addEventListener('wish:boot-error', failed);
+})();
+</script>
 <canvas id="tw-canvas"></canvas>
 <canvas id="tw-star-jelly" aria-hidden="true" hidden></canvas>
 <div id="tw-ui"></div>

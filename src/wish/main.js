@@ -62,7 +62,7 @@
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK); gl.disable(gl.BLEND);
     TW.awaitStart=!!loading;
     TW.env.init();
-    INIT.forEach((n) => safe(n + '.init', TW[n] && TW[n].init && TW[n].init.bind(TW[n])));
+    for (const name of INIT) TW[name]?.init?.();
 
     const updates = UPDATE.filter(name => TW[name]?.update)
       .map(name => [name + '.update', TW[name].update.bind(TW[name])]);
@@ -100,7 +100,7 @@
     let last = performance.now(), acc = 0, accN = 0, slow = 0, fast = 0, cap = 1, capHold = 180;
     const floorScale = 0.55;
     function frame(now) {
-      requestAnimationFrame(frame);
+      nextFrame = requestAnimationFrame(TW.stats.frames < 1 ? launchFrame : frame);
       if (lost || TW.rankings?.active) { last = now; return; }
       let rdt = (now - last) / 1000; last = now;
       if (!(rdt > 0)) rdt = 1 / 60;
@@ -137,6 +137,7 @@
         safe('starJelly.draw', TW.starJelly.draw);
       }
       if (warm) { S.flash = warm.flash; S.dawn = warm.dawn; S.rain = warm.rain; }
+      if (TW.stats.frames < 2 && loading && TW.stats.errors) throw new Error('Wish could not render the launch scene');
 
       // ---- đo và tự chỉnh độ phân giải ----
       TW.stats.frames++;
@@ -182,7 +183,13 @@
         }
       }
     }
-    requestAnimationFrame(frame);
+    function launchFrame(now) {
+      try { frame(now); } catch (error) {
+        cancelAnimationFrame(nextFrame);
+        launchFailed(error);
+      }
+    }
+    let nextFrame = requestAnimationFrame(launchFrame);
   }
 
   // Ghi đè qua địa chỉ trang, để chỉnh hình và chụp ảnh.
@@ -198,6 +205,12 @@
     }
   }
 
-  const go = () => requestAnimationFrame(() => setTimeout(boot, 20));
+  function launchFailed(error) {
+    console.error(error);
+    window.dispatchEvent(new Event('wish:boot-error'));
+  }
+  const go = () => requestAnimationFrame(() => setTimeout(() => {
+    try { boot(); } catch (error) { launchFailed(error); }
+  }, 0));
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
 })();

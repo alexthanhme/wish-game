@@ -8,12 +8,17 @@
   const R = 0.5 * SC;
   const FLOOR = -0.14 * SC * YS + LIFT, RIM = 0.105 * SC * YS + LIFT;
   const SEAT = FLOOR + 0.30, MZ = -0.30, LEAN = 0.17, HATZ = MZ + LEAN * 0.67 + 0.02;
-  // Rest the grip on the rear rim so the shaft crosses behind the seat.
-  const PAD_SC = 1.15, PAD_REST = { x: 0.72, y: RIM + 0.017, z: -0.84, yaw: -1.43, pitch: -1.54 };
-  const restTransform = M.fromTRS(M.create(), PAD_REST.x, PAD_REST.y, PAD_REST.z, PAD_REST.yaw,
-    PAD_REST.pitch, 0, PAD_SC, PAD_SC, PAD_SC);
-  const paddleGrip = M.transformPoint(restTransform, [0, .11, 0]);
-  const paddleBlade = M.transformPoint(restTransform, [0, -1.35, 0]);
+  // Boat-local center of the single rope loop. The paddle rotates about this point.
+  const PAD_Z = .21, PAD_RIM_X = Math.sqrt(R * R - PAD_Z * PAD_Z);
+  const PAD_PIVOT = [PAD_RIM_X, RIM + .039, PAD_Z];
+  const PAD_TIP = 1.94, PAD_INBOARD = .95, PAD_GRIP = .29;
+  const PAD_REST_YAW = 1.05, PAD_REST_SLOPE = -.13;
+  const ROD_SLEEVE = [-.76, FLOOR + .20, .35];
+  const restAxis = [Math.cos(PAD_REST_YAW), Math.sin(PAD_REST_YAW)].map(v => v / Math.hypot(1, PAD_REST_SLOPE));
+  const paddleGrip = [PAD_PIVOT[0] - (PAD_INBOARD + .14) * restAxis[0], 0,
+    PAD_PIVOT[2] - (PAD_INBOARD + .14) * restAxis[1]];
+  const paddleBlade = [PAD_PIVOT[0] + (PAD_TIP - PAD_INBOARD) * restAxis[0], 0,
+    PAD_PIVOT[2] + (PAD_TIP - PAD_INBOARD) * restAxis[1]];
   const ACC = 3.75, DRAG = 1.12, WINDK = 0.016; // chèo nhanh đúng 1,5 lần bản cũ (2.5 -> 3.75 m/s², giữ DRAG)
 
   const lin = (hex) => [1, 3, 5].map((i) => Math.pow(parseInt(hex.slice(i, i + 2), 16) / 255, 2.2));
@@ -449,7 +454,7 @@ void main(){
       dispose() { if (mesh) mesh.dispose(); }
     };
   }
-  let angler, torsoMesh, paddleMesh, rowing = false;
+  let angler, torsoMesh, paddleMesh;
   const torso = M.create(), paddle = M.create(), partModel = M.create();
   const rodFrame = {points: []};
   function addArm(b, sh, hd, side) {
@@ -622,14 +627,42 @@ void main(){
       upper.n[i + 1] = ny * cN - nz * sN; upper.n[i + 2] = nz * cN + ny * sN;
     }
     torsoMesh = upper.mesh();
-    // Short one-handed paddle; the other hand keeps the rod in its existing grip.
+    // A long enough shaft for a two-handed stroke outside the rim.
     const wood = builder(), bladeWood = col('#ba9466'), shaftWood = col('#a27e55');
-    tube(wood,[0,.11,0],[0,-.98,0],.031,.026,shaftWood,8,.65);
+    tube(wood,[0,.14,0],[0,-1.63,0],.029,.025,shaftWood,8,.65);
     const bladeStart = wood.p.length / 3;
-    lathe(wood,[[.018,-1.36],[.099,-1.32],[.113,-1.12],[.071,-.97],[.028,-.91]],0,0,0,
+    lathe(wood,[[.022,-PAD_TIP],[.092,-1.91],[.112,-1.77],[.069,-1.63],[.026,-1.57]],0,0,0,
       (i,s) => mul(bladeWood, .88 + .18 * Math.abs(Math.sin(s * .79)) + .035 * i), 10,.55);
     squash(wood,bladeStart,0,0,0,1,.34,0);
     paddleMesh = wood.mesh();
+
+    // The hemp loop and both lashings are part of the hull mesh.
+    const [ox, oy, oz] = PAD_PIVOT, oak = col('#4a3020'), rope = col('#e0b881');
+    const loop = b.p.length / 3, loopSides = 16, ropeSides = 7;
+    for (let i = 0; i < loopSides; i++) {
+      const angle = i * 2 * Math.PI / loopSides, sy = -Math.cos(angle), sz = Math.sin(angle);
+      for (let j = 0; j < ropeSides; j++) {
+        const twist = j * 2 * Math.PI / ropeSides, radial = Math.cos(twist), axial = Math.sin(twist);
+        const nx = -.43 * sz * radial + .90 * axial, ny = sy * radial;
+        const nz = .90 * sz * radial + .43 * axial;
+        b.v(ox - .024 * sz + .012 * nx, oy + .054 * sy + .012 * ny,
+          oz + .050 * sz + .012 * nz, nx, ny, nz, rope, .72);
+        const a = loop + i * ropeSides + j, c = loop + i * ropeSides + (j + 1) % ropeSides;
+        const d = loop + ((i + 1) % loopSides) * ropeSides + j;
+        const e = loop + ((i + 1) % loopSides) * ropeSides + (j + 1) % ropeSides;
+        b.idx.push(a, d, c, c, d, e);
+      }
+    }
+    for (const side of [-1, 1]) {
+      const z = oz + side * .033, x = Math.sqrt(R * R - z * z);
+      const top = [x, RIM + .022, z], outer = [x + .045, RIM + .005, z];
+      tube(b, [x - .05, RIM - .029, z], top, .010, .010, rope, 7, .68);
+      tube(b, top, outer, .010, .010, rope, 7, .68);
+      tube(b, outer, [x + .020, RIM - .064, z], .010, .010, rope, 7, .68);
+    }
+    const [rx0, ry0, rz0] = ROD_SLEEVE;
+    lathe(b, [[.041,-.12],[.038,-.11],[.035,.085],[.044,.091],[.044,.105],
+      [.028,.105],[.028,.065]],rx0,ry0,rz0,oak,10,.65);
 
     // Cọc tre uốn thấp buộc sát cạp sau mạn trái + đèn bão treo gọn (tuyệt đối không che tầm mắt người câu/phao)
     const L = env.lanternLocal, iron = mul(C.pole, 0.42);
@@ -1001,7 +1034,7 @@ void main(){
     // Hai tay nắm cán cần đúng thực tế: đưa chếch ra phía phải-trước để thấy rõ hai cánh tay tách thân và khuỷu gập
     const sy0 = SEAT;
     // v5: tay phải vươn ra nắm cần (khuỷu lộ ngoài thân khi nhìn từ sau), tay trái tì lên đùi
-    const butt = [-0.36 + sy * 0.05, sy0 + 0.15, MZ + 0.20];
+    let butt = [-0.36 + sy * 0.05, sy0 + 0.15, MZ + 0.20];
     const hdR = [butt[0] + axX * 0.17, butt[1] + axY * 0.17, butt[2] + axZ * 0.17];
     const hdL = [0.17, sy0 + 0.215, MZ + 0.25];
 
@@ -1016,32 +1049,56 @@ void main(){
     }
     bob.sideBend = sideBend;
     const rodLen = 2.22;
-    const p0 = hdR;
-    const p1 = [p0[0] + axX * (rodLen * 0.38), p0[1] + axY * (rodLen * 0.38), p0[2] + axZ * (rodLen * 0.38)];
-    const p2 = [p0[0] + axX * (rodLen * 0.74) + cy * sideBend * 0.5, p0[1] + axY * (rodLen * 0.74) - bend * 0.44, p0[2] + axZ * (rodLen * 0.74) - sy * sideBend * 0.5];
-    const p3 = [p0[0] + axX * (rodLen * (1 - 0.11 * bend)) + cy * sideBend, p0[1] + axY * (rodLen * (1 - 0.08 * bend)) - bend * 1.12, p0[2] + axZ * (rodLen * (1 - 0.11 * bend)) - sy * sideBend];
+    let p0 = hdR;
+    let p1 = [p0[0] + axX * (rodLen * 0.38), p0[1] + axY * (rodLen * 0.38), p0[2] + axZ * (rodLen * 0.38)];
+    let p2 = [p0[0] + axX * (rodLen * 0.74) + cy * sideBend * 0.5, p0[1] + axY * (rodLen * 0.74) - bend * 0.44, p0[2] + axZ * (rodLen * 0.74) - sy * sideBend * 0.5];
+    let p3 = [p0[0] + axX * (rodLen * (1 - 0.11 * bend)) + cy * sideBend, p0[1] + axY * (rodLen * (1 - 0.08 * bend)) - bend * 1.12, p0[2] + axZ * (rodLen * (1 - 0.11 * bend)) - sy * sideBend];
 
     // Dựng lưới động 3D: hai cánh tay + cần trúc tròn có đốt + khoen đầu cần
     poseB.clear();
-    rowing = !on && st.pad > .08;
+    const input = TW.game.input;
+    const rowing = !on && (TW.q.get('rowdemo') === '1' || Math.hypot(input.mx, input.mz) > .08);
     // 0 = gác trong thúng, 1 = đang chèo; ~0.3 s: tay với lấy cán trước, rồi chèo mới nhấc lên (thả ra thì ngược lại)
     st.rowK = TW.damp(st.rowK || 0, rowing ? 1 : 0, 9.5, Math.min(dt || 1 / 60, 0.1));
-    const rk = st.rowK, padK = TW.smoothstep(0.30, 1.0, rk), reachK = TW.smoothstep(0.0, 0.45, rk);
+    const rk = st.rowK;
+    const padK = TW.smoothstep(.42, .94, rk);
+    const reachK = TW.smoothstep(.16, .42, rk);
+    const rodK = TW.smoothstep(0, .16, rk);
     const stroke = Math.sin(st.wob), lift = Math.cos(st.wob);
     const breath = Math.sin(S.time * 1.85), sway = Math.sin(S.time * 1.15);
-    const turn = rowing ? .40 * stroke * st.pad : rodYaw * .18;
-    const lean = on && rg.fighting ? -.18 - .18 * tens : rowing ? .11 * lift : .07 + .034 * breath;
-    M.fromTRS(torso, 0, SEAT + 0.007 * breath, MZ, turn + .13, lean, -.055 + .022 * sway);
+    const turn = TW.lerp(rodYaw * .18, .20 * stroke * st.pad, reachK);
+    const lean = on && rg.fighting ? -.18 - .18 * tens : TW.lerp(.07 + .034 * breath, .16 + .07 * lift, padK);
+    M.fromTRS(torso, .19 * reachK, SEAT + .075 * padK + .007 * breath,
+      MZ + .10 * padK, turn + .13, lean, -.055 + .022 * sway - .26 * reachK);
     const shL = M.transformPoint(torso, [-.222,.409,.088]);
     const shR = M.transformPoint(torso, [.222,.409,.088]);
-    // tay phải giữ cần nên tay trái (phía +x) chèo; mái chèo luôn có mặt, nội suy giữa chỗ gác và nhịp chèo
-    const rowG = [.48, SEAT+.60+.20*lift, MZ+.22+.21*stroke];   // nhịp về nhấc lưỡi khỏi nước, cuối nhịp kéo cắm xuống
-    const pp = [PAD_REST.x + (rowG[0] - PAD_REST.x)*padK, PAD_REST.y + (rowG[1] - PAD_REST.y)*padK, PAD_REST.z + (rowG[2] - PAD_REST.z)*padK];
-    M.fromTRS(paddle, pp[0], pp[1], pp[2], PAD_REST.yaw + (.35*stroke - PAD_REST.yaw)*padK, PAD_REST.pitch + (-.40*stroke - PAD_REST.pitch)*padK, (1.08+.16*lift)*padK, PAD_SC, PAD_SC, PAD_SC);
+    // Shaft and blade lie on opposite sides of the same boat-local pivot.
+    const sweep = TW.lerp(PAD_REST_YAW, .02 + .24 * stroke, padK);
+    const slope = TW.lerp(PAD_REST_SLOPE, .48 + .20 * lift, padK);
+    const fx = Math.cos(sweep), fz = Math.sin(sweep);
+    const norm = 1 / Math.hypot(1, slope);
+    const ux = fx * norm, uy = -slope * norm, uz = fz * norm;
+    const pp = [PAD_PIVOT[0] - ux * PAD_INBOARD, PAD_PIVOT[1] - uy * PAD_INBOARD,
+      PAD_PIVOT[2] - uz * PAD_INBOARD];
+    const bank = padK * (.22 + .27 * stroke);
+    const cb = Math.cos(bank), sb = Math.sin(bank);
+    const ax = -fz, az = fx, nx = fx * uy, ny = -norm, nz = fz * uy;
+    paddle.set([ax*cb+nx*sb, ny*sb, az*cb+nz*sb, 0, -ux,-uy,-uz,0,
+      nx*cb-ax*sb, ny*cb, nz*cb-az*sb, 0, ...pp,1]);
+
+    // The fishing rod has a separate inboard socket during a row stroke.
+    if (!on && rodK > 0) {
+      const [rx, ry, rz] = ROD_SLEEVE;
+      butt = mix3(butt, [rx, ry-.10, rz], rodK);
+      p0 = mix3(p0, [rx, ry+.065, rz], rodK);
+      p1 = mix3(p1, [rx-.04, ry+.88, rz+.10], rodK);
+      p2 = mix3(p2, [rx-.09, ry+1.63, rz+.18], rodK);
+      p3 = mix3(p3, [rx-.14, ry+2.27, rz+.26], rodK);
+    }
     st.padRest = 1 - padK;
     // lưỡi chèo chạm nước ở cuối nhịp: một gợn bọt nhỏ khi lưỡi vừa cắm xuống (dùng hạt bọt sẵn có)
     if (padK > 0.9) {
-      const bw = M.transformPoint(model, M.transformPoint(paddle, [0, -1.22, 0]));
+      const bw = M.transformPoint(model, M.transformPoint(paddle, [0, -PAD_TIP + .07, 0]));
       const depth = env.seaHeight(bw[0], bw[2]) - bw[1];
       st.padDepth = depth;
       if (depth > 0 && !st.bladeWet && TW.fx) {
@@ -1051,12 +1108,12 @@ void main(){
       }
       st.bladeWet = depth > 0.0;
     } else st.bladeWet = false;
-    const grip = reachK > 0.001 ? mix3(hdL, pp, reachK) : hdL;
-    addArm(angler, shR, grip, 1);
-    addArm(angler, shL, hdR, -1);
+    const forwardHand = M.transformPoint(paddle, [0, -PAD_GRIP, 0]);
+    addArm(angler, shR, mix3(hdL, forwardHand, reachK), 1);
+    addArm(angler, shL, mix3(p0, pp, reachK), -1);
 
-    angler.segment(butt, mix3(butt, hdR, 0.55), 0.021, 0.019, C.rodNode, 7, 0.7);
-    angler.segment(mix3(butt, hdR, 0.55), hdR, 0.019, 0.017, C.wrap, 7, 0.4);
+    angler.segment(butt, mix3(butt, p0, 0.55), 0.021, 0.019, C.rodNode, 7, 0.7);
+    angler.segment(mix3(butt, p0, 0.55), p0, 0.019, 0.017, C.wrap, 7, 0.4);
     rodFrame.butt = butt; rodFrame.hdL = hdL; rodFrame.points[0] = p0;
     let prev = p0, prevR = 0.0165;
     const NSEG = 14;

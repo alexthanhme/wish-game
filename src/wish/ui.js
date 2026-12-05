@@ -17,6 +17,9 @@
     mute: svg('<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5"/>'),
     menu: svg('<path d="M5 7h14M5 12h14M5 17h14"/>'),
     book: svg('<path d="M5 4.5h10.5A2.5 2.5 0 0118 7v12.5H7.5A2.5 2.5 0 015 17zM5 17a2.5 2.5 0 012.5-2.5H18"/>'),
+    settings: svg('<circle cx="12" cy="12" r="3"/><path d="M12 2.75v3m0 12.5v3M2.75 12h3m12.5 0h3M5.46 5.46l2.12 2.12m8.84 8.84 2.12 2.12m0-13.08-2.12 2.12m-8.84 8.84-2.12 2.12"/><circle cx="12" cy="12" r="7"/>'),
+    rename: svg('<path d="M5 19h14M6 15.5l1-4L15.5 3 19 6.5 10.5 15zM13.5 5l3.5 3.5"/>'),
+    boost: svg('<path d="M12 2.75c0 5.5 3.75 9.25 9.25 9.25C15.75 12 12 15.75 12 21.25 12 15.75 8.25 12 2.75 12 8.25 12 12 8.25 12 2.75z"/>'),
     up: svg('<path d="M12 19V6M6.5 11L12 5.5 17.5 11"/>'),
     basket: svg('<path d="M4 10h16l-1.6 9H5.6zM8 10l3-5.5M16 10l-3-5.5"/>', 'k-i19'),
     heart: svg('<path d="M12 20s-7-4.4-7-9.6A3.9 3.9 0 0112 8a3.9 3.9 0 017 2.4C19 15.6 12 20 12 20z"/>', 'k-i18 k-heart'),
@@ -116,11 +119,19 @@
     ui.appendChild(el.skip);
     // 05/12 (mẫu 1): góc phải trên là viên ngày giờ + nút âm thanh; dưới là cột nút tròn sổ cá, nâng cấp, menu.
     el.hudr = mk(ui, 'w-hudr');
+    TW.cleanHUD.init(ui, el.hudr);
+    el.boost = mk(el.hudr, 'w-boost');
+    el.boost.innerHTML = ICON.boost;
+    el.boostCount = mk(el.boost, 'w-boost-count');
+    el.boost.setAttribute('role', 'img');
+    el.boost.hidden = true;
     el.clockPill = mk(el.hudr, 'k-pill w-clockpill'); el.clockIcon = mk(el.clockPill, 'k-ic');
     el.clock = mk(el.clockPill, 'w-clock');
-    el.sound = button(el.hudr, 'k-rnd k-rnd36 w-sound', '', toggleSound);
+    el.dayLabel = mk(el.clock, 'w-day-label');
+    el.dayShort = mk(el.clock, 'w-day-short');
+    el.clockTime = mk(el.clock, 'w-clock-time');
     el.hudc = mk(ui, 'w-hudc');
-    el.boost = mk(ui, 'w-boost'); el.boost.hidden = true;
+    el.sound = button(el.hudc, 'k-rnd k-rnd36 w-sound', '', toggleSound);
     el.haloArrow=mk(ui,'w-halo-arrow','➤');
   }
 
@@ -280,7 +291,6 @@
     el.release = button(row, 'w-btn', t('Thả cá, không ước'), () => TW.game.answerWish(false));
 
     TW.home.init(ui, row, el.wish);
-    TW.cleanHUD.init(ui);
     TW.seaNews.init(ui);
     const lang = el.lang = document.createElement('button');
     lang.type = 'button';
@@ -314,8 +324,8 @@
     const crownIcon='<svg viewBox="0 0 24 24" aria-hidden="true" fill="#ffd36b" stroke="#6b4318" stroke-width=".8" stroke-linejoin="round"><rect x="8.5" y="8" width="7" height="13" rx="1"/><rect x="2" y="12" width="6.5" height="9" rx="1" fill="#e8edf0"/><rect x="15.5" y="15" width="6.5" height="6" rx="1" fill="#e0a46a"/><path fill="#fff3b8" stroke="none" d="m12 2 1 2.2 2.4.3-1.8 1.6.5 2.4L12 7.3 9.9 8.5l.5-2.4-1.8-1.6 2.4-.3Z"/></svg>';
     const settings=document.createElement('details');
     const summary=document.createElement('summary');
-    const settingsLabel=()=>summary.textContent=CV.i18n.lang()==='vi'?'⚙  Cài đặt':'⚙  Settings';
-    settingsLabel();settings.appendChild(summary);actions.appendChild(settings);
+    const settingsLabel=()=>summary.innerHTML=ICON.settings+'<span>'+(CV.i18n.lang()==='vi'?'Cài đặt':'Settings')+'</span>';
+    settingsLabel();summary.className='w-menu-row';settings.appendChild(summary);actions.appendChild(settings);
     settings.appendChild(document.getElementById('tw-audio-ctl') || document.createElement('div'));
 
     window.addEventListener('keydown', ev => {
@@ -338,7 +348,7 @@
       (on ? el.restore : el.photo).focus?.({preventScroll:true});
     }
     el.restore = button(ui, 'w-restore', '', () => setPhoto(false));
-    const rename=button(actions,'w-rename','',()=>{toggleMenu(false);TW.rankings.rename(TW.game.prog());});
+    const rename=button(actions,'w-rename w-sheet-item','',()=>{toggleMenu(false);TW.rankings.rename(TW.game.prog());});
     const reset=button(settings, 'w-reset', '', () => {
       if(resetTimer!==undefined){TW.game.restart();location.reload();return;}
       reset.textContent=t('Chạm lần nữa để chơi lại');
@@ -353,7 +363,7 @@
     settings.addEventListener('toggle',()=>{if(!settings.open)disarmReset();});
     const done=button(actions,'w-menu-done','',()=>{toggleMenu(false);menu.focus?.();});
     function photoLabels() {
-      rename.textContent=CV.i18n.lang()==='vi'?'Đổi tên trên bảng':'Rename player';
+      rename.innerHTML=ICON.rename+'<span>'+(CV.i18n.lang()==='vi'?'Đổi tên trên bảng':'Rename player')+'</span>';
       disarmReset();done.textContent=t('Đóng');
       menu.setAttribute('aria-label', CV.i18n.lang()==='vi'?'Tùy chọn':'Options');
       el.photo.innerHTML='<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 12Q12-2 22 12Q12 26 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
@@ -655,9 +665,11 @@
       // 05/12: viên "Ngày 1 · 22:00", biểu tượng trăng ban đêm, ban ngày là biểu tượng thời tiết
       const night = S.hour >= 19 || S.hour < 5, wid = TW.weather?.mood?.id;
       el.clockIcon.innerHTML = (night && wid !== 'storm' && wid !== 'rain' ? ICON.moon : ({calm:ICON.sun,storm:ICON.storm,rain:ICON.rain,wind:ICON.wind}[wid] || ICON.cloud));
-      el.clock.textContent = t('Ngày ') + S.day + ' · ' + time;
+      el.dayLabel.textContent = t('Ngày ') + S.day;
+      el.dayShort.textContent = (CV.i18n.lang() === 'vi' ? 'N' : 'D') + S.day;
+      el.clockTime.textContent = '· ' + time;
       const wname = t(TW.weather?.mood?.name || '');
-      el.clockPill.title = wname; el.clockPill.setAttribute('aria-label', el.clock.textContent + (wname ? ' · ' + wname : ''));
+      el.clockPill.title = wname; el.clockPill.setAttribute('aria-label', el.dayLabel.textContent + ' ' + el.clockTime.textContent + (wname ? ' · ' + wname : ''));
       el.clock.classList.toggle('w-dusk', S.hour >= 17 && S.hour < 19.5);
     }
     let loveTip = '';
@@ -688,9 +700,17 @@
     el.dim=free&&!G.photo&&performance.now()-el.touchTime>=6000;
     el.ui.classList.toggle('w-dim',el.dim);
     el.photo.hidden=modal||racing||question||!['sail','wait'].includes(G.state)||!!TW.game.rig.tell;
-    el.clockPill.hidden = modal || G.state === 'show';
+    el.hudr.hidden = modal || G.state === 'show';
     el.sound.hidden = modal || G.state === 'show'; if (!el.sound.hidden) syncSound();
-    { const label = TW.seaEvents.boostLabel(P.family); if (el.boost.textContent !== label) el.boost.textContent = label; el.boost.hidden = modal || atHome || !label || G.state === 'show'; }
+    {
+      const label = TW.seaEvents.boostLabel(P.family);
+      if (el.boost.title !== label) {
+        el.boost.title = label;
+        el.boost.setAttribute('aria-label', label);
+        el.boostCount.textContent = label ? P.family.encounters.boost.left : '';
+      }
+      el.boost.hidden = !label;
+    }
     TW.cleanHUD.update(P,modal || G.state==='show');
     if (el.lang) el.lang.hidden = modal;
     el.crown.hidden=atHome||el.photo.hidden;

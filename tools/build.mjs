@@ -35,6 +35,7 @@ const startSlogan = lang => {
 };
 const startLogo = logo.replace('<svg ', '<svg class="w-launch-logo" ')
   .replace(/<title>.*?<\/title>/, '<title>Wish</title>')
+  .replace(/(<path d="M160 120[^>]*\/><circle[^>]*\/>)/, '<g class="w-launch-fish">$1</g>')
   .replace(logoText, startSlogan('vi') + startSlogan('en'));
 const startStyle = `
 html,body{margin:0;height:100%;background:#0a1424;overflow:hidden;overscroll-behavior:none}
@@ -46,20 +47,30 @@ html,body{margin:0;height:100%;background:#0a1424;overflow:hidden;overscroll-beh
 #tw-loading::before{content:'';position:absolute;inset:0;z-index:-1;background:#0a1424;transition:opacity .4s ease}
 #tw-loading.w-start::before{opacity:0}
 #tw-loading:not(.w-start):not([hidden])~#tw-canvas{visibility:hidden}
-.w-launch{--controls-space:186px;position:relative;width:min(84vw,440px);padding-bottom:var(--controls-space)}
+.w-launch{--controls-space:186px;position:relative;width:min(84vw,440px);padding-bottom:var(--controls-space);opacity:0}
+.w-loading-ready .w-launch{opacity:1}
 .w-launch-logo{display:block;width:100%;height:auto}
 .wish-slogan-en,:lang(en) .wish-slogan-vi{display:none}
 :lang(en) .wish-slogan-en{display:inline}
 .w-launch-controls{position:absolute;inset:calc(100% - var(--controls-space)) 0 auto;display:flex;flex-direction:column;align-items:center;opacity:0;visibility:hidden;transition:opacity .3s ease}
 .w-start .w-launch-controls{visibility:visible;opacity:1}
-.w-launch-wait{position:absolute;top:calc(100% - var(--controls-space) + 29px);left:calc(50% - 19px);width:38px;height:2px;border-radius:2px;background:#7fe3cf;opacity:.6}
-.w-start .w-launch-wait{visibility:hidden}
-@media(prefers-reduced-motion:no-preference){
-  .w-launch-wait{will-change:opacity;animation:w-launch-pulse 1s steps(5,end) infinite alternate}
-  @keyframes w-launch-pulse{from{opacity:.25}to{opacity:.8}}
-}
+.w-launch-art{position:relative}
+.w-launch-water{position:absolute;inset:68% 22% auto;height:9px;overflow:hidden;transition:opacity .3s ease,visibility 0s .3s;pointer-events:none}
+.w-launch-tide{display:block;width:200%;height:100%;color:#7fe3cf;will-change:transform;animation:w-launch-tide 2.8s linear infinite}
+.w-launch-fish{transform-box:fill-box;transform-origin:center}
+#tw-loading:not(.w-start) .w-launch-fish{will-change:transform;animation:w-launch-fish 2.8s ease-in-out infinite alternate}
+.w-start .w-launch-fish{transition:transform .3s ease;transform:none}
+@keyframes w-launch-tide{to{transform:translateX(-50%)}}
+@keyframes w-launch-fish{from{transform:translateY(0) rotate(-2deg)}to{transform:translateY(-4px) rotate(3deg)}}
+.w-launch-wait{position:absolute;inset:calc(100% - var(--controls-space) + 19px) 0 auto;color:#bce8df;font:600 13px/1.35 system-ui,sans-serif;transition:opacity .3s ease,visibility 0s .3s}
+.w-launch-retry{min-height:44px;padding:6px 16px;border:1px solid #7fe3cf;border-radius:24px;background:#163b43;color:#e3fff6;font:inherit;cursor:pointer}
+.w-start :is(.w-launch-wait,.w-launch-water){opacity:0;visibility:hidden;pointer-events:none}
+#tw-loading:not(.w-slow) [data-load=slow],.w-slow [data-load=normal]{display:none}
 @media(prefers-reduced-motion:reduce){
-  #tw-loading::before,.w-launch-controls{transition:none}
+  .w-launch-tide{will-change:opacity;animation:w-launch-glow 2s ease-in-out infinite alternate}
+  #tw-loading:not(.w-start) .w-launch-fish{animation:none}
+  #tw-loading::before,.w-launch-controls,.w-launch-fish,.w-launch-wait,.w-launch-water{transition:none}
+  @keyframes w-launch-glow{from{opacity:.53}to{opacity:.82}}
 }
 `;
 const head = `<!doctype html>
@@ -405,11 +416,61 @@ const head = `<!doctype html>
 .w-cinfo .w-badge{font:600 14px/1.3 "Be Vietnam Pro",system-ui,sans-serif;color:var(--c-gold);min-height:0;margin:0 0 8px}.w-cinfo .w-badge[hidden]{display:none}
 .w-cinfo .w-desc{font:400 15px/1.55 "Be Vietnam Pro",system-ui,sans-serif;color:var(--c-ink);opacity:1;margin:0;max-width:none}
 /* Màn biển (mẫu 1 phải) */
-#tw-root #tw-ui .w-hudl{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));left:max(12px,env(safe-area-inset-left));display:flex;flex-direction:column;align-items:flex-start;gap:8px;pointer-events:none;z-index:3}
-#tw-root #tw-ui .w-hudl[hidden]{display:none}
-.w-moodpill.w-low{background:rgba(217,72,43,.62)}
-#tw-root #tw-ui .w-hudr{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right));display:flex;gap:8px;align-items:center;z-index:4;pointer-events:none}
-#tw-root #tw-ui .w-hudc{position:absolute;top:calc(58px + env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right));display:flex;flex-direction:column;gap:8px;z-index:4;pointer-events:none}
+#tw-root #tw-ui {
+  --hud-left:max(10px,env(safe-area-inset-left));
+  --hud-right:max(10px,env(safe-area-inset-right));
+  --hud-top:calc(10px + env(safe-area-inset-top,0px));
+  --hud-height:36px;
+  --hud-controls:calc(var(--hud-top) + var(--hud-height) + 8px);
+  --hud-menu:calc(var(--hud-controls) + 4 * 44px + 3 * 4px + 6px);
+}
+#tw-root #tw-ui .w-hudr{
+  position:absolute;inset:var(--hud-top) var(--hud-right) auto var(--hud-left);
+  display:flex;align-items:center;gap:6px;box-sizing:border-box;
+  min-height:var(--hud-height);padding:0 9px;border-radius:18px;
+  background:var(--c-glass);color:var(--c-ink);pointer-events:none;z-index:4;
+  font:600 13px/1.15 "Be Vietnam Pro",system-ui,sans-serif;font-variant-numeric:tabular-nums;
+}
+#tw-root #tw-ui .w-hudr[hidden],#tw-root #tw-ui .w-hudl[hidden]{display:none}
+#tw-root #tw-ui .w-hudl{display:flex;align-items:center;gap:5px;flex:none}
+#tw-root #tw-ui .w-hudr .k-pill {
+  display:flex;align-items:center;gap:4px;min-height:28px;height:auto;padding:0 3px;
+  background:none;backdrop-filter:none;-webkit-backdrop-filter:none;
+  font:inherit;white-space:nowrap;
+}
+#tw-root #tw-ui .w-hudr .k-sep{height:14px;margin-inline:0}
+#tw-root #tw-ui .w-hudr :is(.k-i,.k-coin){width:15px;height:15px}
+#tw-root #tw-ui .w-hudr .w-clockpill{margin-inline-start:auto;padding-inline:0}
+.w-day-short{display:none}
+#tw-root #tw-ui .w-hudr .w-boost{
+  position:static;display:flex;align-items:center;gap:3px;flex:none;
+  margin-inline-start:auto;transform:none;min-height:24px;padding:0 3px;
+  border:0;box-shadow:none;background:none;color:#ffe29a;font:inherit;
+}
+#tw-root #tw-ui .w-hudr .w-boost[hidden]{display:none}
+#tw-root #tw-ui .w-boost:not([hidden]) + .w-clockpill{margin-inline-start:0}
+#tw-root #tw-ui .w-hudr .w-moodpill.w-low{background:rgba(217,72,43,.62)}
+#tw-root #tw-ui .w-hudc{
+  position:absolute;top:var(--hud-controls);right:var(--hud-right);display:flex;
+  flex-direction:column;gap:4px;z-index:9;pointer-events:none;
+}
+@media(max-width:410px){
+  #tw-root #tw-ui .w-hudr{gap:4px;padding-inline:6px}
+  #tw-root #tw-ui .w-hudl{gap:4px}
+  #tw-root #tw-ui .w-hudr .k-pill{gap:3px;padding-inline:1px}
+  #tw-root #tw-ui .w-boost:not([hidden]) + .w-clockpill .w-day-label{display:none}
+  #tw-root #tw-ui .w-boost:not([hidden]) + .w-clockpill .w-day-short{display:block}
+}
+@media(max-width:380px){
+  #tw-root #tw-ui .w-clockpill .w-day-label{display:none}
+  #tw-root #tw-ui .w-clockpill .w-day-short{display:block}
+}
+#tw-root #tw-ui :is(.w-hint,.w-mood){
+  left:var(--hud-left);right:calc(var(--hud-right) + 53px);
+  max-width:min(420px,calc(100% - var(--hud-left) - var(--hud-right) - 53px));
+}
+#tw-root #tw-ui .w-hint{top:calc(var(--hud-controls) + 88px)}
+#tw-root #tw-ui .w-mood{top:calc(var(--hud-controls) + 6px)}
 #tw-root #tw-ui .w-rshop.w-affordable::before{content:'';position:absolute;top:5.5px;right:5.5px;width:9px;height:9px;border-radius:50%;background:var(--c-gold)}
 #tw-root #tw-ui.w-showing :is(.w-hudr,.w-hudc,.w-hudl){visibility:hidden}
 #tw-root #tw-ui:is(.w-question,.w-racing) .w-hudc{visibility:hidden}
@@ -421,7 +482,7 @@ const head = `<!doctype html>
 :root{--c-ring:rgba(244,239,230,.55);--c-halo:0 0 2px rgba(14,22,48,.85),0 1px 4px rgba(14,22,48,.55)}
 #tw-root #tw-ui .k-rnd{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;border:1.5px solid var(--c-ring);box-shadow:0 0 3px rgba(14,22,48,.35),inset 0 0 3px rgba(14,22,48,.25)}
 /* Keep the 36px ring centered inside the 44px HUD button. */
-#tw-root #tw-ui :is(.w-hudr,.w-hudc) .k-rnd36{width:44px;height:44px;margin:-4px;flex:none;border:0;border-radius:0;box-shadow:none}
+#tw-root #tw-ui :is(.w-hudr,.w-hudc) .k-rnd36{width:44px;height:44px;margin:0;flex:none;border:0;border-radius:0;box-shadow:none}
 #tw-root #tw-ui :is(.w-hudr,.w-hudc) .k-rnd36::after{content:'';position:absolute;inset:4px;border-radius:50%;border:1.5px solid var(--c-ring);box-shadow:0 0 3px rgba(14,22,48,.35),inset 0 0 3px rgba(14,22,48,.25);pointer-events:none}
 #tw-root #tw-ui .w-ccorner .k-rnd{width:44px;height:44px}
 #tw-root #tw-ui .k-rnd svg{filter:drop-shadow(0 0 1.5px rgba(14,22,48,.85)) drop-shadow(0 1px 3px rgba(14,22,48,.5))}
@@ -438,9 +499,26 @@ const head = `<!doctype html>
 #tw-root #tw-ui .w-hand[data-step="1"]{left:calc(72px + env(safe-area-inset-left,0px));bottom:calc(130px + env(safe-area-inset-bottom,0px))}
 #tw-root #tw-ui .w-hand:is([data-step="2"],[data-step="4"]){right:calc(60px + env(safe-area-inset-right,0px));bottom:calc(130px + env(safe-area-inset-bottom,0px))}
 /* Bảng xếp hạng, chụp cảnh nằm trong menu */
-#tw-root #tw-top-actions .w-sheet-item{position:static;inset:auto;display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:auto;min-height:44px;margin:0;padding:8px 12px;border:0;border-bottom:1px solid #ffffff19;border-radius:6px;background:transparent;color:var(--c-ink);font:500 14px "Be Vietnam Pro",system-ui,sans-serif;visibility:visible;box-shadow:none}
-#tw-root #tw-top-actions .w-sheet-item span{min-width:0;white-space:normal;overflow-wrap:anywhere}
-#tw-root #tw-top-actions .w-sheet-item[hidden]{display:none}#tw-root #tw-top-actions .w-sheet-item svg{width:21px;height:21px;flex:0 0 21px}
+#tw-root #tw-ui #tw-top-actions{
+  inset:var(--hud-menu) var(--hud-right) auto auto;
+  width:min(248px,calc(100% - var(--hud-left) - var(--hud-right)));
+  max-height:calc(100% - var(--hud-menu) - max(12px,env(safe-area-inset-bottom)));
+  overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;
+}
+#tw-root #tw-top-actions :is(.w-sheet-item,.w-housebtn,.w-menu-row){
+  position:static;inset:auto;display:flex;align-items:center;justify-content:flex-start;
+  box-sizing:border-box;gap:10px;width:100%;height:auto;min-height:44px;margin:0;
+  padding:7px 12px;border:0;border-bottom:1px solid #ffffff19;border-radius:6px;
+  background:transparent;color:var(--c-ink);text-align:left;
+  font:500 14px/1.3 "Be Vietnam Pro",system-ui,sans-serif;box-shadow:none;
+}
+#tw-root #tw-top-actions :is(.w-sheet-item,.w-housebtn,.w-menu-row):hover{background:#34535a}
+#tw-root #tw-top-actions :is(.w-sheet-item,.w-housebtn,.w-menu-row)[hidden]{display:none}
+#tw-root #tw-top-actions :is(.w-sheet-item,.w-menu-row) svg{width:24px;height:21px;flex:0 0 24px}
+#tw-root #tw-top-actions .w-housebtn::before{width:24px;height:21px;flex:0 0 24px;margin:0}
+#tw-root #tw-top-actions :is(.w-sheet-item,.w-menu-row) span{min-width:0;white-space:normal}
+#tw-root #tw-top-actions details button{justify-content:flex-start;text-align:left;padding-left:46px}
+
 /* Màn mở đầu */
 #tw-loading.w-start .w-go{margin-top:20px;width:min(260px,74vw);height:52px;min-height:52px;padding:0 20px;font-size:17px;border:0;border-radius:999px}
 #tw-loading.w-start .w-fs{margin-top:10px;width:min(260px,74vw);min-height:48px;padding:0 20px;border:0;border-radius:999px;font-size:15px}
@@ -451,7 +529,7 @@ const head = `<!doctype html>
 #tw-loading.w-start .w-langs button{border:0;background:rgba(255,255,255,.14);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);font:600 14px "Be Vietnam Pro",system-ui,sans-serif;color:var(--c-ink);opacity:.7}#tw-loading.w-start .w-langs button[aria-pressed=true]{opacity:1;background:rgba(255,255,255,.28)}
 .w-a2hs{margin-top:12px;max-width:min(280px,80vw);font:500 13px/1.45 "Be Vietnam Pro",system-ui,sans-serif;color:var(--c-ink2);letter-spacing:0}
 .k-ic{display:inline-flex;flex:none}
-#tw-root #tw-ui .w-clockpill .w-clock{position:static;inset:auto;display:inline;min-width:0;min-height:0;height:auto;padding:0;margin:0;border:0;border-radius:0;background:none;box-shadow:none;color:inherit;font:inherit;text-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;opacity:1;visibility:inherit}
+#tw-root #tw-ui .w-clockpill .w-clock{position:static;inset:auto;display:flex;align-items:center;gap:3px;min-width:0;min-height:0;height:auto;padding:0;margin:0;border:0;border-radius:0;background:none;box-shadow:none;color:inherit;font:inherit;text-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;opacity:1;visibility:inherit;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -468,11 +546,47 @@ const head = `<!doctype html>
 </script>
 <div id="tw-loading">
   <div class="w-launch">
-    ${startLogo}
-    <span class="w-launch-wait" aria-hidden="true"></span>
+    <div class="w-launch-art">
+      ${startLogo}
+      <div class="w-launch-water" aria-hidden="true"><svg class="w-launch-tide" viewBox="0 0 384 12" preserveAspectRatio="none">
+        <defs><path id="w-tide-line" d="M0 6q12-8 24 0t24 0t24 0t24 0t24 0t24 0t24 0t24 0"/></defs>
+        <g fill="none" stroke="currentColor" stroke-width="1.6"><use href="#w-tide-line"/><use href="#w-tide-line" x="192"/></g>
+        <g transform="translate(-12 4)" fill="none" stroke="#4d998e" stroke-width="1"><use href="#w-tide-line"/><use href="#w-tide-line" x="192"/><use href="#w-tide-line" x="384"/></g>
+      </svg></div>
+    </div>
+    <div class="w-launch-wait">
+      <div role="status"><span data-load="normal">Đang ra khơi…</span><span data-load="slow">Mạng hơi chậm, chờ chút nhé…</span></div>
+      <button type="button" class="w-launch-retry" hidden>Không tải được. Chạm để thử lại</button>
+    </div>
     <div class="w-launch-controls"></div>
   </div>
 </div>
+<script>
+(() => {
+  const overlay = document.getElementById('tw-loading');
+  const status = overlay.querySelector('[role=status]');
+  const retry = overlay.querySelector('.w-launch-retry');
+  if (document.documentElement.lang === 'en') {
+    status.querySelector('[data-load=normal]').textContent = 'Setting sail…';
+    status.querySelector('[data-load=slow]').textContent = 'Slow connection, hang on…';
+    retry.textContent = "Couldn't load. Tap to retry";
+  }
+  overlay.classList.add('w-loading-ready');
+  const timer = setTimeout(() => overlay.classList.add('w-slow'), 8000);
+  const finish = () => { clearTimeout(timer); observer.disconnect(); window.removeEventListener('wish:boot-error', failed); };
+  const failed = () => {
+    finish();
+    status.hidden = true;
+    retry.hidden = false;
+    retry.onclick = () => location.reload();
+  };
+  const observer = new MutationObserver(() => {
+    if (overlay.hidden || overlay.classList.contains('w-start')) finish();
+  });
+  observer.observe(overlay, {attributes:true, attributeFilter:['class','hidden']});
+  window.addEventListener('wish:boot-error', failed);
+})();
+</script>
 <canvas id="tw-canvas"></canvas>
 <canvas id="tw-star-jelly" aria-hidden="true" hidden></canvas>
 <div id="tw-ui"></div>
@@ -517,19 +631,26 @@ const compactHead = head.replace('<style id="wish-game-style">' + style, '<style
 const cssBoot = 'document.getElementById("wish-game-style").textContent=' + JSON.stringify(style) + ';\n';
 const packed = gzipSync(cssBoot + bundled, {level:9}).toString('base64');
 // Let the browser paint the launch screen before inflating and evaluating the game.
-const boot = `requestAnimationFrame(() => setTimeout(() => {
-  const base64='${packed}';
-  const bytes=typeof Uint8Array.fromBase64==='function' ? Uint8Array.fromBase64(base64) : decode(base64);
+const boot = `requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => {
+  const onError = () => window.dispatchEvent(new Event('wish:boot-error'));
+  try {
+    const base64='${packed}';
+    const bytes=typeof Uint8Array.fromBase64==='function' ? Uint8Array.fromBase64(base64) : decode(base64);
+    const script=document.createElement('script');
+    script.textContent=new TextDecoder().decode(WishGzip.gunzipSync(bytes));
+    window.addEventListener('error', onError);
+    try { document.body.appendChild(script); } finally { window.removeEventListener('error', onError); }
+  } catch (error) {
+    console.error(error);
+    onError();
+  }
   function decode(value) {
     const binary=atob(value);
     const data=new Uint8Array(binary.length);
     for(let i=0;i<binary.length;i++) data[i]=binary.charCodeAt(i);
     return data;
   }
-  const script=document.createElement('script');
-  script.textContent=new TextDecoder().decode(WishGzip.gunzipSync(bytes));
-  document.body.appendChild(script);
-},0));`;
+},0)));`;
 const out = compactHead + '<script>/*' + license + '*/\n' + inflater + '\n' + boot + '\n</script>\n' + tail;
 mkdirSync(join(root, 'dist'), { recursive: true });
 writeFileSync(join(root, 'dist/index.html'), out);
