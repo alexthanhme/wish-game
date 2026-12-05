@@ -537,7 +537,7 @@ void main(){
   float isTail = step(vF.z, 1.5);
   c = mix(c, mix(uSpDorsal, uSpLat, 0.5), rootBlend*isTail*0.58);
   float memA = mix(max(uFo.x, 0.72), mix(min(uFo.y, 0.28), clamp(uFo.y, 0.50, 0.74), wild), smoothstep(0.06, 0.95, t));
-  memA *= 1.0 - 0.45*wild*smoothstep(0.80, 1.0, t); // mép ngoài trong nhẹ
+  memA *= 1.0 - 0.52*wild*smoothstep(0.73, 1.0, t); // mép ngoài trong nhẹ
   float a = memA*mix(0.92, 0.94, wild) + ray*mix(0.14, 0.10, wild);
   a = mix(a, max(a, 0.96), rootBlend*(0.65 + 0.35*isTail));
   float rim = smoothstep(0.86, 0.98, t);
@@ -549,6 +549,9 @@ void main(){
   else if (mut > 2.5 && mut < 3.5) c = mix(c, 0.5 + 0.5*cos(6.283*(s*1.5 + t*1.1 - uForm.w*0.45 + vec3(0.0,0.33,0.67))), 0.62);
   else if (mut > 3.5) { c = mix(c*0.35, vec3(0.08, 0.96, 1.0), 0.45 + 0.55*max(rim, t*0.7)); a = max(a, 0.55); }
   vec3 N = normalize(vN); N *= N.z < 0.0 ? -1.0 : 1.0;
+  vec3 surface = cross(dFdx(vP), dFdy(vP));
+  vec3 bendN = normalize(surface * (surface.z < 0.0 ? -1.0 : 1.0) + vec3(0., 0., 1e-7));
+  N = normalize(mix(N, bendN, wild*rayed*.65));
   vec3 L = normalize(vec3(-0.32, 0.82, 0.54)), Hh = normalize(L + vec3(0.0, 0.0, 1.0));
   float spec = (pow(max(dot(N, Hh), 0.0), 42.0)*0.88 + pow(1.0 - N.z, 2.2)*0.24);
   c *= mix(1.0, 0.84 + 0.30*max(dot(N, L), 0.0), wild);
@@ -752,7 +755,19 @@ void main(){
 
     function grid(ns, nt, fn, kind) {
       const o = fp.length / 3;
-      for (let i = 0; i <= ns; i++) for (let j = 0; j <= nt; j++) { const s = i / ns, t = j / nt, p = fn(s, t); fp.push(p[0], p[1], p[2]); ff.push(s, t, kind); }
+      for (let i = 0; i <= ns; i++) for (let j = 0; j <= nt; j++) {
+        const s = i / ns, t = j / nt, p = fn(s, t);
+        if (!look.isGolden && kind <= 3) {
+          const camber = Math.sin(Math.PI * (0.11 + .78 * s)) * Math.sin(Math.PI * .86 * t);
+          if (kind === 3) {
+            p[1] += camber * (form === 'cobia' ? .038 : .020);
+            p[2] += Math.sign(p[2]) * t * t * camber * .026;
+          } else {
+            p[2] += camber * (.023 - .035 * s);
+          }
+        }
+        fp.push(p[0], p[1], p[2]); ff.push(s, t, kind);
+      }
       for (let i = 0; i < ns; i++) for (let j = 0; j < nt; j++) { const a = o + i * (nt + 1) + j, b = a + nt + 1; fi.push(a, b, a + 1, a + 1, b, b + 1); }
     }
 

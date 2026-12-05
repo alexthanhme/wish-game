@@ -133,7 +133,7 @@
       pebble(b,r*Math.cos(a),.11,r*Math.sin(a),h,h,h*.8,i%2?rgb('#8d6e62'):rgb('#74594f'),.12);
     }
     // v6: san hô nhánh hữu cơ: gốc dày thuôn dần về ngọn, cong mềm, chia nhánh không đều; màu trầm
-    const hues=['#8a4c40','#8d6a47','#5e4d63'].map(rgb);
+    const hues=['#9c5b4d','#9b744f','#755d76'].map(rgb);
     let seed=1234+pieces.length*7919;
     const rnd=()=>{seed=(seed*16807+11)%2147483647;return (seed%10000)/10000;};
     const norm=v=>{const l=Math.hypot(...v)||1;return v.map(x=>x/l);};
@@ -159,10 +159,10 @@
       }
     };
     for(let i=0;i<6;i++){
-      const t=i*2.4+.3*rnd(), c=hues[i%3], dx=Math.cos(t), dz=Math.sin(t);
+      const t=i*2.4+.75*rnd(), c=hues[i%3], dx=Math.cos(t), dz=Math.sin(t);
       const root=[dx*.14,.10,dz*.14];
       pebble(b,...root,.085,.05,.085,c);
-      grow(root,norm([dx*.55,1,dz*.55]),.34+.10*rnd(),.075+.012*(i%2),2,c);
+      grow(root,norm([dx*.82,1,dz*.82]),.31+.17*rnd(),.071+.012*(i%2),2,c);
     }
   }
   function wreck(b) {
@@ -356,7 +356,9 @@ if(uKind==2. && C.a==0.){
   col*=.70+.50*smoothstep(.15,.75,height);
   col=mix(vec3(dot(col,vec3(.3,.55,.15))),col,.55)*vec3(1.,.96,.94);
   // v6: đêm thì san hô trầm xuống
-  col*=mix(.62,1.,smoothstep(.15,.65,uDawn));
+  float tips = smoothstep(.26,.76,height);
+  col = col*mix(.76,1.,smoothstep(.15,.65,uDawn)) +
+    base*vec3(.28,.25,.23)*tips*(.30 + .70*max(n.y,0.));
 }
 if(uSkin>.5 && C.a==0.){
   // Cá mập: lưng xám xanh, mép bụng trắng sáng dọc sườn, da ướt bắt sáng khối

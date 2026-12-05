@@ -8,12 +8,12 @@
   const R = 0.5 * SC;
   const FLOOR = -0.14 * SC * YS + LIFT, RIM = 0.105 * SC * YS + LIFT;
   const SEAT = FLOOR + 0.30, MZ = -0.30, LEAN = 0.17, HATZ = MZ + LEAN * 0.67 + 0.02;
-  // Mái chèo gác trong lòng thúng (05/12): cán tựa cạp sau bên trái ông Tư (+x), lưỡi nằm dẹt trên đáy phía trước
-  const PAD_SC = 1.15, PAD_REST = { x: 0.66, y: RIM + 0.03, z: -0.84, yaw: 0.02, pitch: -1.36 };
-  { const L = 1.36 * PAD_SC * 0.80;
-    PAD_REST.sx = PAD_REST.x; PAD_REST.sz = PAD_REST.z;
-    PAD_REST.ex = PAD_REST.x + Math.sin(PAD_REST.yaw) * L * Math.abs(Math.sin(PAD_REST.pitch));
-    PAD_REST.ez = PAD_REST.z + Math.cos(PAD_REST.yaw) * L * Math.abs(Math.sin(PAD_REST.pitch)); }
+  // Rest the grip on the rear rim so the shaft crosses behind the seat.
+  const PAD_SC = 1.15, PAD_REST = { x: 0.72, y: RIM + 0.017, z: -0.84, yaw: -1.43, pitch: -1.54 };
+  const restTransform = M.fromTRS(M.create(), PAD_REST.x, PAD_REST.y, PAD_REST.z, PAD_REST.yaw,
+    PAD_REST.pitch, 0, PAD_SC, PAD_SC, PAD_SC);
+  const paddleGrip = M.transformPoint(restTransform, [0, .11, 0]);
+  const paddleBlade = M.transformPoint(restTransform, [0, -1.35, 0]);
   const ACC = 3.75, DRAG = 1.12, WINDK = 0.016; // chèo nhanh đúng 1,5 lần bản cũ (2.5 -> 3.75 m/s², giữ DRAG)
 
   const lin = (hex) => [1, 3, 5].map((i) => Math.pow(parseInt(hex.slice(i, i + 2), 16) / 255, 2.2));
@@ -223,7 +223,7 @@ void main(){
     vec2 man = vL.xz - vec2(-0.10, ${(MZ + 0.20).toFixed(3)}), hat = vL.xz - vec2(-0.16, ${(HATZ + 0.30).toFixed(3)});
     float occ = max(0.55*exp(-dot(man, man)/0.030), 0.50*exp(-dot(hat*vec2(1.0,1.4), hat*vec2(1.0,1.4))/0.090))*floorK;
     // bóng tiếp xúc mềm của mái chèo đang gác trong lòng thúng
-    vec2 pa = vec2(${PAD_REST.sx.toFixed(3)}, ${PAD_REST.sz.toFixed(3)}), pb = vec2(${PAD_REST.ex.toFixed(3)}, ${PAD_REST.ez.toFixed(3)}), pq = vL.xz - pa;
+    vec2 pa = vec2(${paddleGrip[0].toFixed(3)}, ${paddleGrip[2].toFixed(3)}), pb = vec2(${paddleBlade[0].toFixed(3)}, ${paddleBlade[2].toFixed(3)}), pq = vL.xz - pa;
     vec2 pd = pq - (pb - pa)*clamp(dot(pq, pb - pa)/dot(pb - pa, pb - pa), 0.0, 1.0);
     occ = max(occ, uPadRest*0.40*exp(-dot(pd, pd)/0.006)*(1.0 - smoothstep(FLOOR + 0.05, FLOOR + 0.45, vL.y)));
     float foot = smoothstep(0.80, 0.98, rr/R)*floorK;
@@ -429,8 +429,9 @@ void main(){
     const el = [sh[0] + (ux * cosA + px * sinA) * L1, sh[1] + (uy * cosA + py * sinA) * L1, sh[2] + (uz * cosA + pz * sinA) * L1];
     const cuff = mix3(sh, el, 0.58), cuffEnd = mix3(sh, el, 0.67);
     const sleeveDark = mul(C.shirt, 0.84), cuffCol = mul(C.shirt, 0.72);
-    b.sphere(sh, 0.068, C.shirt, 12, 0.2);
-    b.segment(sh, cuff, 0.076, 0.062, sleeveDark, 12, 0.2);
+    const sleeveHead = mix3(sh, el, .22);
+    b.segment(sh, sleeveHead, .055, .071, C.shirt, 12, .2);
+    b.segment(sleeveHead, cuff, .071, .062, sleeveDark, 12, .2);
     b.segment(cuff, cuffEnd, 0.066, 0.064, cuffCol, 12, 0.2);
     b.segment(cuffEnd, el, 0.050, 0.045, C.skin, 8, 0.3);
     b.sphere(el, 0.047, C.skin, 8, 0.3);
@@ -542,7 +543,7 @@ void main(){
     lathe(upper, [[.086,.495],[.094,.512],[.084,.530],[.068,.534]], 0, 0, .105, collar, 20, .2);
     lathe(upper, [[.175,-.030],[.198,-.018],[.192,.004],[.165,.012]], 0, 0, -.005, mul(C.shirt, 0.64), 22, .2);
     for (const sgn of [-1, 1]) {
-      const hip = [0.1 * sgn, sy + 0.05, MZ + 0.05], knee = [.265 * sgn, sy + .30, MZ + .36], ankle = [.22 * sgn, FLOOR + .09, MZ + .47], shin = mix3(knee, ankle, .18);
+      const hip = [0.1 * sgn, sy + 0.05, MZ + 0.05], knee = [.245 * sgn, sy + .235, MZ + .37], ankle = [.22 * sgn, FLOOR + .09, MZ + .47], shin = mix3(knee, ankle, .18);
       tube(b, hip, knee, .107, .084, C.pants, 7, 0.2); tube(b, knee, shin, .089, .075, C.pants, 7, 0.2);
       lathe(b, ball(.085, 4), knee[0], knee[1], knee[2], C.pants, 7, 0.2);
       tube(b, shin, ankle, .061, .036, C.skin, 6, 0.3);
@@ -582,11 +583,12 @@ void main(){
     }
     torsoMesh = upper.mesh();
     // Short one-handed paddle; the other hand keeps the rod in its existing grip.
-    const wood = builder();
-    tube(wood,[0,.11,0],[0,-.98,0],.027,.022,C.bench,7,.7);
+    const wood = builder(), bladeWood = col('#ba9466'), shaftWood = col('#a27e55');
+    tube(wood,[0,.11,0],[0,-.98,0],.031,.026,shaftWood,8,.7);
     const bladeStart = wood.p.length / 3;
-    lathe(wood,[[.012,-1.36],[.092,-1.32],[.105,-1.12],[.068,-.97],[.024,-.91]],0,0,0,C.bench,8,.7);
-    squash(wood,bladeStart,0,0,0,1,.26,0);
+    lathe(wood,[[.018,-1.36],[.099,-1.32],[.113,-1.12],[.071,-.97],[.028,-.91]],0,0,0,
+      (i,s) => mul(bladeWood, .88 + .18 * Math.abs(Math.sin(s * .79)) + .035 * i), 10,.55);
+    squash(wood,bladeStart,0,0,0,1,.34,0);
     paddleMesh = wood.mesh();
 
     // Cọc tre uốn thấp buộc sát cạp sau mạn trái + đèn bão treo gọn (tuyệt đối không che tầm mắt người câu/phao)
@@ -990,8 +992,8 @@ void main(){
     const turn = rowing ? .40 * stroke * st.pad : rodYaw * .18;
     const lean = on && rg.fighting ? -.18 - .18 * tens : rowing ? .11 * lift : .07 + .034 * breath;
     M.fromTRS(torso, 0, SEAT + 0.007 * breath, MZ, turn + .13, lean, -.055 + .022 * sway);
-    const shL = M.transformPoint(torso, [-.242,.425,.088]);
-    const shR = M.transformPoint(torso, [.242,.425,.088]);
+    const shL = M.transformPoint(torso, [-.222,.409,.088]);
+    const shR = M.transformPoint(torso, [.222,.409,.088]);
     // tay phải giữ cần nên tay trái (phía +x) chèo; mái chèo luôn có mặt, nội suy giữa chỗ gác và nhịp chèo
     const rowG = [.48, SEAT+.60+.20*lift, MZ+.22+.21*stroke];   // nhịp về nhấc lưỡi khỏi nước, cuối nhịp kéo cắm xuống
     const pp = [PAD_REST.x + (rowG[0] - PAD_REST.x)*padK, PAD_REST.y + (rowG[1] - PAD_REST.y)*padK, PAD_REST.z + (rowG[2] - PAD_REST.z)*padK];
@@ -1002,7 +1004,11 @@ void main(){
       const bw = M.transformPoint(model, M.transformPoint(paddle, [0, -1.22, 0]));
       const depth = env.seaHeight(bw[0], bw[2]) - bw[1];
       st.padDepth = depth;
-      if (depth > 0.0 && !st.bladeWet && TW.fx) TW.fx.emit('spray', bw[0], bw[1] + depth + 0.03, bw[2], { n: 7, up: 0.9, spread: 0.7, life: 0.6 });
+      if (depth > 0 && !st.bladeWet && TW.fx) {
+        const surface = bw[1] + depth + .035;
+        TW.fx.emit('spray', bw[0], surface, bw[2], { n: 10, up: 1.04, spread: .82, life: .65 });
+        TW.fx.emit('splash', bw[0], surface, bw[2], { n: 6, up: .08, spread: .46, size: .78, life: .84, vx: st.vx * .46, vz: st.vz * .46 });
+      }
       st.bladeWet = depth > 0.0;
     } else st.bladeWet = false;
     const grip = reachK > 0.001 ? mix3(hdL, pp, reachK) : hdL;
