@@ -561,8 +561,9 @@
   }
 
   function renderJournal(p, title, P, pack, journal) {
-    const fish = pack.fish.filter(f => !f.retired);
-    const got = fish.filter(f => journal[f.id]).length;
+    const active = pack.fish.filter(f => !f.retired);
+    const got = active.filter(f => journal[f.id]).length;
+    const fish = pack.fish.filter(f => !f.retired || journal[f.id]);
     const tables = journalZoneTables();
     const entries = fish.map(f => {
       const tier = journalTier(f, tables);
@@ -571,9 +572,9 @@
     entries.sort((a, b) => a.region - b.region || journalTiers.indexOf(a.tier) - journalTiers.indexOf(b.tier));
     const stats=mk(title,'w-collection');
     mk(stats,'w-collection-label',t('Loài đã câu'));
-    mk(stats,'w-collection-count',got+' / '+fish.length);
+    mk(stats,'w-collection-count',got+' / '+active.length);
     const progress=document.createElement('progress');
-    progress.max=fish.length || 1; progress.value=got;
+    progress.max=active.length || 1; progress.value=got;
     progress.setAttribute('aria-label',t('Loài đã câu')); stats.appendChild(progress);
     const ledger=mk(p,'w-collection-ledger w-sheet-row');
     mk(ledger,'w-ledger',P.coins+t(' xu')+' · '+P.wishes+t(' điều ước đã nhận'));
@@ -592,7 +593,9 @@
     const next=button(footer,'', '›',()=>draw(page+1));
     next.setAttribute('aria-label',t('Trang sau'));
     let selected = 0, page = 0;
-    const labels = [t('Tất cả'), ...CV.data.zones.map((_, zone) => journalZoneName(zone)), t(RARE.golden)];
+    const labels = CV.i18n.lang() === 'en'
+      ? ['All', 'Bay', 'Open Sea', 'Depths', 'Legends']
+      : [t('Tất cả'), ...CV.data.zones.map((_, zone) => journalZoneName(zone)), t(RARE.golden)];
     const tabs = labels.map((label, index) => button(filters, '', label, () => {
       selected = index;
       draw(0);

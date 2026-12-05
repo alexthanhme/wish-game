@@ -80,7 +80,7 @@
 }
 .w-sheet-tabs { display: grid; gap: 4px; flex: none; }
 .w-rank nav { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.w-catalog-filters { grid-template-columns: repeat(5, minmax(max-content, auto)); }
+.w-catalog-filters { grid-template-columns: repeat(5, minmax(max-content, 1fr)); }
 .w-sheet-tabs button, .w-catalog-pages button {
   box-sizing: border-box;
   min-height: 44px;
