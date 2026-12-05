@@ -332,7 +332,8 @@
     TW.on('mood', weatherNotice);
     TW.on('sea-warning',()=>queueNotice('Sóng tạt qua mạn, cuốn mất một con cá.'));
     TW.on('panel', (on) => { if (on) renderPanel(); el.panel.classList.toggle('w-show', !!on); });
-    TW.on('wish',()=>queueNotice('Điều ước thành sự thật. Biển dữ thêm một bậc.'));
+    TW.on('interest',()=>queueNotice(t('Lãi sáng nay: +{n} xu tiền nợ.',{n:CV.logic.save.debtRules.dailyInterest})));
+    TW.on('wish',event=>queueNotice(event?.calm?'Biển dịu lại một bậc.':'Điều ước thành sự thật. Biển dữ thêm một bậc.'));
     if (TW.weather?.mood) weatherNotice(TW.weather.mood);
   }
 

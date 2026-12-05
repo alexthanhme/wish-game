@@ -32,5 +32,5 @@
       parent.appendChild(b);
     });
   }
-  TW.stages = { departures, current: () => rules.current(TW.game?.prog?.()) };
+  TW.stages = { departures, current: () => TW.q?.has('zone') ? Math.max(0, Math.min(2, +TW.q.get('zone') | 0)) : rules.current(TW.game?.prog?.()) };
 })();

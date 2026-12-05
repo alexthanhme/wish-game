@@ -173,14 +173,21 @@ void main(){
   } else if (K(0.3) > 0.5) {
     rough = 0.78; spec = 0.032; alb *= 0.85 + 0.15*smoothstep(-0.4, 0.6, N.y);
   } else if (K(0.6) > 0.5) {
-    float ring = 0.5 + 0.5*sin(vL.y*300.0), streak = hh(vec2(floor(atan(vL.z - (${HATZ.toFixed(4)}), vL.x)*14.0), 3.0));
+    float ring = 0.5 + 0.5*sin(vL.y*300.0), streak = hh(vec2(floor(atan(vL.z - (${(HATZ - MZ + .025).toFixed(4)}), vL.x)*14.0), 3.0));
     alb *= (0.8 + 0.2*ring)*(0.78 + 0.34*streak)*mix(1.0, 0.4, inside); rough = 0.92;
   } else if (K(0.7) > 0.5) {
     alb *= 0.80 + 0.34*hh(floor(vec2(vL.y*70.0 + vL.x*9.0, vL.z*70.0))); rough = 0.68; spec = 0.045;
   } else if (K(0.85) > 0.5) {
     rough = 0.16; spec = 0.28;
   }
+  if (K(.78) > .5) {
+    vec2 check = smoothstep(vec2(.46),vec2(.54),fract(vec2(vL.x*31.0,vL.y*39.0)));
+    alb *= .57 + .35*(check.x+check.y);
+  }
   vec3 c = twLight(vP, N, V, alb, rough, spec);
+  float cloth = max(max(K(.2),K(.3)),K(.78));
+  vec3 lamp = normalize(uLantern.xyz-vP);
+  c += cloth*alb*(.22 + vec3(1.0,.41,.12)*uLantern.w*max(0.,dot(N,lamp))*.85);
   c = c/(1.0 + 1.05*max(c.r, max(c.g, c.b)));
   c = mix(c, vec3(dot(c, vec3(0.3, 0.55, 0.15)))*vec3(1.06, 0.98, 0.86), 0.18 + 0.20*inside)*mix(1.0, 0.80, inside);
   c += vC.rgb*emis*(2.2 + 9.0*uLantern.w);
@@ -344,7 +351,8 @@ void main(){
       dispose() { if (mesh) mesh.dispose(); }
     };
   }
-  let angler;
+  let angler, torsoMesh, paddleMesh, rowing = false;
+  const torso = M.create(), paddle = M.create(), partModel = M.create();
   const rodFrame = {points: []};
   function addArm(b, sh, hd, side) {
     const L1 = 0.27, L2 = 0.255;
@@ -361,20 +369,22 @@ void main(){
     px -= ux * dot; py -= uy * dot; pz -= uz * dot;
     const pl = Math.hypot(px, py, pz) || 1; px /= pl; py /= pl; pz /= pl;
     const el = [sh[0] + (ux * cosA + px * sinA) * L1, sh[1] + (uy * cosA + py * sinA) * L1, sh[2] + (uz * cosA + pz * sinA) * L1];
-    const cuff = mix3(el, hd, 0.56);
-    b.segment(sh, el, 0.068, 0.058, C.shirt, 7, 0.2);
-    b.sphere(sh, 0.070, C.shirt, 7, 0.2);
+    const cuff = mix3(el, hd, 0.15);
+    b.segment(sh, el, 0.085, 0.068, C.shirt, 7, 0.2);
+    b.sphere(sh, 0.086, C.shirt, 7, 0.2);
     b.sphere(el, 0.058, C.shirt, 7, 0.2);
     b.segment(el, cuff, 0.056, 0.052, C.shirt, 7, 0.2);
-    b.segment(cuff, hd, 0.035, 0.029, C.skin, 6, 0.3);
-    b.sphere(hd, 0.038, C.skin, 6, 0.3);
+    b.segment(cuff, hd, 0.052, 0.032, C.skin, 6, 0.3);
+    b.sphere(hd, 0.047, C.skin, 6, 0.3);
   }
 
   function init() {
     gl = TW.gl;
     const ALB = TW.qf('alb', 0.4), MT = PAL.materials, col = (hex, k) => mul(lin(hex), ALB * (k || 1));
     C.boat = col(MT.hullOuter.color, 1.72); C.inner = col(MT.hullInner.color, 1.32); C.rim = col(MT.hullRim.accent, 0.48); C.bench = col(MT.bench.color);
-    C.shirt = col(MT.shirt.color, 1.1); C.pants = col(MT.pants.color); C.skin = col(MT.skin.color, 0.52); C.hat = col(MT.hat.color, 0.5); C.beard = col(MT.beard.color, 0.6);
+    C.shirt = col('#ad704a', 1.45); C.pants = col('#66574c'); C.skin = col('#c78d62', 1.35);
+    C.hat = col(MT.hat.color, 0.5); C.beard = col('#d5d0be', 1.4);
+    C.scarf = col('#5bb3ab', 1.5);
     C.rod = col(MT.rod.color, 0.92); C.rodNode = col(MT.rod.shade, 0.72); C.wrap = col(PAL.rodWrap || '#261c15', 0.8); C.pole = col(MT.lanternPole.color);
     C.bobber = lin(PAL.bobber); C.shadow = lin(PAL.fishShadow); C.gold = lin(PAL.gold); C.foam = lin(PAL.foam);
     C.tension = PAL.tension.map(lin);
@@ -404,27 +414,51 @@ void main(){
     lathe(b, rim, 0, 0, 0, C.rim, 48, 0.4); // cạp tre buộc lạt mây
 
     // Ghế ván ngang + giỏ tre đựng cá bên sườn trái
-    const sy = SEAT, zl = (y) => MZ + LEAN * y;
+    const sy = SEAT;
     tube(b, [-0.9, sy - 0.05, MZ - 0.02], [0.9, sy - 0.05, MZ - 0.02], 0.045, 0.045, C.bench, 6, 0.7);
     lathe(b, [[0.001, 0], [0.15, 0.01], [0.18, 0.12], [0.14, 0.24], [0.16, 0.27]], -0.58, FLOOR + 0.04, 0.18, C.bench, 12, 0.5);
 
     // Thân ông lão, chân trần, đầu, râu bạc, nón lá (hai tay dựng động theo cần câu ở poseMesh)
-    let i0 = b.p.length / 3;
-    lathe(b, [[0.2, -0.05], [0.185, 0.04], [0.168, 0.14], [0.172, 0.28], [0.188, 0.4], [0.172, 0.46], [0.1, 0.505], [0.055, 0.53], [0.001, 0.535]], 0, sy, MZ, C.shirt, 14, 0.2);
-    squash(b, i0, 0, sy, MZ, 1.12, 0.66, LEAN);
+    const upper = builder();
+    let i0 = 0;
+    lathe(upper, [[.21,-.055],[.205,.07],[.18,.21],[.214,.37],[.23,.44],[.195,.49],[.082,.54]],
+      0, 0, 0, C.shirt, 12, .2);
+    squash(upper, 0, 0, 0, 0, 1.17, .77, LEAN);
     for (const sgn of [-1, 1]) {
-      const hip = [0.1 * sgn, sy + 0.05, MZ + 0.05], knee = [0.19 * sgn, sy + 0.16, MZ + 0.45], ankle = [0.16 * sgn, FLOOR + 0.08, MZ + 0.60], shin = mix3(knee, ankle, 0.35);
-      tube(b, hip, knee, 0.085, 0.07, C.pants, 7, 0.2); tube(b, knee, shin, 0.068, 0.062, C.pants, 7, 0.2);
-      lathe(b, ball(0.07, 4), knee[0], knee[1], knee[2], C.pants, 7, 0.2);
-      tube(b, shin, ankle, 0.04, 0.032, C.skin, 6, 0.3);
+      const hip = [0.1 * sgn, sy + 0.05, MZ + 0.05], knee = [.265 * sgn, sy + .30, MZ + .36], ankle = [.22 * sgn, FLOOR + .09, MZ + .47], shin = mix3(knee, ankle, .18);
+      tube(b, hip, knee, .107, .084, C.pants, 7, 0.2); tube(b, knee, shin, .089, .075, C.pants, 7, 0.2);
+      lathe(b, ball(.085, 4), knee[0], knee[1], knee[2], C.pants, 7, 0.2);
+      tube(b, shin, ankle, .061, .036, C.skin, 6, 0.3);
       i0 = b.p.length / 3;
       lathe(b, ball(0.05, 4), ankle[0], FLOOR + 0.045, ankle[2] + 0.06, C.skin, 6, 0.3);
       squash(b, i0, ankle[0], 0, ankle[2] + 0.06, 0.85, 1.8, 0);
     }
-    tube(b, [0, sy + 0.5, zl(0.5)], [0, sy + 0.6, zl(0.6) + 0.01], 0.05, 0.044, C.skin, 6, 0.3);
-    lathe(b, ball(0.105, 6), 0, sy + 0.67, HATZ, C.skin, 10, 0.3);
-    lathe(b, [[0.001, -0.16], [0.035, -0.1], [0.06, -0.02], [0.001, 0.02]], 0, sy + 0.61, HATZ + 0.085, C.beard, 6, 0);
-    lathe(b, [[0.315, 0], [0.305, 0.012], [0.16, 0.1], [0.001, 0.185]], 0, sy + 0.725, HATZ, C.hat, 22, 0.6);
+    // Upper body pivots at the hips; head and scarf follow the same shoulder turn.
+    const hz = HATZ - MZ + .025;
+    tube(upper, [0,.50,.09], [0,.69,hz], .069,.062, C.skin, 8,.3);
+    lathe(upper, [[.064,0],[.105,.02],[.11,.073],[.09,.09]],0,.484,.083,C.scarf,10,.78);
+    tube(upper, [-.065,.54,-.004],[-.143,.32,-.072],.048,.040,C.scarf,5,.78);
+    lathe(upper, [[.057,-.12],[.105,-.068],[.119,.017],[.109,.09],[.05,.12]],0,.737,hz,C.skin,10,.3);
+    lathe(upper, [[.066,-.07],[.104,-.045],[.116,.027],[.085,.065]],0,.755,hz-.028,C.beard,10,0);
+    lathe(upper, [[.006,-.107],[.047,-.069],[.071,.008],[.042,.038]],0,.685,hz+.08,C.beard,8,0);
+    lathe(upper, [[.022,-.023],[.032,-.006],[.014,.034]],0,.738,hz+.111,C.skin,7,.3);
+    for (const side of [-1,1]) {
+      lathe(upper,ball(.029,3),side*.11,.729,hz+.012,C.skin,6,.3);
+      tube(upper,[side*.025,.76,hz+.106],[side*.073,.757,hz+.087],.005,.004,C.pants,5,0);
+      tube(upper,[side*.025,.776,hz+.111],[side*.076,.78,hz+.083],.012,.007,C.beard,5,0);
+      tube(upper,[side*.052,.635,hz+.05],[side*.185,.839,hz],.009,.009,C.pants,5,0);
+    }
+    const brimScale = 1.22;
+    lathe(upper, [[.315*brimScale,0],[.305*brimScale,.012],[.16*brimScale,.10],[.001,.185]],
+      0,.843,hz,C.hat,22,.6);
+    torsoMesh = upper.mesh();
+    // Short one-handed paddle; the other hand keeps the rod in its existing grip.
+    const wood = builder();
+    tube(wood,[0,.11,0],[0,-.98,0],.027,.022,C.bench,7,.7);
+    const bladeStart = wood.p.length / 3;
+    lathe(wood,[[.012,-1.36],[.092,-1.32],[.105,-1.12],[.068,-.97],[.024,-.91]],0,0,0,C.bench,8,.7);
+    squash(wood,bladeStart,0,0,0,1,.26,0);
+    paddleMesh = wood.mesh();
 
     // Cọc tre uốn thấp buộc sát cạp sau mạn trái + đèn bão treo gọn (tuyệt đối không che tầm mắt người câu/phao)
     const L = env.lanternLocal, iron = mul(C.pole, 0.42);
@@ -597,7 +631,7 @@ void main(){
   function reset(x, z, heading) {
     st.px = x; st.pz = z; st.vx = st.vz = 0; st.heading = heading; st.vy = st.vp = st.vr = 0; st.pitch = st.roll = 0;
     st.bilge = 0; st.sloshX = st.sloshZ = st.vsx = st.vsz = 0;
-    env.wave(x, z, w0); st.y = env.seaHeight(x + w0.x, z + w0.z, w1);
+    env.wave(x, z, w0); st.y = env.seaHeightRaw(x + w0.x, z + w0.z, w1);
   }
   const rigOf = () => (TW.game && TW.game.rig) || null;
 
@@ -632,10 +666,10 @@ void main(){
 
     // Đo cao độ mặt biển THẬT (seaHeight đã khử độ trôi ngang Gerstner) tại tâm và 4 điểm vành thúng
     const sh = Math.sin(st.heading), ch = Math.cos(st.heading), d = R * 0.92;
-    const hC = env.seaHeight(cx, cz, w1);
+    const hC = env.seaHeightRaw(cx, cz, w1);
     const fx = sh * d, fz = ch * d, rx = ch * d, rz = -sh * d;
-    const hF = env.seaHeight(cx + fx, cz + fz, w1), hB = env.seaHeight(cx - fx, cz - fz, w1);
-    const hR = env.seaHeight(cx + rx, cz + rz, w1), hL = env.seaHeight(cx - rx, cz - rz, w1);
+    const hF = env.seaHeightRaw(cx + fx, cz + fz, w1), hB = env.seaHeightRaw(cx - fx, cz - fz, w1);
+    const hR = env.seaHeightRaw(cx + rx, cz + rz, w1), hL = env.seaHeightRaw(cx - rx, cz - rz, w1);
     const tens = rg && rg.fighting ? rg.tension : 0;
 
     // Thúng tre nhẹ nổi cao trên đầu sóng; chỉ hơi khẳm xuống khi có nước đọng trong lòng
@@ -660,7 +694,7 @@ void main(){
     const over = Math.max(0, oF, oB, oR, oL);
     st.spillCool -= dt;
     if (over > 0) {
-      st.bilge = Math.min(0.20, st.bilge + over * dt * 1.55);
+      // 05/12 anh Thanh: lòng thúng luôn khô, sóng chỉ tung bọt ngoài mạn (không còn nước đọng st.bilge)
       if (over > 0.02 && st.spillCool <= 0 && TW.fx && TW.fx.emit) {
         st.spillCool = 0.30;
         const sx = oF >= oB && oF >= oR && oF >= oL ? fx : oB >= oR && oB >= oL ? -fx : oR >= oL ? rx : -rx;
@@ -677,6 +711,12 @@ void main(){
     st.vsx += ((tSloshX - st.sloshX) * 32 - st.vsx * 5.5) * dt; st.sloshX += st.vsx * dt;
     st.vsz += ((tSloshZ - st.sloshZ) * 32 - st.vsz * 5.5) * dt; st.sloshZ += st.vsz * dt;
 
+    st.bilge = 0;
+    { // mặt phẳng mớn nước cho shader biển và env.seaHeight
+      const bp = env.boatPlane, tpn = Math.tan(TW.clamp(st.pitch, -0.6, 0.6)), trn = Math.tan(TW.clamp(st.roll, -0.6, 0.6));
+      bp.on = 1; bp.x = cx; bp.z = cz; bp.y = st.y;
+      bp.gx = -tpn * sh + trn * ch; bp.gz = -tpn * ch - trn * sh;
+    }
     b.x = cx; b.y = st.y; b.z = cz; b.heading = st.heading; b.pitch = st.pitch; b.roll = st.roll;
     b.vx = st.vx; b.vz = st.vz; b.speed = spd; b.hull = 1; b.sail = 0; b.luff = 0; b.rudder = 0; b.aground = 0;
 
@@ -811,8 +851,19 @@ void main(){
 
     // Dựng lưới động 3D: hai cánh tay + cần trúc tròn có đốt + khoen đầu cần
     poseB.clear();
-    const shL = [-0.19, sy0 + 0.43, MZ + LEAN * 0.43], shR = [0.19, sy0 + 0.43, MZ + LEAN * 0.43];
-    addArm(angler, shL, hdL, -1);
+    rowing = !on && st.pad > .08;
+    const stroke = Math.sin(st.wob), lift = Math.cos(st.wob);
+    const turn = rowing ? .40 * stroke * st.pad : rodYaw * .18;
+    const lean = on && rg.fighting ? -.18 - .18 * tens : rowing ? .11 * lift : .028 * Math.sin(S.time * 1.65);
+    M.fromTRS(torso, 0, SEAT, MZ, turn, lean, 0);
+    const shL = M.transformPoint(torso, [-.232,.437,.071]);
+    const shR = M.transformPoint(torso, [.232,.437,.071]);
+    let grip = hdL;
+    if (rowing) {
+      grip = [-.48, SEAT+.50+.075*lift, MZ+.22+.21*stroke];
+      M.fromTRS(paddle, ...grip, -.35*stroke, -.40*stroke, -.92+.12*lift);
+    }
+    addArm(angler, shL, grip, -1);
     addArm(angler, shR, hdR, 1);
 
     angler.segment(butt, hdL, 0.020, 0.019, C.rodNode, 7, 0.7);
@@ -932,6 +983,13 @@ void main(){
     prog.set3fv('uInner', C.inner);
     prog.set1f('uBilge', st.bilge);
     hullMesh.draw();
+    prog.setMat4('uModel', M.multiply(partModel, model, torso));
+    torsoMesh.draw();
+    if (rowing) {
+      prog.setMat4('uModel', M.multiply(partModel, model, paddle));
+      paddleMesh.draw();
+    }
+    prog.setMat4('uModel', model);
     angler.draw();
     if (poseMesh.count > 0) poseMesh.draw();
 

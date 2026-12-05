@@ -195,16 +195,7 @@ void main(){
     var origInit = post.init;
     var origEnd = post.end;
     var lacquerProg = null;
-    var cachedWishes = 0, lastFramePoll = -999;
-    function readSavedWishes() {
-      try { return CV.logic && CV.logic.save && CV.logic.save.load ? (CV.logic.save.load().wishes | 0) : 0; } catch (e) { return 0; }
-    }
-    cachedWishes = readSavedWishes();
-    if (TW.on) {
-      TW.on('mood', function () { cachedWishes = readSavedWishes(); });
-      TW.on('wish', function () { cachedWishes = readSavedWishes(); });
-    }
-
+    var savedLevel = 0, lastFramePoll = -999;
     post.params.lacquer = 1;
     post.params.goldRim = 1;
     post.params.grain = 1;
@@ -225,11 +216,14 @@ void main(){
         return origEnd.call(post);
       }
       var gl = TW.gl, S = TW.state || {}, P = post.params;
-      if ((S.frame | 0) - lastFramePoll > 120) { lastFramePoll = S.frame | 0; cachedWishes = readSavedWishes(); }
+      var progress = TW.game?.prog?.();
+      if (!progress && (S.frame | 0) - lastFramePoll > 120) {
+        lastFramePoll = S.frame | 0;
+        savedLevel = CV.logic.save.seaLevel(CV.logic.save.load());
+      }
       var moodId = (TW.weather && TW.weather.mood && TW.weather.mood.id) || S.mood ||
         (S.storm >= 0.72 ? 'storm' : S.rain >= 0.35 ? 'rain' : S.storm >= 0.22 ? 'wind' : 'calm');
-      var wishes = S.wishes !== undefined ? S.wishes : cachedWishes;
-      var u = uniformsFor(moodId, wishes);
+      var u = uniformsFor(moodId, progress ? CV.logic.save.seaLevel(progress) : savedLevel);
       var k = P.lacquer;
       gl.disable(gl.DEPTH_TEST); gl.depthMask(false); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);

@@ -11,8 +11,6 @@
   ];
   TW.data.endings ||= {
     'Chiếc ghế trống':{title:'Chiếc ghế trống',text:'Nhã đã đi. Ông Tư về tới bếp, trên ghế chỉ còn chiếc khăn cũ.',win:false},
-    'Duyên mới bên bến nước':{title:'Duyên mới bên bến nước',text:'Thắng! Cá vàng quẫy đuôi. Bên bến, người vợ mới chìa tay đón ông Tư. Ông Tư có một người vợ mới hiền lành, tử tế, sống hạnh phúc trọn đời bên ông.',win:true},
-    'Lời ước lọt tai Nhã':{title:'Lời ước lọt tai Nhã',text:{vi:'Nhã nghe trọn lời ước. Chị đặt nhẫn cưới xuống bàn rồi bước ra bến.',en:'Nhã heard the wish. She leaves her wedding ring on the table and walks to the pier.'},win:false}
   };
   function eligible(event, h) {
     const c = event.cond || {};

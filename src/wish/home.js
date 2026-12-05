@@ -5,7 +5,7 @@
   const houses = ['Chòi lá','Vá mái','Nhà gạch','Nhà ngói'];
   // 02/12: mọi khoản tốn xu ở nhà đắt thêm 10%, làm tròn lên, tối thiểu +1 xu (trừ trả nợ)
   const fee = n => n>0 ? n+Math.max(1,Math.ceil(n*.1)) : 0;
-  const meals = [12,18,24,36].map(fee), portions = [2,3,4,5], caps = [80,90,100,100], decay = [4,5,6,8], chances = [1,3,5,7];
+  const meals = [12,18,24,36].map(fee), portions = [2,3,4,5], caps = [80,90,100,100], decay = [4,5,6,8];
   const prices = [50,250,600];
   // 03/12 anh Thanh: nhà càng giàu, sống càng tốn và Nhã càng khó chiều.
   const stageRice = d => d>=15 ? 2 : d>=8 ? 1.5 : 1;                 // giá gạo theo giai đoạn
@@ -48,7 +48,7 @@
   let homeTab='dinner';
   function finish(ending) {
     const p=progress(), h=p.family;
-    if(ending==='choi-la'){p.coins=0;p.rod=0;p.line=0;p.boat='thuyen-thung';h.boatLevel=0;h.house=0;h.love=70;h.basket=[];h.debt=113;h.jewels={};h.decor={};}
+    if(ending==='choi-la'){p.coins=0;p.rod=0;p.line=0;p.boat='thuyen-thung';h.boatLevel=0;h.house=0;h.love=70;h.basket=[];h.debt=CV.logic.save.debtRules.principal;h.jewels={};h.decor={};}
     h.ending=ending; h.atHome=true;
     if (!p.endings.includes(ending)) p.endings.push(ending);
     game().dock();
@@ -164,6 +164,13 @@
     if(ending)finish(ending);
     else if(day>=21 && !h.atHome){h.day=21;h.hour=23.99;h.atHome=true;h.meal=true;if(!TW.arcNhaOm?.deadline(h))h.storyPending='final';game().dock();commit();}
   }
+  function morningInterest(h) {
+    if (h.ending || !h.debt || h.day < 3 || h.hour < 5.5 || h.interestDay >= h.day) return;
+    h.interestDay=h.interestCharged=h.day;
+    h.debt+=CV.logic.save.debtRules.dailyInterest;
+    if (!h.atHome) TW.emit('interest');
+    game().persist();
+  }
   function nextDay() {
     const h=family(); if (!h.meal || h.ending || CV.logic.events.pending(h)) return;
     if(h.storyPending)return;
@@ -172,21 +179,8 @@
     progress().rankSkipped=(progress().rankSkipped||0)+skipHours*3600;
     if(h.hour>=5.5){calendar(h.day);if(h.ending){commit();return;}h.day++;}
     h.seaHours=0; h.stamina=1-(h.nextFatigue||0)/100; delete h.tripCapacity; h.hour=5.5; h.meal=false; h.scene='morning'; h.reply=null; h.reaction=0;
+    morningInterest(h);
     h.pendingEvent=null; h.request=null; if(!h.ending)ensureRequest();
-    commit();
-  }
-  function familyWish() {
-    if (game().state.state!=='wish' || !game().canWishFamily()) return;
-    const h=family(), won=Math.random()*100<chances[h.house], angry=h.love<30;
-    game().prog().lastWish='Ước đổi vợ';
-    game().answerWish(false);
-    if (won) finish('Duyên mới bên bến nước');
-    else if (angry) { h.love=0; finish('mat-bong'); }
-    else {
-      feelings(-60); h.scene='miss';
-      if (!h.love && !h.skippedMeals) finish('Chiếc ghế trống');
-      else { h.atHome=true; game().dock(); }
-    }
     commit();
   }
   // 04/12: kỷ lục ghi tên cá + kg thay vì gam thô
@@ -291,6 +285,8 @@
     footLang.setAttribute('aria-label',CV.i18n.lang()==='vi'?'Switch to English':'Chuyển sang tiếng Việt');
     TW.brand(content);
     node(content,'h2',message(endingData(h.ending)?.title || h.ending || houses[h.house])+t(' · Ngày ')+(h.day-(h.hour<5.5?1:0)));
+    if(!h.ending && h.interestDay===h.day && h.scene==='morning' && h.interestCharged===h.day)
+      node(content,'p',t('Lãi sáng nay: +{n} xu tiền nợ.',{n:CV.logic.save.debtRules.dailyInterest}));
     if(!h.ending)node(content,'h3',t(['','Nợ','Điều ước','Mùa bão'][TW.story.act(p)])+' · '+t(h.meal?'Buổi tối':h.scene==='morning'?'Buổi sáng':'Về bến'));
     room(content,h);
     node(content,'p',t('Tâm tình của Nhã ')+h.love+'/'+capOf(h)+' · '+p.coins+t(' xu · Giỏ ')+h.basket.length+t(' cá'));
@@ -328,9 +324,9 @@
       },p.coins<fee(3));
     }
     const records=document.createElement('details');records.className='w-records';recordsBox=records;
-    const catalogue=[...Object.entries(TW.data.endings),...Object.entries(TW.arcNhaOm?.endings||{})].filter(([id])=>!['theo-cau-bay','Lời ước lọt tai Nhã'].includes(id));
-    const known=catalogue.filter(([id])=>p.endings.includes(id)).length;
-    node(records,'summary',local('Sổ kết cục','Ending journal')+' · '+known+'/'+catalogue.length);
+    const catalogue=[...Object.entries(TW.data.endings),...Object.entries(TW.arcNhaOm?.endings||{})].filter(([id])=>id!=='theo-cau-bay');
+    const known=catalogue.filter(([id])=>p.endings.includes(id));
+    node(records,'summary',local('Sổ kết cục','Ending journal')+' · '+known.length+'/'+catalogue.length);
     catalogue.forEach(([id,e],i)=>{
       const found=p.endings.includes(id);
       node(records,'p',found ? message(e.title) : local('Chưa mở · ','Locked · ')+({doi:local('Giữ gạo trong nhà.','Keep some food in reserve.'),'ca-xom':local('Nhớ mái đình.','Remember the village hall.'),'choi-la':local('Cá vàng cũng có giới hạn.','Even the Goldfish has limits.'),'nha-om-reunion':local('Khi Nhã đổ bệnh, đêm bão có lời giải.','When Nhã falls ill, a stormy night holds the cure.'),'nha-om-missed':local('Thuốc cho Nhã không chờ ai.','Nhã’s cure waits for no one.')}[id]||message(e.title))).className=found?'':'locked';
@@ -340,7 +336,7 @@
     if(h.ending) {
       const stats=TW.rankings;node(content,'p',stats.duration(stats.seconds(h))+' · '+recordFish(p)+' · '+(p.runCatches||0)+t(' cá'));
       node(content,'p',message(endingData(h.ending)?.text || h.ending));
-      node(content,'p',t('Kỷ lục ')+p.bestDays+t(' ngày · Kết cục đã gặp: ')+p.endings.length+'/'+catalogue.length+' · '+p.endings.map(k=>message(endingData(k)?.title || k)).join(', '));
+      node(content,'p',t('Kỷ lục ')+p.bestDays+t(' ngày · Kết cục đã gặp: ')+known.length+'/'+catalogue.length+' · '+known.map(([,e])=>message(e.title)).join(', '));
       button(node(content,'nav'),t('Chơi lại'),()=>{game().restart();TW.analytics?.mark(progress(),'start');game().persist();render();});return;
     }
     node(content,'p','Nhã · '+t(lines[h.scene]||lines.visit));
@@ -419,7 +415,7 @@
   }
   function dialogue(parent,p){
     const h=p.family,id=h.storyPending,scene=TW.story.scenes[id];
-    node(parent,'p',id==='meal'?(h.mealText||=TW.story.mealLine(p)):t(id==='final'&&!p.goldenCaught?'Ông Tư: Bão sắp tới rồi. Mình về nhà thôi.':scene[1])).className='w-dialogue';
+    node(parent,'p',id==='meal'?(h.mealText||=TW.story.mealLine(p)):t(id==='final'&&!p.goldenCaught?'Ông Tư: Bão sắp tới rồi. Mình về nhà thôi.':scene[1],{n:CV.logic.save.debtRules.dailyInterest})).className='w-dialogue';
     for(const [label,love,base,action] of scene[2]){
       const actualLove=Math.max(-h.love,Math.min(love,capOf(h)-h.love));
       if(id==='final'&&p.goldenCaught&&p.wishes>=4&&action!=='wish')continue;
@@ -481,10 +477,11 @@
       if(!footReset._sure){footReset._sure=true;footReset.textContent='OK?';return;}
       game().restart();location.reload();
     });
-    wishButton=button(row,'',familyWish);wishButton.className='w-btn w-gold'; ensureRequest(); render();
+    wishButton=button(row,'',()=>game().answerWish('calm'));wishButton.className='w-btn w-gold'; ensureRequest(); render();
     CV.i18n.onChange(()=>{dock.textContent=t('Về nhà');dock.setAttribute('aria-label',t('Về nhà'));render();update();});
   }
   function update() {
+    morningInterest(family());
     const g=game().state, atHome=!!family().atHome;
     if(sheet && sheet.hidden!==!atHome)render();
     wishOverlay.hidden=atHome || g.state!=='wish';
@@ -493,9 +490,7 @@
     if (!family().request && !family().meal && !family().ending) ensureRequest();
     if(g.state==='wish'){
       wishButton.hidden=!game().canWishFamily();
-      const h=family();
-      const loss=h.love<30?'Nhã bỏ đi':h.love<=60 && !h.skippedMeals?'−60 Tâm tình, Nhã bỏ đi':'−60 Tâm tình';
-      const label=t('Ước đổi vợ · ')+chances[h.house]+t('% có vợ mới · thua: ')+t(loss);
+      const label=t('Xin biển yên · biển dịu 1 bậc · Nhã +8');
       if(wishButton.textContent!==label)wishButton.textContent=label;
     }
   }

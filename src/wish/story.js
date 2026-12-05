@@ -22,7 +22,7 @@
   }
   const scenes={
     roof:['lo-lang','Nhã: Ông coi nè, nồi cơm thành nồi canh rồi.\nÔng Tư: Mai tui câu được thì vá.\nNhã: Ông nói câu đó ba năm rồi.',[['Vá mái ngay · bữa tối từ 2 lên 3 con cá',8,50,'roof'],['Hứa mai vá',-5,0]]],
-    trader:['lo-lang','Lái buôn: Hết ngày thứ bảy mà chưa trả hết nợ thì cô Nhã theo tôi.\nNhã (khoanh tay): Ông Tư, lo mà câu cá đi!',[['Trả trước tiền nợ',6,60,'pay'],['Đuổi gã đi · nợ thêm 20 xu',3,0,'interest']]],
+    trader:['lo-lang','Lái buôn: Từ ngày thứ ba, mỗi sáng tính thêm {n} xu lãi. Hết ngày thứ bảy mà chưa trả hết nợ thì cô Nhã theo tôi.\nNhã (khoanh tay): Ông Tư, lo mà câu cá đi!',[['Trả trước tiền nợ',6,60,'pay'],['Đuổi gã đi · nợ thêm 20 xu',3,0,'interest']]],
     fish:['ngoi-hien','Nhã: Cá biết nói? Ông uống rượu với ai ngoài biển?\nÔng Tư: Nó cho tui ước một điều.\nNhã (đặt đũa xuống): …Vậy sao ông không ước?',[['Kể chuyện ngoài biển',5,0],['Giữ kín điều ước',-10,0]]],
     pin:['thu-thai','Nhã: Vợ ông Bảy có cái trâm bạc. Tui thì có cọng rơm.',[['Mua trâm bạc',12,40,'pin'],['Ra biển xin cá vàng',0,0,'promise'],['Cọng rơm cũng đẹp',-8,0]]],
     meal:['gian-doi','',[['Ngồi xuống ăn cơm với Nhã',10,20],['Đưa tiền cho Nhã đi chợ chơi',6,25],['Ông Tư: Tui rửa chén cho mình.',2,0]]],

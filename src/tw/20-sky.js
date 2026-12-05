@@ -278,6 +278,11 @@ vec3 twAbyssAir(vec3 c){
   float l = dot(c, vec3(0.21,0.72,0.07));
   return (l/(1.0+2.5*l))*vec3(0.29,0.26,0.32)*mix(0.9,0.68,uDawn);
 }
+// Low fog bank of the abyss: the sky's first degrees and the far water share it, so the horizon melts.
+vec3 twAbyssBank(vec3 fogc){
+  float l = dot(fogc, vec3(0.3, 0.5, 0.2));
+  return mix(vec3(0.050, 0.046, 0.078) + uMoonColor.rgb*0.035, vec3(0.30, 0.27, 0.34)*(0.35 + l), smoothstep(0.1, 0.6, uDawn));
+}
 vec3 twSkyReflect(vec3 dir){
   vec3 d = normalize(dir);
   vec3 fogc = twFogColor(d);
@@ -327,24 +332,90 @@ void main(){
   vec4 p = uInvViewProj*vec4(vUV*2.0 - 1.0, 1.0, 1.0);
   vec3 d = normalize(p.xyz/p.w - uCamPos.xyz);
   vec3 c = twSky(d);
-  if (uSeaZone > 1.5) c = twAbyssAir(c);
-  // Distant bay panorama in view-ray coordinates; the lights stay on the shore as you turn.
-  if (uSeaZone < 0.5 && d.y < 0.13) {
-    float angle = atan(d.z, d.x);
-    float ridge = 0.033 + 0.018*sin(3.0*angle) + 0.014*cos(7.0*angle);
-    float shore = 1.0-smoothstep(ridge-0.002,ridge,d.y);
-    c = mix(c, vec3(0.033,0.095,0.097), shore*0.88);
-    float along = angle * (54.0/6.2831853);
-    float id = mod(floor(along),54.0), x = fract(along)-0.5;
-    float base = 0.003 + 0.002*cos(id*2.0);
-    float y = d.y-base, width = 0.20+0.05*sin(id);
-    float wall = step(abs(x),width)*step(-0.009,y)*step(y,0.013);
-    float roof = step(abs(x),width+0.06)*step(0.013,y)*step(y,0.014+0.016*(1.0-abs(x)/(width+0.06)));
-    float village = step(-0.7,cos(angle*3.0));
-    c = mix(c,vec3(0.095,0.067,0.043)*(0.85+0.15*cos(55.0*x)),wall*village);
-    c = mix(c,vec3(0.12,0.048,0.031)*(0.83+0.17*cos(65.0*x)),roof*village);
-    vec2 windowDist = vec2((abs(x)-0.087)*0.116,y-0.006);
-    c += village*vec3(0.75,0.37,0.08)*exp(-dot(windowDist,windowDist)*160000.0);
+  vec3 fogc = twFogColor(d);
+  vec2 az = normalize(d.xz + vec2(1e-5));
+  float ang = atan(d.z, d.x);
+  float nightK = 1.0 - smoothstep(0.10, 0.55, uDawn);
+  float murk = max(uStorm, uFogMood);
+  float fl = dot(fogc, vec3(0.3, 0.5, 0.2));
+  vec2 sunAz = normalize(uSunDir.xz + vec2(1e-4)), moonAz = normalize(uMoonDir.xz + vec2(1e-4));
+  if (uSeaZone < 0.5) {
+    // VỊNH: ba lớp đảo đá vôi chìm trong sương, lớp xa nhạt dần vào màu trời; đêm có vài đốm đèn chài dưới chân đảo
+    if (d.y < 0.15) {
+      float vis = (1.0 - 0.80*smoothstep(0.25, 0.85, murk))*(1.0 - 0.45*uRain);
+      float side = 0.5 + 0.5*dot(az, mix(moonAz, sunAz, smoothstep(0.05, 0.5, uDawn)));
+      vec3 glowC = mix(uMoonColor.rgb*0.10, uSunColor.rgb*0.020, smoothstep(0.05, 0.5, uDawn));
+      for (int k = 0; k < 3; k++) {
+        float fk = float(k);
+        float f = k == 0 ? 7.3 : (k == 1 ? 4.4 : 2.7);
+        float H = k == 0 ? 0.034 : (k == 1 ? 0.056 : 0.088);
+        float seed = 3.1 + fk*17.7;
+        float n = twNoise(az*f + seed);
+        float hump = pow(smoothstep(0.47 + 0.035*fk, 0.72 + 0.03*fk, n), 0.50);
+        float sub = twNoise(az*f*3.3 + seed*1.7), tiny = twNoise(az*f*10.0 + seed*0.6);
+        float tower = smoothstep(0.50, 0.63, twNoise(az*f*4.6 + seed*2.1));      // vách đá vôi dựng đứng, đỉnh tròn
+        float h = H*hump*(0.26 + 0.40*sub + 0.46*tower*(0.55 + 0.45*tiny))*(0.94 + 0.12*tiny) - 0.0035*(1.0 - hump);
+        float m = smoothstep(h + 0.0012, h - 0.0012, d.y)*step(0.004, h)*vis;
+        float air = k == 0 ? 0.70 : (k == 1 ? 0.45 : 0.16);                // how much of the far air sits in front of this layer
+        vec3 rock = fogc*mix(mix(vec3(0.050, 0.100, 0.125), vec3(0.085, 0.150, 0.105), side), vec3(0.30, 0.36, 0.46), nightK);
+        float streak = twNoise(vec2(ang*70.0 + fk*9.0, d.y*120.0));
+        rock *= 0.90 + 0.20*streak*(1.0 - air);
+        rock += glowC*(side*side*smoothstep(h - 0.022, h, d.y)*(1.0 - air*0.6));       // light catching the crowns
+        vec3 lay = mix(rock, fogc, air);
+        lay = mix(lay, fogc, (0.86 - 0.14*fk)*exp(-max(d.y, 0.0)/(0.008 + 0.003*fk)));  // sương là là mặt nước che chân đảo
+        c = mix(c, lay, m);
+        if (k > 0 && nightK > 0.01) {
+          float cells = k == 1 ? 96.0 : 61.0;
+          float u = ang*(cells/6.2831853) + fk*0.37, id = floor(u);
+          float on = step(0.80, twHash(vec2(id, 4.0 + fk)))*step(0.012, h);
+          vec2 q = vec2((fract(u) - 0.5)*(6.2831853/cells), d.y - 0.0045 - 0.003*twHash(vec2(id, 9.0)));
+          float tw = 0.75 + 0.25*sin(uTime*(1.3 + 2.0*twHash(vec2(id, 2.0))) + id);
+          c += vec3(1.0, 0.60, 0.22)*(on*vis*nightK*tw*(0.9*exp(-dot(q, q)*900000.0) + 0.10*exp(-dot(q, q)*60000.0)));
+        }
+      }
+    }
+  } else if (uSeaZone < 1.5) {
+    // KHƠI XA: chân trời trống, xa xa những tháp mây vũ tích dựng đứng; đêm chớp lặng trong lòng mây; một con tàu hàng tí hon
+    float open = 1.0 - smoothstep(0.30, 0.62, murk);
+    if (d.y < 0.34 && open > 0.01) {
+      float n = twNoise(az*2.3 + 5.7 + uSkyDrift.x*0.04);
+      float mass = smoothstep(0.40, 0.72, n);
+      float b1 = twNoise(vec2(ang*9.0, d.y*26.0) + 1.3 + uSkyDrift.x*0.1), b2 = twNoise(vec2(ang*24.0, d.y*70.0) + 7.9), b3 = twNoise(vec2(ang*61.0, d.y*170.0));
+      float top = mass*(0.075 + 0.20*twNoise(az*5.1 + 9.2));
+      float dn = top - d.y + (b1 - 0.5)*0.070*mass + (b2 - 0.5)*0.030 + (b3 - 0.5)*0.011;
+      float m = smoothstep(0.0, 0.014, dn)*step(0.01, top)*open;
+      float dL = twNoise(vec2(ang*9.0, d.y*26.0) + 1.3 + uSkyDrift.x*0.1 + vec2(0.0, 0.5));
+      float lightSide = 0.5 + 0.5*dot(az, mix(moonAz, sunAz, smoothstep(0.05, 0.5, uDawn)));
+      float lit = clamp(0.35 + 1.6*(b1 - dL) + 0.5*(b2 - 0.5) + 0.55*smoothstep(0.0, top + 0.01, d.y), 0.0, 1.0);
+      vec3 shade = fogc*vec3(0.56, 0.63, 0.76);
+      vec3 bright = mix(fogc, vec3(fl), 0.35)*1.22 + uSunColor.rgb*(0.030 + 0.045*lightSide)*smoothstep(0.05, 0.5, uDawn) + uMoonColor.rgb*(0.09*lightSide*nightK);
+      vec3 cu = mix(shade, bright, lit);
+      float cell = floor(ang*1.6 + 0.5), slot = floor(uTime*4.0);
+      float zap = step(0.972, twHash(vec2(cell*3.1 + 1.0, slot))) + 0.5*step(0.972, twHash(vec2(cell*3.1 + 1.0, slot - 1.0)));
+      cu += vec3(0.52, 0.62, 1.0)*(zap*nightK*0.20*(0.35 + 1.3*b1)*exp(-pow((ang*1.6 - cell)*2.4, 2.0)));
+      cu = mix(cu, fogc, 0.90*exp(-max(d.y, 0.0)/0.022));
+      c = mix(c, cu, m*0.94);
+    }
+    // con tàu: thân, cabin, cột; đêm có đèn cột trắng và đèn mạn đỏ
+    float sx = (mod(ang - 0.9 - uTime*0.0005 + 3.14159265, 6.2831853) - 3.14159265), sy = d.y - 0.0018;
+    if (abs(sx) < 0.03 && sy < 0.02) {
+      float hull = step(abs(sx), 0.0125 - max(-sy, 0.0)*0.8)*step(-0.0015, sy)*step(sy, 0.0018);
+      float cabin = step(abs(sx + 0.0082), 0.0026)*step(0.0018, sy)*step(sy, 0.0056);
+      float boxes = step(abs(sx - 0.0020), 0.0062)*step(0.0018, sy)*step(sy, 0.0032);
+      float mast = step(abs(sx + 0.0082), 0.00035)*step(0.0056, sy)*step(sy, 0.0082);
+      float ship = max(max(hull, cabin), max(boxes, mast))*(1.0 - 0.9*smoothstep(0.2, 0.7, murk));
+      c = mix(c, fogc*vec3(0.40, 0.44, 0.52), ship*0.78);
+      vec2 l1 = vec2(sx + 0.0082, sy - 0.0086), l2 = vec2(sx - 0.0105, sy - 0.0024);
+      c += (vec3(1.0, 0.93, 0.78)*exp(-dot(l1, l1)*2500000.0) + vec3(1.0, 0.22, 0.12)*0.7*exp(-dot(l2, l2)*3000000.0))*(nightK*(1.0 - murk));
+    }
+  } else {
+    // VỰC SÂU: trời lặng, tối tím; sao và dải ngân hà rực hơn mọi nơi; sương thấp trôi là là mặt nước
+    c = twAbyssAir(c);
+    float clearK = (1.0 - smoothstep(0.25, 0.7, murk));
+    c += twSkyStars(d)*(uStarVis*nightK*clearK*vec3(0.62, 0.70, 1.0)*0.85);
+    vec4 fb = twTexNoise(vec2(ang*1.9 + uTime*0.004, d.y*7.0 + uTime*0.002));
+    float bank = exp(-max(d.y, 0.0)/(0.030 + 0.050*fb.r))*mix(0.70, 0.45 + 0.55*fb.g, smoothstep(0.0, 0.03, d.y));
+    c = mix(c, twAbyssBank(fogc), bank*0.80);
   }
   // static dither: keeps the dark gradients from banding on 8-bit fallback targets
   c *= 1.0 + (twHash(gl_FragCoord.xy*0.731) - 0.5)*0.035;

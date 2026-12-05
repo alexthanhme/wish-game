@@ -102,7 +102,7 @@
         const win=r.dist01>.15;
         r.phase=win?'win':'lose';r.t=0;r.dur=3;delete h.race;
         if(win){prog.escapedTornado=true;h.escapeReply=true;}
-        else {if(!h.flags.temple)h.basket=[];h.stamina*=.5;if(prog.wishes>=4 && !(h.boatLevel>=2))TW.home.capsize();}
+        else {if(!h.flags.temple)h.basket=[];h.stamina*=.5;if(CV.logic.save.seaLevel(prog)>=4 && !(h.boatLevel>=2))TW.home.capsize();}
         persist();
       }
     } else if((r.phase==='win'||r.phase==='lose') && r.t>3)r.phase='off';
@@ -186,23 +186,36 @@
     openShow({ fish, mutant:e.bestMutant, weightKg: e.bestKg, lengthCm:e.bestCm, count: e.count, view: true });
   }
   // ---- điều ước của cá vàng
-  function canWishFamily() { return prog.goldenCaught >= 2; }
+  function canWishFamily() { return prog.goldenCaught >= 2 && CV.logic.save.seaLevel(prog) > 0; }
+  function fatalWish() { return prog.wishes >= 3 && CV.logic.save.seaLevel(prog) >= 3; }
   function homeWish(n){
     const items=[
       ['Nhà gạch','Mái chắc, tường vững.'],['Chuỗi ngọc trai','Nhã nhận chuỗi ngọc trai.'],['Nhà ngói','Có nhà ngói ngay hôm nay.'],['Làm bà lớn','Cả vùng gọi Nhã là bà lớn.'],['Cá vàng hầu Nhã','Điều ước cuối cùng.']
     ];
     const [name,reward]=items[Math.min(n,4)];
-    return {name,reward,cost:n===4?'Mất hết, về lại chòi lá.':n===3?'Biển dữ thêm hai bậc.':'Biển dữ thêm một bậc.'};
+    return {name,reward,cost:fatalWish()?'Biển đã quá dữ. Nhận điều này, sóng sẽ cuốn ông đi.':n>=4?'Mất hết, về lại chòi lá.':'Biển dữ thêm một bậc.'};
   }
   function answerWish(yes) {
     if (G.state !== 'wish') return;
-    if (yes && prog) {
+    if (yes === 'calm') {
+      if (!canWishFamily()) return;
+      prog.calm++;
+      prog.lastWish = 'Xin biển yên';
+      TW.home.affect(8);
+    } else if (yes && prog) {
+      const fatal = fatalWish();
       const h=prog.family;prog.lastWish=G.wish.name;prog.wishes++;
+      if(fatal){TW.home.finish('mat-bong');persist();return;}
       if(prog.wishes===1)h.house=Math.max(2,h.house);
       if(prog.wishes===2){(h.jewels||={})['ngoc-trai']=true;h.giftScene='ngoc-trai';}
       if(prog.wishes===3)h.house=3;
       if(prog.wishes>=5){TW.home.finish('choi-la');persist();return;}
-      play('wishGrant');buzz([60,40,200]);TW.emit('wish',{wishes:Math.min(5,prog.wishes+(prog.wishes>=4?1:0)),wish:G.wish});persist();
+    }
+    if (yes) {
+      delete prog.family.forecastDay;
+      persist();
+      play('wishGrant');buzz([60,40,200]);
+      TW.emit('wish',{wishes:CV.logic.save.seaLevel(prog),wish:G.wish,calm:yes==='calm'});
     }
     G.wish = null; go('sail');
   }
@@ -464,6 +477,13 @@
     let py = cam.y + up;
     const sea = TW.env.seaHeight(cam.x - bx * back, cam.z - bz * back);
     if (py < sea + 1.2) py = sea + 1.2;
+    // 05/12: sóng dựng giữa ống kính và thúng thì ống kính tự nâng, luôn thấy trọn thúng
+    { let need = py; const hy = b.y + 0.05;
+      for (const f of [0.3, 0.55, 0.8]) {
+        const s2 = TW.env.seaHeight((cam.x - bx * back) * (1 - f) + b.x * f, (cam.z - bz * back) * (1 - f) + b.z * f);
+        need = Math.max(need, (s2 + 0.38 - hy * f) / (1 - f));
+      }
+      cam.lift = TW.damp(cam.lift || 0, Math.min(6, need - py), need - py > (cam.lift || 0) ? 7 : 1.6, dt); py += cam.lift; }
     c.pos[0] = cam.x - bx * back; c.pos[1] = py; c.pos[2] = cam.z - bz * back;
     if(tornado.phase==='chase')c.pos[0]+=.12*(1-tornado.dist01)*Math.sin(S.time*43);
     c.target[0] = cam.x + fx * ahead; c.target[1] = cam.y + ty; c.target[2] = cam.z + fz * ahead;

@@ -71,7 +71,7 @@
 #include <waves>
 layout(location=0) in vec3 aPos;   // xy = integer lattice coords, z = ring level
 uniform float uCell0; uniform float uLodK; uniform float uRingM;
-uniform sampler2D uDetA; uniform sampler2D uDetB; uniform vec4 uDetK;
+uniform sampler2D uDetA; uniform sampler2D uDetB; uniform vec4 uDetK; uniform vec4 uBoatPlane;
 out vec3 vP; out vec2 vRest; out vec3 vN; out vec2 vHC;
 // height of one baked chop layer (same uv as chop() in the fragment shader, so geometry and shading agree)
 float chopH(sampler2D tx, vec2 q, vec2 cs, float T, float spd, float lod){
@@ -109,6 +109,9 @@ void main(){
     d.y += h*amp*nearK*smoothstep(2.6, 8.5, distance(p, uBoat.xz));
   }
   vP = vec3(p.x, 0.0, p.y) + d;
+  // WISH 05/12: round the coracle the surface eases onto the hull's own waterline plane, so no crest ever stands above the rim
+  { vec2 bo = vP.xz - uBoat.xz; float bw = (1.0 - smoothstep(uBoatPlane.z, uBoatPlane.w, length(bo)))*step(0.5, uBoatPlane.w);
+    float keep = vP.y; vP.y = mix(vP.y, uBoat.y + dot(uBoatPlane.xy, bo), bw); d.y += vP.y - keep; }
   vRest = p;
   vN = normalize(mix(vec3(0.0, 1.0, 0.0), n, fade));
   vHC = vec2(d.y - uWind.w, cr*fade);
@@ -586,7 +589,8 @@ void main(){
     float drift = bed.x*1.13 + 1.8*sin(bed.y*0.35-tt*0.61) + sin(bed.y*0.18+tt*0.25);
     float strands = pow(0.5+0.5*cos(drift),19.0)*smoothstep(-0.4,0.65,sin(bed.y*0.28+bed.x*0.55+tt*0.38));
     col += vec3(0.025,0.095,0.13)*strands*(1.0-smoothstep(9.0,32.0,dist));
-    fogc = twAbyssAir(fogc);
+    fogc = mix(twAbyssAir(fogc), twAbyssBank(fogc), 0.56);
+    fa = max(fa, 0.86*smoothstep(35.0, 520.0, dist));    // sương thấp nuốt mặt nước xa
   }
   o = vec4(mix(col, fogc, fa), 1.0);
 }`;
@@ -816,6 +820,7 @@ void main(){
         const gl = TW.gl;
         prog.use();
         prog.set1f('uSeaZone', TW.stages.current());
+        { const bp = TW.env.boatPlane; prog.set4f('uBoatPlane', bp.gx, bp.gz, bp.r0, bp.on ? bp.r1 : 0); }
         prog.set1f('uCell0', cell0);
         prog.set1f('uLodK', lodK);
         prog.set1f('uRingM', ringM);

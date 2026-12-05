@@ -49,7 +49,8 @@
       hint = document.createElement('div');
       hint.className = 'w-reel-tip';
       hint.setAttribute('role','status');
-      portrait.parentNode.appendChild(hint);
+      const host = (portrait && portrait.parentNode) || document.body;
+      if (host && host.appendChild) host.appendChild(hint);
     }
     hint.textContent = tips[style][vi() ? 0 : 1];
     hint.hidden = false;

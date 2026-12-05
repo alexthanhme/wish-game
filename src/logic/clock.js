@@ -37,7 +37,7 @@
     if (pinned) return { mood: pinned.id, intensity: strength[pinned.id], next: pinned.id, blend: 0 };
     const progress = globalThis.TW?.game?.prog?.();
     const pack = CV.data.packs[progress?.packId || 'vinh-nha'];
-    const wishes = progress?.wishes || 0;
+    const wishes = CV.logic.save.seaLevel(progress);
     // Mạch Nhã ốm: đêm có trong h.stormNights thì từ ~17 giờ tới rạng sáng hôm sau là bão.
     const fam = progress?.family, stormy = fam?.arcTarget === 'hac-ngu' && Array.isArray(fam.stormNights) ? fam.stormNights.join(',') : '';
     day += Math.floor(hour / 24);

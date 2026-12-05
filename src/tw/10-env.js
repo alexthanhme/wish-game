@@ -101,7 +101,7 @@
       return out;
     };
     // Water surface height (and normal) AT world position (x, z) — inverts the horizontal Gerstner shift (2 iterations).
-    env.seaHeight = function (x, z, out, t) {
+    env.seaHeightRaw = function (x, z, out, t) {
       out = out || _o;
       env.wave(x, z, out, t);
       let px = x - out.x, pz = z - out.z;
@@ -109,6 +109,17 @@
       px = x - out.x; pz = z - out.z;
       env.wave(px, pz, out, t);
       return out.y;
+    };
+    // WISH 05/12: quanh thúng, mặt nước ôm theo mặt phẳng mớn nước của thúng (khớp với shader biển),
+    // nên sóng không bao giờ trùm qua vành. boatPlane do boat.js cập nhật mỗi khung.
+    env.boatPlane = { on: 0, x: 0, y: 0, z: 0, gx: 0, gz: 0, r0: 1.25, r1: 4.6 };
+    env.seaHeight = function (x, z, out, t) {
+      const y = env.seaHeightRaw(x, z, out, t), bp = env.boatPlane;
+      if (!bp.on || t !== undefined) return y;
+      const ox = x - bp.x, oz = z - bp.z, d = Math.hypot(ox, oz);
+      if (d >= bp.r1) return y;
+      const k = TW.saturate((d - bp.r0) / (bp.r1 - bp.r0)), w = (1 - k * k * (3 - 2 * k)) * bp.on;
+      return y + (bp.y + bp.gx * ox + bp.gz * oz - y) * w;
     };
 
     // ---------------------------------------------------------------------------
@@ -156,7 +167,11 @@
 
       // --- sea state ---
       env.fogWaveK = 1 - 0.24 * fogMood;
-      env.seaScale = TW.lerp(env.seaCalm, 1.0, storm) * env.fogWaveK;
+      // WISH: mỗi vùng biển có cỡ sóng riêng — Vịnh lặng hơn, Khơi xa sóng lừng cao hơn, Vực Sâu dềnh chậm
+      const zoneNow = TW.stages && TW.stages.current ? TW.stages.current() : 0;
+      const zoneK = zoneNow < 0.5 ? 0.80 : zoneNow < 1.5 ? 1.20 : 0.95;
+      env.zoneWaveK = env.zoneWaveK === undefined ? zoneK : env.zoneWaveK + (zoneK - env.zoneWaveK) * 0.02;
+      env.seaScale = TW.lerp(env.seaCalm, 1.0, storm) * env.fogWaveK * env.zoneWaveK;
       rebuildWaves(storm);
 
       // --- camera ---

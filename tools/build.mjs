@@ -376,6 +376,11 @@ for(const folder of ['nha','events']){
   const target=join(root,'dist/assets',folder);mkdirSync(target,{recursive:true});
   for(const file of readdirSync(source))if(file.endsWith('.webp'))copyFileSync(join(source,file),join(target,file));
 }
+{ // Tiếng thu thật: tải ngầm sau lần chạm đầu (xem docs/audio-licenses.md).
+  const source=join(root,'assets/audio');
+  if(existsSync(source)){const target=join(root,'dist/assets/audio');mkdirSync(target,{recursive:true});
+    for(const file of readdirSync(source))if(file.endsWith('.mp3'))copyFileSync(join(source,file),join(target,file));}
+}
 if (existsSync(join(root, 'docs/og-wish.jpg'))) {
   copyFileSync(join(root, 'docs/og-wish.jpg'), join(root, 'dist/og-wish.jpg'));
 }

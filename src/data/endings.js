@@ -38,41 +38,23 @@ TW.data.endings = {
     "img": "",
     "win": false
   },
-  "Lời ước lọt tai Nhã": {
-    "title": {
-      "vi": "Nhã trả nhẫn cưới",
-      "en": "Nhã Returns Her Wedding Ring"
-    },
-    "text": {"vi":"Nhã nghe trọn lời ước. Chị đặt nhẫn xuống bàn rồi đi thẳng ra bến.","en":"Nhã heard every word of the wish. She sets her ring on the table and walks straight to the pier."},
-    "img": "",
-    "win": false
-  },
   "dinh-vang": {
     "title": {
       "vi": "Giàu quá hóa lạnh",
-      "en": "Tư Lives Alone in the Mansion"
+      "en": "When Wealth Grows Cold"
     },
-    "text": {"vi":"Nhà ngói sáng cả mười ô cửa. Nhã ngồi ăn ở đầu bàn bên kia. Ông Tư gọi nhỏ, bà chẳng nghe.","en":"Ten windows still glow, but no one comes to open the gate for him."},
+    "text": {"vi":"Nhà ngói sáng cả mười ô cửa. Nhã ngồi ăn ở đầu bàn bên kia. Ông Tư gọi nhỏ, bà chẳng nghe.","en":"All ten windows of the tile-roofed house are lit. Nhã eats at the far end of the table. Tư calls softly, but she cannot hear him."},
     "img": "",
     "win": false
   },
   "mat-bong": {
     "title": {
       "vi": "Bị cá vàng cuốn đi",
-      "en": "The Wish Makes Nhã Disappear"
+      "en": "Swept Away by the Goldfish"
     },
-    "text": {"vi":"Cá vàng vẫy đuôi, một con sóng cuốn ông đi. Nhã đứng trên bờ gọi mãi. Chiếc thúng trống dạt vào bãi.","en":"The goldfish flicks its tail. Only a silk dress is left on the chair, swaying gently."},
+    "text": {"vi":"Cá vàng vẫy đuôi, một con sóng cuốn ông đi. Nhã đứng trên bờ gọi mãi. Chiếc thúng trống dạt vào bãi.","en":"The goldfish flicks its tail. A wave sweeps Tư away. Nhã keeps calling from the shore. The empty coracle washes up on the beach."},
     "img": "",
     "win": false
-  },
-  "Duyên mới bên bến nước": {
-    "title": {
-      "vi": "Vợ mới",
-      "en": "Tư Meets His New Wife"
-    },
-    "text": {"vi":"Một cô gái váy đỏ bước xuống bến: “Ông là chồng em hả?” Ông Tư có một người vợ mới hiền lành, tử tế, sống hạnh phúc trọn đời bên ông.","en":"A girl in a red dress steps onto the pier: “Are you my husband?” Tư now has a gentle, kind new wife who stays happily by his side for the rest of his life."},
-    "img": "",
-    "win": true
   },
   "bua-com": {
     "title": {

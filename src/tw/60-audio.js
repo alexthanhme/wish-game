@@ -491,6 +491,7 @@
     function oarStroke(power, side) {
       const t = ctx.currentTime + 0.008, k = clamp(power || 0.7, 0.25, 1);
       const p = side * rr(0.28, 0.52);
+      if (recShot('oar', -1, { g: 0.62 * k, rate: rr(0.92, 1.08), pan: p, send: 0.12, rel: 0.25 })) return;
       // Dầm chèo nhấn xuống nước ("bụp" ấm)
       toneShot({ type: 'sine', f0: rr(165, 210), f1: rr(78, 98), t, dur: 0.14, g: 0.15 * k, atk: 0.012, pan: p });
       // Quạt mái chèo đẩy nước trôi ra sau
@@ -503,8 +504,10 @@
 
     // Thúng tre & lạt buộc kẽo kẹt trầm ấm
     function bambooCreak(str) {
+      const k = clamp(str || 0.5, 0.2, 1);
+      if (recShot('creak', -1, { g: 0.3 * (0.45 + 0.55 * k), rate: rr(0.88, 1.12), dur: rr(0.6, 1.4), pan: rr(-0.38, 0.38), send: 0.08, atk: 0.04, rel: 0.3 })) return;
       shotNodes = [];
-      const t = ctx.currentTime + 0.01, k = clamp(str || 0.5, 0.2, 1);
+      const t = ctx.currentTime + 0.01;
       const dur = rr(0.24, 0.52), p = rr(-0.38, 0.38), up = rnd() < 0.55;
       const p0 = rr(34, 62), fWood = rr(310, 520);
       const os = OSC('triangle', p0), flt1 = BQ('bandpass', fWood, 6.5), flt2 = BQ('bandpass', fWood * 1.85, 5.0);
@@ -529,6 +532,7 @@
       const baseT = ctx.currentTime + 0.02;
       const pan = (rnd() < 0.5 ? -1 : 1) * rr(0.28, 0.86);
       const distGain = rr(0.32, 0.78);
+      if (recShot('gull', -1, { g: 0.42 * distGain, rate: rr(0.94, 1.06), lp: 3400, pan, send: 0.45, rel: 0.4 })) return;
       const calls = 1 + ((rnd() * 2.6) | 0);
       let ct = baseT;
       for (let i = 0; i < calls; i++) {
@@ -553,6 +557,13 @@
         endOf(o);
         ct += dur + rr(0.11, 0.22);
       }
+    }
+
+    // Cá voi xa dưới Vực Sâu: rất thưa, chìm trong vang
+    function whaleCall() {
+      const pan = rr(-0.7, 0.7);
+      if (recShot('whale', -1, { g: rr(0.3, 0.45), rate: rr(0.78, 0.95), lp: 900, pan, send: 0.9, atk: 0.4, rel: 1.0 })) return;
+      toneShot({ type: 'sine', f0: rr(150, 190), f1: rr(95, 120), dur: 2.6, g: 0.05, atk: 0.7, lp: 600, pan, send: 0.9 });
     }
 
     // Hạt mưa lớn gõ lẻ lên vành nón lá quanh đầu
@@ -591,6 +602,8 @@
       const g = 0.28 + 0.72 * prox;
       const mainPan = rr(-0.55, 0.55);
 
+      toneShot({ type: 'sine', f0: near ? 68 : 54, f1: 34, t: t0, dur: 2.2, g: 0.34 * g, atk: near ? 0.03 : 0.25 });
+      if (recShot('thunder', near ? 1 : 0, { t: t0, g: (near ? 0.95 : 0.8) * g, lp: near ? 2600 : lerp(1500, 520, sat((d - 520) / 2000)), atk: near ? 0.01 : 0.18, rel: 1.6, pan: mainPan * 0.6, send: 0.3 })) return;
       if (near) {
         // Tiếng xé mây gần nhưng lọc dưới 1850 Hz để không gắt tai
         noiseShot({ buf: 'pink', t: t0, dur: 0.38, type: 'bandpass', f0: 1450, f1: 380, q: 0.9, g: 0.55 * g, atk: 0.006, pan: mainPan, send: 0.35 });
@@ -609,7 +622,170 @@
         });
         ts += rr(0.24, 0.62);
       }
-      toneShot({ type: 'sine', f0: near ? 68 : 54, f1: 34, t: t0, dur: 2.2, g: 0.34 * g, atk: near ? 0.03 : 0.25 });
+    }
+
+    // =========================================================================
+    // TIẾNG THU THẬT (CC0, xem docs/audio-licenses.md)
+    // Tải ngầm từng file sau lần chạm đầu. Chưa tải xong hoặc lỗi thì giữ tiếng tổng hợp ở trên.
+    // Vòng lặp: mỗi file có 0.3 s đệm vòng ở hai đầu, phát đoạn giữa nên không lộ chỗ nối.
+    // Tiếng lẻ: nhiều đoạn gộp chung một file, [giây bắt đầu, độ dài].
+    // =========================================================================
+    const REC_LOOP = { 'sea-bay': 20, 'sea-open': 22, 'sea-storm': 22, deep: 22, wind: 22, rain: 14 };
+    const REC_SPR = {
+      gull: [[0.08, 2.9], [3.1, 2.45], [5.67, 5.3]],
+      thunder: [[0.08, 13.0], [13.2, 11.0]],
+      oar: [[0.08, 1.05], [1.25, 1.05], [2.42, 1.0], [3.54, 1.0]],
+      reel: [[0.08, 1.45], [1.65, 1.55]],
+      creak: [[0.08, 2.05], [2.25, 1.2], [3.57, 2.0]],
+      splash: [[0.08, 3.9], [4.1, 1.0]],
+      whale: [[0.08, 3.6], [3.8, 2.4]],
+      zither: [[0.08, 3.6], [3.8, 3.4]],
+      flute: [[0.08, 3.4], [3.6, 2.6]]
+    };
+    // Mức đặt cho từng nền (file đã chuẩn hóa RMS khoảng -19..-22 dBFS)
+    const BED_K = { 'sea-bay': 0.62, 'sea-open': 0.62, 'sea-storm': 0.9, deep: 0.52, wind: 0.36, rain: 0.6 };
+    const REC = { buf: Object.create(null), queue: null, loaded: [], failed: [], beds: Object.create(null), reelNext: 0 };
+    const recOff = opt.offline || (TW.q && TW.q.has('norec')) || typeof fetch !== 'function' ||
+      typeof location === 'undefined' || !/^https?:$/.test(location.protocol);
+    const has = (n) => !!REC.buf[n];
+
+    // Nhóm lọc cho nền: biển gần (bay/open/storm) mềm dần về đêm; Vực Sâu cắt gần hết dải cao và vọng như dưới nước
+    const bedLP = BQ('lowpass', 5000, 0.6);
+    bedLP.connect(bus.sea);
+    const deepLP = BQ('lowpass', 950, 0.65);
+    deepLP.connect(bus.sea);
+    const deepSend = G(0.55);
+    deepLP.connect(deepSend); deepSend.connect(sfxRev);
+    const windLP = BQ('lowpass', 1600, 0.7);
+    windLP.connect(bus.wind);
+
+    function decodeRec(ab) {
+      return new Promise((ok, no) => {
+        let p;
+        try { p = ctx.decodeAudioData(ab, ok, no); } catch (e) { no(e); return; }
+        if (p && p.then) p.then(ok, no);
+      });
+    }
+    function recQueue() {
+      const z = zoneNow();
+      const bed = ['sea-bay', 'sea-open', 'deep'][z.zone] || 'sea-bay';
+      const all = [bed, 'splash', 'reel', 'wind', 'oar', 'sea-bay', 'sea-open', 'deep', 'sea-storm', 'rain',
+        'gull', 'creak', 'thunder', 'whale', 'zither', 'flute'];
+      return all.filter((n, i) => all.indexOf(n) === i);
+    }
+    function recNext() {
+      if (!REC.queue.length) return;
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') { setTimeout(recNext, 1500); return; }
+      const name = REC.queue.shift();
+      fetch('assets/audio/' + name + '.mp3')
+        .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
+        .then(decodeRec)
+        .then((b) => { REC.buf[name] = b; REC.loaded.push(name); recReady(name); })
+        .catch(() => { REC.failed.push(name); })
+        .then(() => { setTimeout(recNext, 160); });
+    }
+    function loadRec() {
+      if (REC.queue || recOff) return;
+      REC.queue = recQueue();
+      setTimeout(recNext, 250); // nhường khung hình đầu sau cú chạm
+    }
+    function bedSrc(buf, L, off) {
+      const s = ctx.createBufferSource();
+      s.buffer = buf;
+      const pad = Math.max(0, (buf.duration - L) / 2);
+      s.loop = true;
+      s.loopStart = pad;
+      s.loopEnd = pad + L;
+      s.start(ctx.currentTime + 0.03, pad + (off % L));
+      nodeCount++;
+      return s;
+    }
+    function recReady(name) {
+      if (REC_LOOP[name]) {
+        const buf = REC.buf[name], L = Math.min(REC_LOOP[name], buf.duration - 0.05);
+        const g = G(0), dest = name === 'deep' ? deepLP : name === 'wind' ? windLP : name === 'rain' ? bus.rain : bedLP;
+        g.connect(dest);
+        // Hai đầu phát lệch nhau nửa vòng, đặt trái/phải cho nền rộng mà vẫn chỉ một file mono
+        const pair = name !== 'wind';
+        const srcs = [];
+        const a = bedSrc(buf, L, rnd() * L);
+        if (pair && hasPan) {
+          const pl = PAN(-0.5), pr = PAN(0.5), b2 = bedSrc(buf, L, rnd() * L + L * 0.5);
+          a.connect(pl); pl.connect(g); b2.connect(pr); pr.connect(g); srcs.push(a, b2);
+        } else { a.connect(g); srcs.push(a); }
+        REC.beds[name] = { g, srcs };
+      }
+      const music = window.CV && CV.audio && CV.audio.music;
+      if ((name === 'zither' || name === 'flute') && music && music.setSample) music.setSample(name, REC.buf[name], REC_SPR[name]);
+    }
+    // Phát một đoạn trong file tiếng lẻ. Trả về false nếu chưa có file (để dùng tiếng tổng hợp).
+    function recShot(name, idx, o) {
+      const b = REC.buf[name];
+      if (!b) return false;
+      const list = REC_SPR[name];
+      const sl = list[idx == null || idx < 0 ? (rnd() * list.length) | 0 : Math.min(idx, list.length - 1)];
+      shotNodes = [];
+      const t = T0(o.t), s = track(ctx.createBufferSource());
+      s.buffer = b;
+      const rate = o.rate || 1;
+      s.playbackRate.value = rate;
+      const len = Math.min(sl[1], o.dur || sl[1]), end = t + len / rate;
+      const atk = o.atk || 0.008, rel = Math.min(o.rel || 0.08, (end - t) * 0.5);
+      const g = G(0);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(o.g, t + atk);
+      g.gain.setValueAtTime(o.g, Math.max(t + atk + 0.001, end - rel));
+      g.gain.linearRampToValueAtTime(0.0001, end);
+      s.connect(g);
+      let n = g;
+      if (o.lp) { const f = BQ('lowpass', o.lp, 0.7); g.connect(f); n = f; }
+      route(n, o);
+      s.start(t, sl[0]);
+      s.stop(end + 0.03);
+      endOf(s);
+      return true;
+    }
+
+    // Tiếng câu cá (bite.js) đi kèm tiếng thu thật khi đã tải; vẫn giữ một phần tiếng tổng hợp làm lõi.
+    const softSfx = G(0.45);
+    softSfx.connect(sfx);
+    (function wrapBite() {
+      const B = window.CV && CV.audio && CV.audio.bite;
+      if (!B || B.__rec) return;
+      const orig = {};
+      ['cast', 'lineStrain', 'lineZip', 'fishThrash', 'landed', 'escaped'].forEach((k) => { if (B[k]) orig[k] = B[k]; });
+      B.__rec = true;
+      const soft = (out) => (out === sfx ? softSfx : out);
+      const wrap = (k, fn) => {
+        if (!orig[k]) return;
+        B[k] = function (c, t, out, arg) {
+          let hit = false;
+          if (c === ctx) { try { hit = fn(out, arg); } catch (e) { hit = false; } }
+          return orig[k].call(B, c, t, hit ? soft(out) : out, arg);
+        };
+      };
+      wrap('cast', (out) => recShot('reel', 0, { g: 0.22, dur: 0.55, rate: 1.15, rel: 0.2, out, pan: 0.2 }));
+      wrap('lineStrain', (out, ten) => {
+        const k = sat(+ten || 0), now = ctx.currentTime;
+        if (now < REC.reelNext) return has('reel');
+        REC.reelNext = now + rr(0.55, 0.8);
+        return recShot('reel', -1, { g: 0.2 + 0.32 * k, dur: rr(0.55, 0.8), rate: 0.85 + 0.35 * k, atk: 0.04, rel: 0.18, out, pan: rr(-0.15, 0.25) });
+      });
+      wrap('lineZip', (out) => recShot('reel', 0, { g: 0.5, dur: 0.5, rate: 1.3, rel: 0.12, out }));
+      wrap('fishThrash', (out, pull) => recShot('splash', 1, { g: 0.5 + 0.4 * sat(pull || 0.6), dur: rr(0.55, 0.95), rate: rr(0.9, 1.2), rel: 0.2, out, pan: rr(-0.3, 0.3), send: 0.1 }));
+      wrap('landed', (out) => recShot('splash', 0, { g: 0.62, dur: 2.4, rel: 0.6, out, send: 0.12 }));
+      wrap('escaped', (out) => recShot('splash', 1, { g: 0.55, rate: 0.9, rel: 0.25, out, pan: rr(-0.4, 0.4), send: 0.15 }));
+    })();
+
+    // Vùng hiện tại (0 Vịnh nhà, 1 Khơi xa, 2 Vực Sâu) và ở nhà hay không
+    function zoneNow() {
+      let zone = 0, home = false;
+      try { zone = TW.stages && TW.stages.current ? (TW.stages.current() | 0) : 0; } catch (e) { zone = 0; }
+      try {
+        const G0 = TW.game;
+        home = !!((G0 && G0.prog && G0.prog() && G0.prog().family && G0.prog().family.atHome) || (G0 && G0.state && G0.state.state === 'home'));
+      } catch (e) { home = false; }
+      return { zone: clamp(zone, 0, 2), home };
     }
 
     // =========================================================================
@@ -618,7 +794,8 @@
     const sm = {
       first: true,
       sea: 0.38, lap: 0.30, breeze: 0.14, howl: 0.0, rain: 0.0, patter: 0.0, storm: 0.04,
-      night: 0.0, gust: 0.0, speed: 0.0
+      night: 0.0, gust: 0.0, speed: 0.0,
+      z0: 1, z1: 0, z2: 0, home: 0, recSea: 0, recWind: 0, recRain: 0
     };
     const meta = {
       mood: 'calm', nextMood: 'calm', blend: 0, hour: 6.5, day: 1, manualMood: null
@@ -631,6 +808,7 @@
       nextDrop: 0.4,
       nextWaveSlam: 7.0,
       nextAmbientThunder: 12.0,
+      nextWhale: 14.0,
       oarCD: 0,
       oarSide: 1,
       lastRoll: 0,
@@ -764,6 +942,20 @@
 
       const nz = (rate, k) => TW.noise2(T * rate + k * 29.3, k * 7.1, 911);
 
+      // Vùng biển: Vịnh nhà (0), Khơi xa (1), Vực Sâu (2); chuyển vùng hòa mượt ~3 giây
+      const zn = zoneNow();
+      const kz = 1 - Math.exp(-h / 1.1);
+      sm.z0 += ((zn.zone === 0 ? 1 : 0) - sm.z0) * kz;
+      sm.z1 += ((zn.zone === 1 ? 1 : 0) - sm.z1) * kz;
+      sm.z2 += ((zn.zone === 2 ? 1 : 0) - sm.z2) * kz;
+      sm.home += ((zn.home ? 1 : 0) - sm.home) * kz;
+      // Tiếng thu thật hòa vào dần ~2 giây khi vừa tải xong; tiếng tổng hợp lùi lại tương ứng
+      const kr = 1 - Math.exp(-h / 0.7);
+      sm.recSea += ((has('sea-bay') || has('sea-open') || has('deep') || has('sea-storm') ? 1 : 0) - sm.recSea) * kr;
+      sm.recWind += ((has('wind') ? 1 : 0) - sm.recWind) * kr;
+      sm.recRain += ((has('rain') ? 1 : 0) - sm.recRain) * kr;
+      const synSea = 1 - 0.82 * sm.recSea, synWind = 1 - 0.78 * sm.recWind, synRain = 1 - 0.85 * sm.recRain;
+
       // 2. Điều khiển lớp Biển (Sea Swell & Hull Lap) — đêm dịu xuống ~28% cho cảm giác biển đêm lặng
       const nightCalm = 1 - 0.28 * sm.night * (1 - sm.storm);
       const seaLvl = sm.sea * nightCalm;
@@ -771,29 +963,49 @@
       const wL = Math.pow(0.5 + 0.5 * Math.sin(timers.surge), 2.1);
       const wR = Math.pow(0.5 + 0.5 * Math.sin(timers.surge - 0.85 - 0.4 * nz(0.06, 2)), 2.1);
 
-      drive('sea.d', SEA.deep.g.gain, 0.28 * Math.pow(seaLvl, 1.15) * (0.75 + 0.4 * wL), 0.35);
-      drive('sea.l', SEA.surfL.g.gain, 0.58 * seaLvl * (0.24 + 0.85 * wL), 0.24);
-      drive('sea.r', SEA.surfR.g.gain, 0.58 * seaLvl * (0.24 + 0.85 * wR), 0.24);
-      drive('sea.lf', SEA.surfL.f.frequency, 320 + (820 + 650 * sm.storm) * wL, 0.28);
-      drive('sea.rf', SEA.surfR.f.frequency, 320 + (820 + 650 * sm.storm) * wR, 0.28);
+      // Khi chưa có tiếng thu, tiếng tổng hợp cũng đổi màu theo vùng: Vực Sâu trầm tối, Khơi xa sóng dài hơn
+      const zDark = 1 - 0.5 * sm.z2, zDeep = 1 + 0.9 * sm.z2 + 0.35 * sm.z1;
+      drive('sea.d', SEA.deep.g.gain, 0.28 * Math.pow(seaLvl, 1.15) * (0.75 + 0.4 * wL) * zDeep * (1 - 0.6 * sm.recSea), 0.35);
+      drive('sea.l', SEA.surfL.g.gain, 0.58 * seaLvl * (0.24 + 0.85 * wL) * synSea * (1 - 0.35 * sm.z2), 0.24);
+      drive('sea.r', SEA.surfR.g.gain, 0.58 * seaLvl * (0.24 + 0.85 * wR) * synSea * (1 - 0.35 * sm.z2), 0.24);
+      drive('sea.lf', SEA.surfL.f.frequency, (320 + (820 + 650 * sm.storm) * wL) * zDark, 0.28);
+      drive('sea.rf', SEA.surfR.f.frequency, (320 + (820 + 650 * sm.storm) * wR) * zDark, 0.28);
+
+      // Nền thu thật theo vùng + ngày/đêm + bão
+      const stormK = sstep(0.25, 0.85, sm.storm);
+      const nightK = sm.night * (1 - stormK);
+      const nightSoft = 1 - 0.4 * nightK;
+      const seaAmt = 0.72 + 0.5 * sm.sea;
+      const homeK = 1 - 0.35 * sm.home;
+      const bedGain = (name, v, tc) => { const bd = REC.beds[name]; if (bd) drive('bed.' + name, bd.g.gain, BED_K[name] * Math.max(0, v), tc || 0.3); };
+      bedGain('sea-bay', sm.z0 * (1 - stormK) * seaAmt * nightSoft * homeK * (0.82 + 0.3 * wL));
+      bedGain('sea-open', sm.z1 * (1 - 0.85 * stormK) * seaAmt * nightSoft * (0.5 + 0.75 * wL), 0.45);
+      bedGain('deep', sm.z2 * (1 - 0.45 * stormK) * (1 - 0.3 * nightK) * (0.8 + 0.3 * wR), 0.6);
+      bedGain('sea-storm', stormK * (0.7 * sm.z0 + sm.z1 + 0.75 * sm.z2) * (0.85 + 0.3 * wL));
+      bedGain('wind', (0.12 * sm.z0 + 0.55 * sm.z1 + 0.25 * sm.z2 + 0.7 * sm.breeze + 1.1 * sm.howl) * (1 + 0.6 * gust) * (1 - 0.3 * nightK) * homeK, 0.35);
+      bedGain('rain', sm.rain * 1.1, 0.4);
+      drive('bed.lp', bedLP.frequency, lerp(5000, 2300, nightK) * (1 - 0.25 * sm.home), 0.8);
+      drive('bed.dlp', deepLP.frequency, lerp(950, 720, nightK), 0.8);
+      drive('bed.wlp', windLP.frequency, 900 + 1100 * sat(sm.howl + 0.5 * gust), 0.4);
+      if (REC.beds.wind) for (const s of REC.beds.wind.srcs) drive('bed.wr', s.playbackRate, 0.92 + 0.14 * sat(gust), 0.6);
 
       const spNorm = sat(sm.speed / 4.5);
       drive('sea.h', SEA.hull.g.gain, (0.12 * sm.lap + 0.26 * spNorm) * (0.45 + 0.8 * nz(3.2, 3)), 0.12);
       drive('sea.hf', SEA.hull.f.frequency, 340 + 360 * nz(1.9, 4) + 180 * spNorm, 0.14);
 
       // 3. Điều khiển lớp Gió (Breeze & Storm Howl)
-      drive('wnd.b', WND.breeze.g.gain, 0.36 * sm.breeze * (0.65 + 0.55 * nz(0.18, 5)) * (1 + 0.55 * gust), 0.28);
+      drive('wnd.b', WND.breeze.g.gain, synWind * 0.36 * sm.breeze * (0.65 + 0.55 * nz(0.18, 5)) * (1 + 0.55 * gust), 0.28);
       drive('wnd.bf', WND.breeze.f.frequency, 195 + 170 * nz(0.12, 6) + 95 * gust, 0.32);
-      drive('wnd.m', WND.lowMoan.g.gain, 0.55 * sm.howl * (0.45 + 0.65 * nz(0.09, 7)), 0.35);
-      drive('wnd.hl', WND.howlL.g.gain, 0.95 * sm.howl * Math.pow(nz(0.15, 8), 1.6) * (1 + 0.7 * gust), 0.25);
+      drive('wnd.m', WND.lowMoan.g.gain, synWind * 0.55 * (sm.howl + 0.25 * sm.z1) * (0.45 + 0.65 * nz(0.09, 7)), 0.35);
+      drive('wnd.hl', WND.howlL.g.gain, synWind * 0.95 * (sm.howl + 0.2 * sm.z1) * Math.pow(nz(0.15, 8), 1.6) * (1 + 0.7 * gust), 0.25);
       drive('wnd.hlf', WND.howlL.f.frequency, 310 + 280 * nz(0.08, 9) + 80 * gust, 0.35);
-      drive('wnd.hr', WND.howlR.g.gain, 0.82 * sm.howl * Math.pow(nz(0.13, 10), 1.6) * (1 + 0.7 * gust), 0.25);
+      drive('wnd.hr', WND.howlR.g.gain, synWind * 0.82 * (sm.howl + 0.2 * sm.z1) * Math.pow(nz(0.13, 10), 1.6) * (1 + 0.7 * gust), 0.25);
       drive('wnd.hrf', WND.howlR.f.frequency, 440 + 340 * nz(0.10, 11) + 90 * gust, 0.35);
 
       // 4. Điều khiển lớp Mưa rào & Lộp độp nón lá/thúng
       const rn = sm.rain;
-      drive('rn.l', RN.washL.g.gain, 0.44 * rn * (0.85 + 0.25 * nz(0.25, 12)), 0.25);
-      drive('rn.r', RN.washR.g.gain, 0.44 * rn * (0.85 + 0.25 * nz(0.28, 13)), 0.25);
+      drive('rn.l', RN.washL.g.gain, synRain * 0.44 * rn * (0.85 + 0.25 * nz(0.25, 12)), 0.25);
+      drive('rn.r', RN.washR.g.gain, synRain * 0.44 * rn * (0.85 + 0.25 * nz(0.28, 13)), 0.25);
       drive('rn.p', RN.patter.g.gain, 0.30 * sm.patter, 0.25);
       drive('rn.pr', RN.patter.s.playbackRate, 0.88 + 0.24 * sm.patter, 0.5);
 
@@ -819,7 +1031,9 @@
       }
 
       const paused = S.phase === 'paused';
-      drive('amb.g', amb.gain, paused ? 0.32 : 0.92, 0.2);
+      // Lúc ghì cá, nền biển lùi nhẹ để tiếng cá cắn / dây căng luôn nghe rõ
+      const fightNow = !!(TW.game && TW.game.rig && TW.game.rig.fighting);
+      drive('amb.g', amb.gain, paused ? 0.32 : fightNow ? 0.7 : 0.92, fightNow ? 0.12 : 0.4);
 
       // 6. Kích hoạt các sự kiện tự nhiên theo thời gian thực
       if (!paused) {
@@ -827,7 +1041,7 @@
         timers.nextLap -= h;
         if (timers.nextLap <= 0) {
           waterLap(0.35 + 0.65 * sm.lap);
-          timers.nextLap = rr(1.3, 3.6) / (0.65 + sm.lap);
+          timers.nextLap = rr(1.3, 3.6) / (0.65 + sm.lap) * (1 + 0.8 * nightK + 0.6 * sm.z2);
         }
 
         // Tiếng mái chèo khua nước khi người chơi đang kéo chèo
@@ -848,18 +1062,28 @@
         const dPitch = Math.abs((b.pitch || 0) - timers.lastPitch);
         timers.lastRoll = b.roll || 0;
         timers.lastPitch = b.pitch || 0;
-        timers.nextCreak -= h * (0.4 + 1.2 * sm.storm + (dRoll + dPitch) * 14);
+        timers.nextCreak -= h * (0.4 + 1.2 * sm.storm + (dRoll + dPitch) * 14) * (1 - 0.4 * nightK);
         if (timers.nextCreak <= 0) {
           bambooCreak(0.3 + 0.7 * sm.storm);
           timers.nextCreak = rr(2.4, 5.8);
         }
 
-        // Chim hải âu kêu thưa ban ngày khi trời êm/gió nhẹ
-        if (sm.night < 0.35 && sm.storm < 0.42 && sm.rain < 0.25) {
+        // Chim hải âu: ban ngày, trời êm, chủ yếu ở Vịnh nhà; Khơi xa rất hiếm; Vực Sâu và ban đêm không có
+        const gullZone = sm.z0 + 0.12 * sm.z1;
+        if (sm.night < 0.35 && sm.storm < 0.42 && sm.rain < 0.25 && gullZone > 0.1) {
           timers.nextGull -= h;
           if (timers.nextGull <= 0) {
-            seagullCall();
-            timers.nextGull = rr(14.0, 29.0);
+            if (rnd() < gullZone) seagullCall();
+            timers.nextGull = rr(14.0, 29.0) * (sm.z0 > 0.5 ? 0.75 : 1);
+          }
+        }
+
+        // Vực Sâu: tiếng cá voi vọng xa thật thưa (ban đêm còn thưa hơn)
+        if (sm.z2 > 0.5 && sm.storm < 0.6) {
+          timers.nextWhale -= h;
+          if (timers.nextWhale <= 0) {
+            whaleCall();
+            timers.nextWhale = rr(28, 55) * (1 + 0.6 * nightK);
           }
         }
 
@@ -911,7 +1135,8 @@
         let wishes = 0;
         try {
           const pr = TW.game && TW.game.prog && TW.game.prog();
-          wishes = pr ? (pr.wishes | 0) : 0;
+          const sl = window.CV && CV.logic && CV.logic.save && CV.logic.save.seaLevel;
+          wishes = pr ? (sl ? (sl(pr) | 0) : (pr.wishes | 0)) : 0;
         } catch (e) { wishes = 0; }
         const haloObj = TW.game && TW.game.halo;
         const fighting = !!(TW.game && TW.game.rig && TW.game.rig.fighting);
@@ -924,7 +1149,8 @@
           halo: !!(haloObj && haloObj.on),
           haloProximity: haloObj && haloObj.on ? sat(haloObj.k || 0.5) : 0,
           fighting: fighting,
-          paused: paused
+          paused: paused,
+          scene: zn.home ? 'home' : ['bay', 'open', 'deep'][zn.zone]
         });
       }
 
@@ -1009,13 +1235,21 @@
           storm: Math.round(sm.storm * 100) / 100
         },
         music: mInfo,
+        zone: { bay: Math.round(sm.z0 * 100) / 100, open: Math.round(sm.z1 * 100) / 100, deep: Math.round(sm.z2 * 100) / 100, home: Math.round(sm.home * 100) / 100 },
+        rec: {
+          off: !!recOff,
+          loaded: REC.loaded.slice(),
+          failed: REC.failed.slice(),
+          pending: REC.queue ? REC.queue.length : -1,
+          beds: Object.keys(REC.beds).reduce((o, k) => { o[k] = Math.round((lastV['bed.' + k] || 0) * 1000) / 1000; return o; }, {})
+        },
         peak: Math.round(meter.peak * 1e4) / 1e4,
         rms: meter.n ? Math.round(Math.sqrt(meter.sum / meter.n) * 1e4) / 1e4 : 0
       };
     }
 
     return {
-      ctx, update, event, setMaster, setSfxGate, setMusGate, setManualMood, info,
+      ctx, update, event, setMaster, setSfxGate, setMusGate, setManualMood, info, loadRec,
       taps, master, sfxIn: sfx, musIn, revIn: musRev,
       meterOn(v) { meterOn = v; },
       meterReset() { meter.peak = 0; meter.sum = 0; meter.n = 0; meter.frames = 0; }
@@ -1171,7 +1405,7 @@
         }, 520);
         document.addEventListener('visibilitychange', () => { if (hidden()) sleep(); else wake(); });
         const GEST = ['pointerdown', 'keydown', 'touchend'];
-        const unlock = () => { if (failed) return; if (!eng) A.start(); else wake(); };
+        const unlock = () => { if (failed) return; if (!eng) A.start(); else { wake(); try { eng.loadRec(); } catch (e) { /* bỏ qua */ } } };
         GEST.forEach((g) => window.addEventListener(g, unlock, true));
       } catch (e) { fail(e); }
     },
@@ -1199,6 +1433,7 @@
           eng.setMaster(shouldSleep() ? 0 : A.volume * 0.95, 0.35);
           if (TW.q && TW.q.has('audiodebug')) eng.meterOn(true);
         }
+        eng.loadRec(); // Chỉ tải tiếng thu sau cú chạm đầu, từng file một, không chặn game
         mountAudioButtons(A);
         wake();
         if (shouldSleep()) sleep();

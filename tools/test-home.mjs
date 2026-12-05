@@ -16,7 +16,7 @@ class Element {
   remove(){}
   animate() {}
   addEventListener() {}
-  appendChild(el) { this.children.push(el); }
+  appendChild(el) { el.parentNode = this; this.children.push(el); }
   replaceChildren(...children) { this.children = children; }
   setAttribute() {}
   getContext() { return null; }
@@ -24,7 +24,7 @@ class Element {
 }
 const saved = new Map();
 const storage = {getItem:key=>saved.get(key) ?? null,setItem:(key,value)=>saved.set(key,value)};
-const ctx = vm.createContext({ crypto, setTimeout, localStorage:storage,navigator:{language:'vi-VN'}, document: {body:new Element(),querySelector:()=>new Element(),createElement: () => new Element()}, URLSearchParams, performance });
+const ctx = vm.createContext({ crypto, setTimeout, clearTimeout, localStorage:storage,navigator:{language:'vi-VN'}, document: {body:new Element(),querySelector:()=>new Element(),createElement: () => new Element()}, URLSearchParams, performance });
 vm.runInContext(readFileSync(new URL('../functions/lib/name-rule.js',import.meta.url),'utf8'),ctx);
 ctx.window = ctx;
 for (const file of ['core/ns','data/i18n','data/fish','data/zones','logic/save','wish/game','wish/sea-events','logic/events','wish/art','wish/story','wish/leaderboard','wish/stages','wish/home','data/palette','wish/ui']) {
@@ -50,8 +50,23 @@ for (const name of ['events','endings']) {
   const path=new URL('../src/data/'+name+'.js',import.meta.url);
   if (existsSync(path)) vm.runInContext(readFileSync(path,'utf8'),ctx);
 }
-const catalogue=Object.keys(ctx.TW.data.endings).filter(id=>!['theo-cau-bay','Lời ước lọt tai Nhã'].includes(id));
-assert.equal(catalogue.length,13);
+const catalogue=Object.keys(ctx.TW.data.endings).filter(id=>id!=='theo-cau-bay');
+const arcCtx=vm.createContext({TW:{}});
+vm.runInContext(readFileSync(new URL('../src/wish/arc-nha-om.js',import.meta.url),'utf8'),arcCtx);
+assert.equal(catalogue.length+Object.keys(arcCtx.TW.arcNhaOm.endings).length,14);
+const oldGame=ctx.CV.logic.save.fresh();
+delete oldGame.calm;
+delete oldGame.family.interestDay;
+Object.assign(oldGame.family,{day:4,hour:8,debt:37,ending:'Lời ước lọt tai Nhã'});
+oldGame.endings=['ca-xom','Duyên mới bên bến nước','Lời ước lọt tai Nhã'];
+storage.setItem('wish.progress',JSON.stringify(oldGame));
+const migrated=ctx.CV.logic.save.load(storage);
+assert.deepEqual([...migrated.endings],['ca-xom']);
+assert.equal(migrated.family.ending,'Ván cũ đã kết thúc');
+assert.equal(migrated.calm,0);
+assert.equal(migrated.family.debt,37);
+assert.equal(migrated.family.interestDay,4);
+saved.clear();
 for(const [over,id] of [
   [{love:0},'Chiếc ghế trống'],[{lastCalendar:7,debt:30,love:25},'lai-buon'],[{lastCalendar:7,debt:1,love:90},'lai-buon'],
   [{love:15,coldDays:2},'ve-ngoai'],[{scene:'hungry',hungryDays:1},'doi']
@@ -119,30 +134,52 @@ press('Nhịn');assert.equal(p.family.ending,'ve-ngoai');
 const best=p.bestDays;
 press('Chơi lại');assert.equal(game.prog().bestDays,best);
 assert.equal(game.prog().family.love,70);assert.equal(game.prog().endings.length,1);
-game.state.state='wish';vm.runInContext('Math.random=()=>0',ctx);
-game.prog().goldenCaught=1;
-wish.children[0].onclick();assert.equal(game.prog().family.ending,null);
-game.prog().goldenCaught=2;
-function useFamilyWish(){
-  const g=game.state,h=game.prog().family;
-  h.atHome=false;g.state='wish';g.wish={name:'Chuỗi ngọc trai'};
-  home.update();
-  assert.equal(overlay.hidden,false);
-  const loss=h.love<30?'Nhã bỏ đi':h.love<=60?'−60 Tâm tình, Nhã bỏ đi':'−60 Tâm tình';
-  assert.equal(wish.children[0].textContent,'Ước đổi vợ · '+[1,3,5,7][h.house]+'% có vợ mới · thua: '+loss);
-  wish.children[0].onclick();
-  assert.equal(overlay.hidden,true);
-  assert.equal(g.wish,null);
-  assert.equal(g.state,'home');
-  assert.equal(h.atHome,true);
+const gp=game.prog(), family=gp.family;
+assert.equal(family.debt,160);
+family.day=2;home.update();assert.equal(family.debt,160);
+family.day=3;family.hour=5;home.update();assert.equal(family.debt,160);
+family.hour=5.5;home.update();assert.equal(family.debt,165);
+Object.assign(family,ctx.CV.logic.save.load(storage).family);
+home.update();assert.equal(family.debt,165);
+family.day++;home.update();assert.equal(family.debt,170);
+family.debt=0;family.day++;home.update();assert.equal(family.debt,0);
+ctx.TW.show={close(){}};
+function meetFish(){
+  family.atHome=false;
+  Object.assign(game.state,{state:'show',menu:false,t:2,show:{fish:{id:'ca-vang'}}});
+  game.tap();home.update();
+  assert.equal(game.state.state,'wish');
 }
-useFamilyWish();assert.equal(game.prog().family.ending,'Duyên mới bên bến nước');
-press('Chơi lại');game.prog().goldenCaught=2;game.state.state='wish';vm.runInContext('Math.random=()=>0.99',ctx);
-useFamilyWish();assert.equal(game.prog().family.love,10);
-press('Ra biển');useFamilyWish();
-assert.equal(game.prog().family.ending,'mat-bong');
-press('Chơi lại');game.prog().goldenCaught=2;game.prog().family.love=50;game.state.state='wish';
-useFamilyWish();assert.equal(game.prog().family.ending,'Chiếc ghế trống');
+gp.goldenCaught=1;gp.wishes=1;meetFish();assert.equal(wish.firstChild.hidden,true);
+gp.goldenCaught=2;gp.wishes=0;meetFish();assert.equal(wish.firstChild.hidden,true);
+gp.wishes=3;family.love=60;meetFish();
+assert.match(game.state.wish.cost,/sóng sẽ cuốn ông đi/);
+assert.equal(wish.firstChild.hidden,false);
+assert.match(wish.firstChild.textContent,/Xin biển yên/);
+// Isolate the weather roll so a one-level change is visible in the same forecast slot.
+const forecastContext = vm.createContext({URLSearchParams, performance, TW:ctx.TW, CV:{
+  data:{weather:[], packs:{'vinh-nha':{}}},
+  logic:{save:ctx.CV.logic.save, rollWeather:(_pack, level)=>({id:['calm','wind','rain','storm'][level]})}
+}});
+vm.runInContext(readFileSync(new URL('../src/logic/clock.js',import.meta.url),'utf8'),forecastContext);
+const forecast = () => forecastContext.CV.logic.sky.at(12, 6);
+assert.equal(forecast().mood,'storm');
+wish.firstChild.onclick();wish.firstChild.onclick();
+assert.equal(forecast().mood,'rain');
+assert.equal(forecast().intensity,.6);
+assert.equal(gp.wishes,3);assert.equal(gp.calm,1);assert.equal(family.love,68);
+assert.equal(gp.lastWish,'Xin biển yên');
+assert.equal(ctx.CV.logic.save.seaLevel(gp),2);assert.equal(game.state.state,'sail');
+meetFish();assert.equal(game.state.wish.name,'Làm bà lớn');
+assert.doesNotMatch(game.state.wish.cost,/cuốn/);
+game.answerWish(true);assert.equal(gp.wishes,4);assert.equal(family.ending,null);
+meetFish();assert.match(game.state.wish.cost,/cuốn/);
+game.answerWish(false);assert.equal(family.ending,null);
+meetFish();wish.firstChild.onclick();meetFish();assert.match(game.state.wish.cost,/chòi lá/);
+game.answerWish(true);assert.equal(family.ending,'choi-la');assert.equal(family.debt,160);
+game.restart();game.prog().wishes=3;game.prog().goldenCaught=4;
+game.state.state='wish';game.state.wish={name:'Làm bà lớn'};
+game.answerWish(true);home.update();assert.equal(game.prog().family.ending,'mat-bong');
 const keepBest=game.prog().bestDays;
 const refresh=()=>{const f=game.prog().family;f.pendingEvent=null;f.atHome=false;home.update();f.atHome=true;home.update();};
 // At low affection the unspent penalty becomes fatigue. A meal breaks the streak.

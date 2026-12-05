@@ -147,6 +147,42 @@
     }
   };
 
+  // Vực Sâu: bảng màu riêng, tối và trầm hơn (Bm làm chủ, ít nốt cao), nhịp chậm
+  var DEEP = {
+    bpm: 40,
+    padCutoff: 420,
+    padGain: 0.125,
+    pianoProb: 0.36,
+    silkProb: 0.22,
+    noteCeil: 66,
+    chords: [
+      'Bm11', 'Em9', 'Bm9', 'Gmaj7',
+      'Fsm7', 'Em7', 'Asus2', 'Bm9',
+      'Bm11', 'Gmaj7', 'Em9', 'Fsm7',
+      'Bm9', 'Em7', 'Asus2', 'Bm11'
+    ],
+    cells: [
+      [[0, 54, 5.0]],
+      [],
+      [[2, 57, 4.5]],
+      [[5, 50, 4.0]],
+      [[0, 52, 5.5], [5, 54, 4.0]],
+      [],
+      [[3, 49, 4.4]],
+      [[1, 47, 6.0]]
+    ]
+  };
+
+  // Màu riêng từng cảnh: nhân nhịp, mật độ, và tỉ lệ dùng tiếng đàn tranh / đàn bầu / sáo trúc
+  //  home: ấm, nhiều đàn tranh và đàn bầu; bay: như cũ, lác đác đàn tranh; open: thưa, rộng, sáo trúc xa;
+  //  deep: bảng hợp âm tối riêng, đàn bầu luyến trầm.
+  var SCENES = {
+    home: { bpm: 0.94, piano: 1.0, silk: 1.15, zither: 0.8, bau: 0.55, flute: 0.12, cut: 1.0 },
+    bay:  { bpm: 1.0,  piano: 1.0, silk: 1.0,  zither: 0.5, bau: 0.18, flute: 0.2,  cut: 1.0 },
+    open: { bpm: 0.9,  piano: 0.55, silk: 0.6, zither: 0.35, bau: 0.12, flute: 0.5, cut: 1.1 },
+    deep: { bpm: 1.0,  piano: 1.0, silk: 1.0,  zither: 0.3, bau: 0.45, flute: 0.18, cut: 0.85 }
+  };
+
   // Nét chuông ngọc trầm ấm khi Quầng sáng Cá Vàng xuất hiện (giới hạn <= D5 = 587 Hz)
   var HALO_CELLS = [
     [[0, 62, 2.5], [3, 66, 2.5], [5, 69, 3.2]],
@@ -168,6 +204,103 @@
     var padLP = null, padLP2 = null, padGain = null, padVoices = [], subOsc = null, subGain = null;
     var silkCache = Object.create(null);
     var hammerBuf = null;
+    // Tiếng nhạc cụ thu thật (đàn tranh/đàn koto, sáo trúc), nạp sau từ 60-audio.js; chưa có thì dùng tiếng tổng hợp
+    var SAMPLE_ROOT = { zither: [57, 60], flute: [55.13, 64.82] };
+    var samples = Object.create(null);
+
+    function profNow() {
+      var base = state.scene === 'deep' ? DEEP : (PERIODS[state.period] || PERIODS.dawn);
+      var sc = SCENES[state.scene] || SCENES.bay;
+      var nightDeep = state.scene === 'deep' && state.period === 'night' ? 0.7 : 1;
+      return {
+        bpm: base.bpm * sc.bpm,
+        padCutoff: base.padCutoff * sc.cut,
+        padGain: base.padGain,
+        pianoProb: base.pianoProb * sc.piano * nightDeep,
+        silkProb: base.silkProb * sc.silk * nightDeep,
+        noteCeil: base.noteCeil,
+        chords: base.chords,
+        cells: base.cells,
+        sc: sc
+      };
+    }
+
+    function sampleVoice(name, t, midi, vel, panVal, o) {
+      var sm = samples[name];
+      if (!sm || !ctx) return false;
+      var roots = SAMPLE_ROOT[name], best = 0;
+      for (var i = 1; i < roots.length; i++) if (Math.abs(midi - roots[i]) < Math.abs(midi - roots[best])) best = i;
+      var rate = Math.pow(2, (midi - roots[best]) / 12);
+      var sl = sm.slices[best];
+      var len = Math.min(sl[1] / rate, o.maxDur || 4);
+      var src = ctx.createBufferSource();
+      src.buffer = sm.buf;
+      src.playbackRate.setValueAtTime(rate, t);
+      var flt = ctx.createBiquadFilter();
+      flt.type = 'lowpass';
+      flt.frequency.setValueAtTime(o.lp || 2000, t);
+      flt.Q.setValueAtTime(0.5, t);
+      var g = ctx.createGain(), atk = o.atk || 0.006, peak = vel * (o.gain || 0.17);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(peak, t + atk);
+      g.gain.setValueAtTime(peak, t + Math.max(atk + 0.01, len * 0.55));
+      g.gain.exponentialRampToValueAtTime(0.0004, t + len);
+      src.connect(flt);
+      flt.connect(g);
+      if (panVal && ctx.createStereoPanner) {
+        var pn = ctx.createStereoPanner();
+        pn.pan.setValueAtTime(clamp(panVal, -0.6, 0.6), t);
+        g.connect(pn);
+        pn.connect(weatherGain);
+      } else {
+        g.connect(weatherGain);
+      }
+      src.start(t, sl[0]);
+      src.stop(t + len + 0.05);
+      return true;
+    }
+
+    // Đàn bầu (tổng hợp): âm bội tròn, vào nốt luyến từ dưới lên, rung dần rồi buông xuống nhẹ
+    function playBau(t, midi, dur, vel, panVal) {
+      var m = clamp(midi | 0, 50, 69);
+      var f = mtof(m), d = clamp(dur, 1.4, 5.0);
+      var o1 = ctx.createOscillator(), o2 = ctx.createOscillator(), g2 = ctx.createGain();
+      var lfo = ctx.createOscillator(), lg1 = ctx.createGain(), lg2 = ctx.createGain();
+      var flt = ctx.createBiquadFilter(), g = ctx.createGain();
+      o1.type = 'sine'; o2.type = 'sine';
+      o1.frequency.setValueAtTime(f * 0.89, t);
+      o1.frequency.exponentialRampToValueAtTime(f, t + 0.24);
+      o1.frequency.setValueAtTime(f, t + d * 0.78);
+      o1.frequency.exponentialRampToValueAtTime(f * 0.94, t + d);
+      o2.frequency.setValueAtTime(f * 1.78, t);
+      o2.frequency.exponentialRampToValueAtTime(f * 2, t + 0.24);
+      o2.frequency.setValueAtTime(f * 2, t + d * 0.78);
+      o2.frequency.exponentialRampToValueAtTime(f * 1.88, t + d);
+      g2.gain.value = 0.16;
+      lfo.frequency.value = 5.3;
+      lg1.gain.setValueAtTime(0, t);
+      lg1.gain.linearRampToValueAtTime(0, t + 0.45);
+      lg1.gain.linearRampToValueAtTime(f * 0.013, t + 1.1);
+      lg2.gain.setValueAtTime(0, t);
+      lg2.gain.linearRampToValueAtTime(0, t + 0.45);
+      lg2.gain.linearRampToValueAtTime(f * 0.026, t + 1.1);
+      lfo.connect(lg1); lg1.connect(o1.frequency);
+      lfo.connect(lg2); lg2.connect(o2.frequency);
+      flt.type = 'lowpass';
+      flt.frequency.value = Math.min(1700, f * 4);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(vel * 0.12, t + 0.05);
+      g.gain.setTargetAtTime(vel * 0.07, t + 0.1, d * 0.3);
+      g.gain.setTargetAtTime(0.0001, t + d * 0.8, d * 0.06);
+      o1.connect(flt); o2.connect(g2); g2.connect(flt); flt.connect(g);
+      if (panVal && ctx.createStereoPanner) {
+        var pn = ctx.createStereoPanner();
+        pn.pan.value = clamp(panVal, -0.5, 0.5);
+        g.connect(pn); pn.connect(weatherGain);
+      } else g.connect(weatherGain);
+      o1.start(t); o2.start(t); lfo.start(t);
+      o1.stop(t + d + 0.1); o2.stop(t + d + 0.1); lfo.stop(t + d + 0.1);
+    }
 
     var state = {
       mood: 'calm',
@@ -182,6 +315,7 @@
       paused: false,
       muted: false,
       volume: 0.32,          // Giữ giai điệu nghe rõ trên loa nhỏ.
+      scene: 'bay',
       weatherMix: 1.0,       // 1 = trời đẹp phát nhạc đầy đủ, 0 = mưa/bão tắt nhạc hoàn toàn
       firstFrame: true
     };
@@ -471,7 +605,7 @@
     }
 
     function scheduleStep(t) {
-      var prof = PERIODS[state.period] || PERIODS.dawn;
+      var prof = profNow();
       var chapter = Math.floor(sched.bar / 16) % 4; // 4 chương biến tấu dài (> 5 phút)
 
       if (sched.step === 0) {
@@ -508,7 +642,31 @@
         var pickIdx = (step + sched.bar * 2 + (nextRand() * 3 | 0)) % pool.length;
         var sMidi = Math.min(prof.noteCeil, pool[pickIdx]);
         var pan = ((pickIdx % 2) * 2 - 1) * 0.28;
-        playSilkPluck(nt, sMidi, (0.48 + nextRand() * 0.22) * fightDuck * (state.halo ? 0.65 : 1), pan);
+        var sv = (0.48 + nextRand() * 0.22) * fightDuck * (state.halo ? 0.65 : 1);
+        var zm = sMidi < 52 ? sMidi + 12 : sMidi;
+        if (samples.zither && nextRand() < prof.sc.zither) {
+          // Đàn tranh: thỉnh thoảng vuốt nốt luyến (gảy nốt dưới rồi nốt chính)
+          if (nextRand() < 0.3) sampleVoice('zither', nt, zm - 2, sv * 0.55, pan, { maxDur: 0.5 });
+          sampleVoice('zither', nt + (nextRand() < 0.3 ? 0.11 : 0), zm, sv, pan, { maxDur: 3.4 });
+        } else {
+          playSilkPluck(nt, sMidi, sv, pan);
+        }
+      }
+
+      // 2b. Đàn bầu luyến một nốt dài (chủ yếu ở nhà và Vực Sâu)
+      if (step === 4 && sched.bar % 4 === 1 && !state.halo && nextRand() < prof.sc.bau) {
+        var bpool = ch.notes, bm = bpool[(sched.bar + 3) % bpool.length];
+        while (bm < 55) bm += 12;
+        while (bm > 67) bm -= 12;
+        playBau(nt, bm, e * 6, 0.85 * fightDuck, 0.2);
+      }
+
+      // 2c. Sáo trúc ngân xa (Khơi xa nhiều nhất), chỉ khi đã có tiếng sáo thu thật
+      if (samples.flute && step === 1 && sched.bar % 4 === 2 && !state.halo && nextRand() < prof.sc.flute) {
+        var fpool = ch.notes, fm = fpool[(sched.bar * 5 + 2) % fpool.length];
+        while (fm < 57) fm += 12;
+        while (fm > 69) fm -= 12;
+        sampleVoice('flute', nt, fm, 0.9 * fightDuck, -0.25, { atk: 0.28, gain: 0.13, lp: 2100, maxDur: 3.6 });
       }
 
       // 3. Giai điệu Felt Piano thư giãn thưa thoáng (chừa nhiều ô nghỉ cho tiếng sóng biển thở)
@@ -631,6 +789,7 @@
           if (ext.wishes !== undefined) state.wishes = Math.max(0, ext.wishes | 0);
           if (ext.fighting !== undefined) state.fighting = !!ext.fighting;
           if (ext.paused !== undefined) state.paused = !!ext.paused;
+          if (ext.scene && SCENES[ext.scene]) state.scene = ext.scene;
           if (ext.halo !== undefined) api.setHalo(ext.halo, ext.haloProximity);
           else if (ext.haloProximity !== undefined) state.haloProximity = clamp(+ext.haloProximity || 0, 0, 1);
         }
@@ -653,8 +812,8 @@
           weatherGain.gain.setTargetAtTime(Math.max(0, state.weatherMix), now, 0.25);
         }
         if (padLP && state.weatherMix < 0.85) {
-          var profNow = PERIODS[state.period] || PERIODS.dawn;
-          var dynCut = clamp(profNow.padCutoff * (0.35 + 0.65 * state.weatherMix), 200, 820);
+          var pNow = profNow();
+          var dynCut = clamp(pNow.padCutoff * (0.35 + 0.65 * state.weatherMix), 200, 820);
           padLP.frequency.setTargetAtTime(dynCut, now, 0.45);
         }
 
@@ -672,6 +831,10 @@
         }
       },
 
+      setSample: function (name, buf, slices) {
+        if (SAMPLE_ROOT[name] && buf && slices) samples[name] = { buf: buf, slices: slices };
+      },
+
       bindTW: function (TW) {
         if (!TW || !TW.audio || TW.audio._wishMusicBound) return false;
         TW.audio._wishMusicBound = true;
@@ -682,8 +845,10 @@
       },
 
       info: function () {
-        var prof = PERIODS[state.period] || PERIODS.dawn;
+        var prof = profNow();
         return {
+          scene: state.scene,
+          samples: Object.keys(samples),
           attached: !!ctx,
           mood: state.mood,
           nextMood: state.nextMood,
