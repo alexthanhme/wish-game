@@ -371,11 +371,6 @@
       doc.documentElement.lang = current;
       const slogan = t('Ông lão đánh cá và người vợ đẹp');
       doc.title = 'Wish · ' + slogan;
-      const logo = doc.querySelector('#tw-loading svg');
-      if (logo) {
-        logo.querySelector('title').textContent = doc.title;
-        const line=logo.querySelector('text');if(line)line.textContent=slogan;
-      }
       const warning = doc.getElementById('tw-nogl');
       if (warning) warning.textContent = t('Máy này chưa bật WebGL2 nên chưa ra khơi được. Hãy thử trình duyệt Chrome hoặc Safari bản mới.');
     }

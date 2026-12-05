@@ -140,13 +140,12 @@
 
       // ---- đo và tự chỉnh độ phân giải ----
       TW.stats.frames++;
-      if (TW.stats.frames === 2 && loading) { loading.classList.add('w-start');
-        let sloganBox=null;
-        if(typeof TW.sloganSVG==='function'){const text=loading.querySelector('svg text');if(text){sloganBox=document.createElement('div');sloganBox.innerHTML=TW.sloganSVG({lang:CV.i18n.lang()});if(sloganBox.firstElementChild){text.remove();loading.appendChild(sloganBox);}else sloganBox=null;}}
-        const btn=document.createElement('button');btn.className='k-btn k-pri w-go';btn.textContent=CV.i18n.lang()==='vi'?'Chạm để ra khơi':'Tap to set sail';loading.appendChild(btn);btn.focus({preventScroll:true});
+      if (TW.stats.frames === 2 && loading) {
+        const controls=loading.querySelector('.w-launch-controls');
+        const btn=document.createElement('button');btn.className='k-btn k-pri w-go';btn.textContent=CV.i18n.lang()==='vi'?'Chạm để ra khơi':'Tap to set sail';controls.appendChild(btn);
         const langBar=document.createElement('div');langBar.className='w-langs';
         const langBtns=[['vi','Tiếng Việt'],['en','English']].map(([code,label])=>{const b=document.createElement('button');b.textContent=label;b.onclick=ev=>{ev.stopPropagation();CV.i18n.set(code);};langBar.appendChild(b);return [code,b];});
-        const markLang=lang=>langBtns.forEach(([code,b])=>b.setAttribute('aria-pressed',String(code===lang)));markLang(CV.i18n.lang());loading.appendChild(langBar);
+        const markLang=lang=>langBtns.forEach(([code,b])=>b.setAttribute('aria-pressed',String(code===lang)));markLang(CV.i18n.lang());controls.appendChild(langBar);
         // 05/12 (anh Thanh): Android có nút toàn màn hình; iPhone không cho trang web toàn màn hình nên gợi ý thêm vào Màn hình chính
         // (thẻ apple-mobile-web-app-capable trong build.mjs giúp mở ra không còn thanh trình duyệt).
         const docEl=document.documentElement,standalone=navigator.standalone||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches;
@@ -158,10 +157,13 @@
           fsBtn.onclick=ev=>{ev.stopPropagation();const req=docEl.requestFullscreen||docEl.webkitRequestFullscreen;
             try{const p=req.call(docEl,{navigationUI:'hide'});if(p&&p.then)p.then(()=>{try{screen.orientation?.lock?.('portrait')?.catch?.(()=>{});}catch(e){}}).catch(()=>{});}catch(e){}};
           document.addEventListener('fullscreenchange',()=>{fsBtn.hidden=!!document.fullscreenElement;});
-          loading.appendChild(fsBtn);
-        }else if(!standalone&&/iPhone|iPad|iPod/.test(navigator.userAgent)){a2hs=document.createElement('div');a2hs.className='w-a2hs';a2hs.textContent=a2hsLabel(CV.i18n.lang());loading.appendChild(a2hs);}
-        const offLang=CV.i18n.onChange&&CV.i18n.onChange(lang=>{if(loading.hidden)return;if(sloganBox&&typeof TW.sloganSVG==='function')sloganBox.innerHTML=TW.sloganSVG({lang});btn.textContent=lang==='vi'?'Chạm để ra khơi':'Tap to set sail';markLang(lang);if(fsBtn)fsBtn.innerHTML=fsLabel(lang);if(a2hs)a2hs.textContent=a2hsLabel(lang);});
-        loading.onclick=()=>{TW.analytics.mark(TW.game.prog(),'start');TW.game.persist();TW.awaitStart=false;loading.hidden=true;loading.onclick=null;if(offLang)offLang();}; }
+          controls.appendChild(fsBtn);
+        }else if(!standalone&&/iPhone|iPad|iPod/.test(navigator.userAgent)){a2hs=document.createElement('div');a2hs.className='w-a2hs';a2hs.textContent=a2hsLabel(CV.i18n.lang());controls.appendChild(a2hs);}
+        const offLang=CV.i18n.onChange&&CV.i18n.onChange(lang=>{if(loading.hidden)return;btn.textContent=lang==='vi'?'Chạm để ra khơi':'Tap to set sail';markLang(lang);if(fsBtn)fsBtn.innerHTML=fsLabel(lang);if(a2hs)a2hs.textContent=a2hsLabel(lang);});
+        loading.onclick=()=>{TW.analytics.mark(TW.game.prog(),'start');TW.game.persist();TW.awaitStart=false;loading.hidden=true;loading.onclick=null;if(offLang)offLang();};
+        loading.classList.add('w-start');
+        btn.focus({preventScroll:true});
+      }
       if (rdt > 0.25) { acc = 0; accN = 0; slow = 0; } else { acc += rdt; accN++; }
       if (accN >= 15) {
         const ms = (acc / accN) * 1000; acc = 0; accN = 0;

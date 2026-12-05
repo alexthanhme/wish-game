@@ -53,6 +53,5 @@
   "src/wish/catch-photo.js",
   "src/wish/hud.js",
   "src/wish/ui.js",
-  "src/wish/slogan-svg.js",
   "src/wish/main.js"
 ]

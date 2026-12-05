@@ -11,12 +11,57 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const optionalStory = new Set(['src/wish/slogan-svg.js','src/data/events.js','src/data/endings.js']);
+const optionalStory = new Set(['src/data/events.js','src/data/endings.js']);
 const files = JSON.parse(readFileSync(join(root, 'tools/files.json'), 'utf8'))
   .filter(file => !optionalStory.has(file) || existsSync(join(root,file)));
 
 
 const logo = readFileSync(join(root, "docs/logo/wish-logo-c.svg"), "utf8").trim();
+const sloganText = {
+  vi: 'Ông lão đánh cá và người vợ đẹp',
+  en: 'The Old Fisherman and His Beautiful Wife'
+};
+const context = {TW:{}};context.window = context;
+vm.runInNewContext(readFileSync(join(root, 'src/wish/slogan-svg.js'), 'utf8'), context);
+const slogan = lang => context.TW.sloganSVG({lang}).replace('<svg ', '<svg x="0" y="135" width="440" height="54" ');
+const logoText = /<text\b[^>]*>[\s\S]*?<\/text>/;
+const brand = logo.replace(logoText, slogan('vi'));
+const brandEn = logo.replace(sloganText.vi, sloganText.en).replace(logoText, slogan('en'));
+const startSlogan = lang => {
+  const name = 'wish-slogan-' + lang;
+  return slogan(lang).replace('<svg ', '<svg class="' + name + '" ')
+    .replace(/<path d="([^"]+)" stroke="#103749"([^>]+)\/><path d="\1"([^>]+)\/>/,
+      '<defs><path id="' + name + '" d="$1"/></defs><use href="#' + name + '" stroke="#103749"$2/><use href="#' + name + '"$3/>');
+};
+const startLogo = logo.replace('<svg ', '<svg class="w-launch-logo" ')
+  .replace(/<title>.*?<\/title>/, '<title>Wish</title>')
+  .replace(logoText, startSlogan('vi') + startSlogan('en'));
+const startStyle = `
+html,body{margin:0;height:100%;background:#0a1424;overflow:hidden;overscroll-behavior:none}
+#tw-root{position:fixed;inset:0;overflow:hidden}
+#tw-canvas,#tw-star-jelly{position:absolute;inset:0;width:100%;height:100%;display:block}
+#tw-star-jelly{pointer-events:none}
+[hidden]{display:none!important}
+#tw-loading{position:absolute;inset:0;z-index:22;display:grid;place-items:center;box-sizing:border-box;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);text-align:center;background:linear-gradient(0deg,#14292866,transparent)}
+#tw-loading::before{content:'';position:absolute;inset:0;z-index:-1;background:#0a1424;transition:opacity .4s ease}
+#tw-loading.w-start::before{opacity:0}
+#tw-loading:not(.w-start):not([hidden])~#tw-canvas{visibility:hidden}
+.w-launch{--controls-space:186px;position:relative;width:min(84vw,440px);padding-bottom:var(--controls-space)}
+.w-launch-logo{display:block;width:100%;height:auto}
+.wish-slogan-en,:lang(en) .wish-slogan-vi{display:none}
+:lang(en) .wish-slogan-en{display:inline}
+.w-launch-controls{position:absolute;inset:calc(100% - var(--controls-space)) 0 auto;display:flex;flex-direction:column;align-items:center;opacity:0;visibility:hidden;transition:opacity .3s ease}
+.w-start .w-launch-controls{visibility:visible;opacity:1}
+.w-launch-wait{position:absolute;top:calc(100% - var(--controls-space) + 29px);left:calc(50% - 19px);width:38px;height:2px;border-radius:2px;background:#7fe3cf;opacity:.6}
+.w-start .w-launch-wait{visibility:hidden}
+@media(prefers-reduced-motion:no-preference){
+  .w-launch-wait{will-change:opacity;animation:w-launch-pulse 1s steps(5,end) infinite alternate}
+  @keyframes w-launch-pulse{from{opacity:.25}to{opacity:.8}}
+}
+@media(prefers-reduced-motion:reduce){
+  #tw-loading::before,.w-launch-controls{transition:none}
+}
+`;
 const head = `<!doctype html>
 <html lang="vi">
 <head>
@@ -48,21 +93,16 @@ const head = `<!doctype html>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&amp;display=swap" media="print" onload="this.media='all'">
-<style>
-html,body{margin:0;height:100%;background:#0a1424;overflow:hidden;overscroll-behavior:none}
+<style>${startStyle}</style>
+<style id="wish-game-style">
 #tw-root{--hud-edge:max(12px,calc(50vw - 310px));position:fixed;inset:0;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-#tw-canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-#tw-star-jelly{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #tw-root.w-star-jelly #tw-ui{opacity:0;visibility:hidden;pointer-events:none}
 #tw-root.w-star-jelly #tw-ui *{pointer-events:none}
 .w-star-memory{display:flex;align-items:center;gap:.65rem;margin:.75rem 0;padding:.65rem .8rem;border:1px solid #7fe9d866;border-radius:12px;background:linear-gradient(110deg,#1e535ab8,#162c4acc);color:#c8fff4;font-weight:700;text-align:left;box-shadow:inset 0 0 18px #81ffe617,0 2px 9px #091b2b88}
 .w-star-memory-icon{color:#ffe3a2;font-size:1.25em;text-shadow:0 0 10px #ffba56a8}
 #tw-ui{position:absolute;inset:0;pointer-events:none;text-shadow:0 1px 3px rgba(3,6,12,.85),0 0 12px rgba(3,6,12,.5)}
-#tw-loading,#tw-nogl{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#0a1424;color:#f0e6d2;font:600 20px system-ui,sans-serif;letter-spacing:.3em;text-align:center;padding:24px;transition:opacity .45s}
+#tw-nogl{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#0a1424;color:#f0e6d2;font:600 20px system-ui,sans-serif;letter-spacing:.3em;text-align:center;padding:24px;transition:opacity .45s}
 #tw-nogl{letter-spacing:0;font-weight:400;font-size:16px;z-index:60}
-#tw-loading svg{width:min(84vw,440px);height:auto;letter-spacing:normal}
-#tw-loading.tw-done{opacity:0}
-[hidden]{display:none!important}
 .w-mood{position:absolute;left:0;right:0;top:calc(62px + env(safe-area-inset-top,0px));text-align:center;font-size:13.5px;letter-spacing:.06em;opacity:0;transition:opacity .9s}
 .w-mood.w-show{opacity:.9}
 .w-hint{position:absolute;left:0;right:0;top:calc(86px + env(safe-area-inset-top,0px));text-align:center;font-weight:600;font-size:18px;padding:0 16px}
@@ -263,7 +303,6 @@ html,body{margin:0;height:100%;background:#0a1424;overflow:hidden;overscroll-beh
 #tw-ui.w-options-open #tw-top-actions :is(.w-housebtn,.w-book,.w-shop){visibility:visible;flex-direction:row;box-shadow:none;transform:none}#tw-top-actions :is(.w-housebtn,.w-book,.w-shop):before{width:20px;height:20px;flex:none}
 #tw-top-actions summary{cursor:pointer;line-height:44px;padding-left:12px;font:500 14px/44px system-ui;list-style:none;border-bottom:1px solid #ffffff19}#tw-top-actions summary::-webkit-details-marker{display:none}#tw-top-actions details[open] summary{color:#ffe29a}#tw-top-actions details{border-radius:8px}#tw-top-actions details[open]{background:#ffffff0d}#tw-top-actions details button,#tw-top-actions .w-rename{white-space:normal;overflow-wrap:anywhere;font-size:13px;min-height:44px}#tw-root #tw-top-actions .w-reset.w-confirm{background:#a2452f;color:#fff}#tw-top-actions details button:last-child{border-bottom:0}#tw-ui #tw-top-actions .w-menu-done{display:none}
 .w-brand{display:flex;align-items:center;justify-content:center;gap:8px}.w-brand>svg,.w-home .w-brand>svg{width:84px;height:auto}.w-domain{font:11px system-ui}
-#tw-loading.w-start{background:linear-gradient(0deg,#14292866,transparent);flex-direction:column;z-index:22;letter-spacing:0;pointer-events:auto}
 .w-start button{margin-top:20px;width:min(240px,72vw);min-height:48px;box-sizing:border-box;border:1px solid #fff8;border-radius:24px;padding:12px 20px;color:#fff;background:#163a40df;font:600 15px system-ui;cursor:pointer}
 .w-langs{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:min(240px,72vw);margin-top:12px}.w-start .w-langs button{width:100%;margin:0;min-height:44px;box-sizing:border-box;padding:0 12px;font:500 13px system-ui;background:#163a4088;border-color:#fff5;opacity:.75}.w-start .w-langs button[aria-pressed=true]{opacity:1;background:#2b6a70e6;border-color:#fffc}
 .w-home .w-logo,.w-brand .w-logo{width:78px;height:auto;display:block;margin:auto}.w-dialogue{white-space:pre-line;line-height:1.65}.w-gift-box{text-align:center;font-size:38px;color:#ffc55a;animation:wSpark 1.3s ease-out}.w-gift-box:before{content:'✧  ◇  ✧';display:block;animation:wLid 1.2s ease-out forwards}@keyframes wLid{from{transform:translateY(20px);opacity:0}to{transform:translateY(-4px);opacity:1}}@keyframes wSpark{50%{filter:drop-shadow(0 0 9px gold)}}.w-home .w-leaders{padding:12px;border-radius:10px;background:#0b232b}.w-leaders p{margin:4px 0}
@@ -417,10 +456,26 @@ html,body{margin:0;height:100%;background:#0a1424;overflow:hidden;overscroll-beh
 </head>
 <body>
 <div id="tw-root">
+<script>
+(() => {
+  const query = new URLSearchParams(location.search).get('lang');
+  let saved;
+  if (query !== 'vi' && query !== 'en') {
+    try { saved = JSON.parse(localStorage.getItem('wish.progress'))?.lang; } catch {}
+  }
+  if ((query === 'vi' || query === 'en' ? query : saved) === 'en') document.documentElement.lang = 'en';
+})();
+</script>
+<div id="tw-loading">
+  <div class="w-launch">
+    ${startLogo}
+    <span class="w-launch-wait" aria-hidden="true"></span>
+    <div class="w-launch-controls"></div>
+  </div>
+</div>
 <canvas id="tw-canvas"></canvas>
 <canvas id="tw-star-jelly" aria-hidden="true" hidden></canvas>
 <div id="tw-ui"></div>
-<div id="tw-loading">${logo}</div>
 <div id="tw-nogl" hidden>Máy này chưa bật WebGL2 nên chưa ra khơi được. Hãy thử trình duyệt Chrome hoặc Safari bản mới.</div>
 </div>
 
@@ -457,14 +512,24 @@ const { code: bundled } = await minify(raw.map(compactShaders).join('\n;\n'), {
 // Keep the standalone build usable offline, including browsers without DecompressionStream.
 const inflater = readFileSync(join(root,'tools/vendor/fflate-0.8.2.js'),'utf8');
 const license = readFileSync(join(root,'tools/vendor/fflate-LICENSE.txt'),'utf8');
-const style=head.match(/<style>([\s\S]*?)<\/style>/)[1];
-const compactHead=head.replace(style,'html,body{margin:0;background:#0a1424}');
-const cssBoot='document.querySelector("style").textContent='+JSON.stringify(style)+';\n';
-const packed = gzipSync(cssBoot+bundled,{level:9}).toString('base64');
-const boot = `const bytes=Uint8Array.from(atob('${packed}'),c=>c.charCodeAt(0));
-const script=document.createElement('script');
-script.textContent=new TextDecoder().decode(WishGzip.gunzipSync(bytes));
-document.body.appendChild(script);`;
+const style = head.match(/<style id="wish-game-style">([\s\S]*?)<\/style>/)[1];
+const compactHead = head.replace('<style id="wish-game-style">' + style, '<style id="wish-game-style">');
+const cssBoot = 'document.getElementById("wish-game-style").textContent=' + JSON.stringify(style) + ';\n';
+const packed = gzipSync(cssBoot + bundled, {level:9}).toString('base64');
+// Let the browser paint the launch screen before inflating and evaluating the game.
+const boot = `requestAnimationFrame(() => setTimeout(() => {
+  const base64='${packed}';
+  const bytes=typeof Uint8Array.fromBase64==='function' ? Uint8Array.fromBase64(base64) : decode(base64);
+  function decode(value) {
+    const binary=atob(value);
+    const data=new Uint8Array(binary.length);
+    for(let i=0;i<binary.length;i++) data[i]=binary.charCodeAt(i);
+    return data;
+  }
+  const script=document.createElement('script');
+  script.textContent=new TextDecoder().decode(WishGzip.gunzipSync(bytes));
+  document.body.appendChild(script);
+},0));`;
 const out = compactHead + '<script>/*' + license + '*/\n' + inflater + '\n' + boot + '\n</script>\n' + tail;
 mkdirSync(join(root, 'dist'), { recursive: true });
 writeFileSync(join(root, 'dist/index.html'), out);
@@ -498,15 +563,6 @@ mkdirSync(join(root,'dist/functions/api'),{recursive:true});
 mkdirSync(join(root,'dist/functions/lib'),{recursive:true});
 for(const file of ['api/scores.js','api/run.js','api/event.js','lib/run.js','lib/fish.js','lib/name-rule.js'])
   copyFileSync(join(root,'functions',file),join(root,'dist/functions',file));
-let brand=logo, brandEn=logo.replaceAll('Ông lão đánh cá và người vợ đẹp','The Old Fisherman and His Beautiful Wife');
-if(files.includes('src/wish/slogan-svg.js')){
-  const context={TW:{}};context.window=context;
-  vm.runInNewContext(readFileSync(join(root,'src/wish/slogan-svg.js'),'utf8'),context);
-  const sloganVi=context.TW.sloganSVG({lang:'vi'}).replace('<svg ','<svg x="0" y="135" width="440" height="54" ');
-  const sloganEn=context.TW.sloganSVG({lang:'en'}).replace('<svg ','<svg x="0" y="135" width="440" height="54" ');
-  brand=logo.replace(/<text\b[^>]*>[\s\S]*?<\/text>/,sloganVi);
-  brandEn=brandEn.replace(/<text\b[^>]*>[\s\S]*?<\/text>/,sloganEn);
-}
 for(const assets of ['assets','dist/assets']){
   writeFileSync(join(root,assets,'wish-logo.svg'),brand);
   writeFileSync(join(root,assets,'wish-logo-en.svg'),brandEn);
