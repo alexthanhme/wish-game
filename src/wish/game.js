@@ -31,7 +31,7 @@
   function go(state) { G.state = state; G.t = 0; }
 
   const tornado = TW.tornado = {phase:'off',x:0,z:0,dist01:1,t:0,dur:0};
-  const preview=!!TW.sharkScene || ['tornado','event','goldglow'].some(key=>TW.q.has(key));
+  const preview=!!TW.sharkScene || TW.starJelly?.preview || ['tornado','event','goldglow'].some(key=>TW.q.has(key));
   let forceTornado = TW.q.has('tornado');
   function badDay(h) {
     if(h.forecastDay!==h.day){
@@ -65,7 +65,7 @@
       }
     }
   }
-  function blocked(){return G.menu || TW.seaEvents.busy() || ['warn','chase'].includes(tornado.phase);}
+  function blocked(){return G.state === 'star-jelly' || G.menu || TW.seaEvents.busy() || ['warn','chase'].includes(tornado.phase);}
   function windWarning(){
     const audio=TW.audio?.raw?.();
     if(!audio)return;
@@ -295,6 +295,16 @@
 
   function update(dt) {
     if (TW.awaitStart || TW.sharkScene || G.photo || prog.family.atHome) return;
+    if (G.state === 'star-jelly') {
+      if (!TW.starJelly.advance(dt)) {
+        const pending = G.pending;
+        G.pending = null;
+        if (pending) openShow(pending);
+        else reelIn();
+      }
+      return;
+    }
+    if (G.state === 'sail' && TW.starJelly.takePreview()) { startStarJelly(); return; }
     const h = prog.family;
     const before = h.hour;
     const reading = G.panel || G.state === 'show' || G.state === 'wish';
@@ -399,6 +409,9 @@
       }
       if (f.done) {
         if (f.done === 'landed' && G.cast.sharkBite) f.done = 'shark';
+        const discoverJelly = !preview && f.done === 'landed' && !G.tutStep &&
+          !G.inHalo && !f.legend && G.cast.fish.rarity !== 'golden' &&
+          TW.starJelly.shouldAppear(prog);
         if (G.tutStep) finishTutorial();
         rig.fighting = false; rig.tell = null; rig.tension = 0; rig.pull = 0; rig.grace = false; sd.a = 0;
         if (f.done === 'landed' && f.perfect) {
@@ -420,7 +433,7 @@
           const coins = golden ? 0 : Math.max(1, Math.round((fish.sellPrice || 1) * mult * (f.perfect ? 1.5 : 1)));
           G.pending = { fish, mutant, perfect: f.perfect, weightKg: G.cast.weightKg, lengthCm: cmVal, isNew: !old, record: !!old && G.cast.weightKg > old.bestKg, coins: coins * TW.seaEvents.price(h) };
           // Hiệu ứng cá phá mặt nước vọt lên: cột nước, bọt trắng loang rộng, giọt văng & đốm sáng cho cá hiếm/cá vàng
-          TW.safe('fx.breach', () => {
+          if (!discoverJelly) TW.safe('fx.breach', () => {
             const bx = TW.boat.bobber.wx, by = TW.boat.bobber.wy + 0.06, bz = TW.boat.bobber.wz;
             const szK = TW.clamp((cmVal - 10) / 95, 0.15, 1.15);
             if (TW.fx && TW.fx.emit) {
@@ -432,7 +445,11 @@
             }
             if (TW.ocean && TW.ocean.addWake) TW.ocean.addWake(bx, bz, 1.0, 1.5 + szK * 1.2);
           });
-          G.caught++; play('fishThrash', G.cast.weightKg); setTimeout(() => play('landed'), 160); buzz(50); record(G.cast,f.perfect); if (golden) { prog.goldenCaught++; h.goldCatchDay = h.day; h.haloDay = h.day; } if (prog && !golden) {const zn=CV.logic.zones.current(prog);prog.family.basket.push((mutant ? [fish.id,f.perfect?"gold":"",mutant,mult].join(":") : fish.id+(f.perfect?":gold":""))+(zn>0?':z'+zn:''));} persist();
+          G.caught++;
+          if (!discoverJelly) { play('fishThrash', G.cast.weightKg); setTimeout(() => play('landed'), 160); buzz(50); }
+          record(G.cast,f.perfect); if (golden) { prog.goldenCaught++; h.goldCatchDay = h.day; h.haloDay = h.day; } if (prog && !golden) {const zn=CV.logic.zones.current(prog);prog.family.basket.push((mutant ? [fish.id,f.perfect?"gold":"",mutant,mult].join(":") : fish.id+(f.perfect?":gold":""))+(zn>0?':z'+zn:''));}
+          if (discoverJelly) prog.starJellySeen = true;
+          persist();
           G.msg = ''; if (G.inHalo) haloEnd();
         } else if (f.done === 'snapped') { G.lost++; play('snap'); buzz(200); G.msg = 'Đứt dây'; }
         else if (f.done === 'shark') { G.lost++; play('snap'); buzz(200); G.msg = CV.i18n.lang() === 'en' ? 'A shark snatched it off the hook!' : 'Cá mập đớp mất con cá!'; }
@@ -444,7 +461,8 @@
         }
         if (G.inHalo) haloEnd();
         TW.emit('catch', G.last);
-        go('result');
+        if (discoverJelly) startStarJelly();
+        else go('result');
       }
     } else if (G.state === 'result') {
       if (rig.landed) { rig.landed.t += dt; if (G.t > 1.0 && G.pending) { const p = G.pending; G.pending = null; openShow(p); } }
@@ -454,12 +472,21 @@
     }
   }
 
+  function startStarJelly() {
+    reelIn();
+    stick.sx = stick.sy = input.mx = input.mz = 0;
+    input.anchored = true;
+    TW.starJelly.start();
+    go('star-jelly');
+  }
+
   // Ống kính: lúc chèo nhìn từ sau lưng, lúc câu nhìn 3/4 từ trên xuống để thấy cả thuyền lẫn phao.
   function camera(dt) {
     if (TW.sharkScene) { TW.sharkScene.camera(); return; }
     const b = S.boat, c = S.cam;
     if (!cam.init) { cam.init = true; cam.yaw = b.heading; cam.x = b.x; cam.y = b.y; cam.z = b.z; }
-    const fishing = G.state !== 'sail';
+    const cinematic = TW.starJelly.active();
+    const fishing = G.state !== 'sail' && !cinematic;
     cam.fishK = TW.damp(cam.fishK, fishing ? 1 : 0, 2.4, dt);
     if (!fishing) cam.yaw += TW.wrapAngle(b.heading - cam.yaw) * (1 - Math.exp(-dt * 1.3));
     cam.x = TW.damp(cam.x, b.x, 5, dt); cam.z = TW.damp(cam.z, b.z, 5, dt); cam.y = TW.damp(cam.y, b.y, 1.5, dt);
@@ -482,6 +509,7 @@
     if(tornado.phase==='chase')c.pos[0]+=.12*(1-tornado.dist01)*Math.sin(S.time*43);
     c.target[0] = cam.x + fx * ahead; c.target[1] = cam.y + ty; c.target[2] = cam.z + fz * ahead;
     c.fov = portrait ? 60 : 48; c.near = 0.25;
+    if (cinematic) TW.starJelly.camera(c, cam.yaw, b);
   }
 
   function init() {
@@ -552,9 +580,9 @@
   TW.game = { tally, tallyReset, init, update, camera, input, rig, stick, state: G, tap, halo, view, buy, price, answerWish, canWishFamily, fishTable,
     blocked, spendSeaTime, strength:()=>prog.family.stamina,
     prog() { return prog; }, pack, persist,
-    dock() { tornado.phase='off'; delete prog.family.race; TW.seaEvents.hide(); rig.escape=null; reelIn(); haloEnd(); stick.sx = stick.sy = input.mx = input.mz = 0; input.anchored = true; G.panel = false; TW.emit('panel', false); G.wish = null; go('home'); },
+    dock() { TW.starJelly.stop(); tornado.phase='off'; delete prog.family.race; TW.seaEvents.hide(); rig.escape=null; reelIn(); haloEnd(); stick.sx = stick.sy = input.mx = input.mz = 0; input.anchored = true; G.panel = false; TW.emit('panel', false); G.wish = null; go('home'); },
     depart() { const h=prog.family;h.baitActive=h.baitReady||h.baitUntil>=h.day;h.baitReady=false; go('sail'); },
-    restart() { tallyReset();
+    restart() { TW.starJelly.stop(); tallyReset();
       const old = prog; prog = Object.assign(CV.logic.save.fresh(), { lang: old.lang, journal: old.journal, escapedTornado: old.escapedTornado, tutorialSeen: false, bestDays: old.bestDays, endings: old.endings });
       TW.rankings.begin(prog);
       TW.seaEvents.hide();rig.escape=null;haloEnd();tornado.phase='off';G.menu=false;G.caught = G.lost = G.dry = 0; G.show = G.wish = G.pending = null; G.tutStep = 1; paddleSeconds = 0; tutorialReplay = true; reelIn(); persist();

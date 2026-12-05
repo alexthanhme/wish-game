@@ -27,7 +27,7 @@ const storage = {getItem:key=>saved.get(key) ?? null,setItem:(key,value)=>saved.
 const ctx = vm.createContext({ crypto, setTimeout, clearTimeout, localStorage:storage,navigator:{language:'vi-VN'}, document: {body:new Element(),querySelector:()=>new Element(),createElement: () => new Element()}, URLSearchParams, performance });
 vm.runInContext(readFileSync(new URL('../functions/lib/name-rule.js',import.meta.url),'utf8'),ctx);
 ctx.window = ctx;
-for (const file of ['core/ns','data/i18n','data/fish','data/zones','logic/save','wish/game','wish/sea-events','logic/events','wish/art','wish/story','wish/leaderboard','wish/stages','wish/home','data/palette','wish/ui']) {
+for (const file of ['core/ns','data/i18n','data/fish','data/zones','logic/save','wish/game','wish/star-jelly','wish/sea-events','logic/events','wish/art','wish/story','wish/leaderboard','wish/stages','wish/home','data/palette','wish/ui']) {
   if (file === 'wish/game') {
     vm.runInContext(readFileSync(new URL('../src/logic/reel.js',import.meta.url),'utf8'),ctx);
     ctx.TW = {state:{},q:new URLSearchParams(),emit(){},boat:{rest:{}}};
@@ -39,6 +39,21 @@ for (const file of ['core/ns','data/i18n','data/fish','data/zones','logic/save',
 }
 const {game,home} = ctx.TW;
 const journey=ctx.CV.logic.save.fresh();
+const jelly = ctx.TW.starJelly;
+assert.equal(jelly.shouldAppear(journey, () => assert.fail('Day one must not roll')), false);
+journey.family.day = 2;
+assert.equal(jelly.shouldAppear(journey, () => .007999), true);
+assert.equal(jelly.shouldAppear(journey, () => .008), false);
+Object.assign(journey, {rod: 5, line: 5, dryStreak: 100});
+Object.assign(journey.family, {baitActive: true, boosts: {bite: 10, price: 10}});
+assert.equal(jelly.shouldAppear(journey, () => .007999), true);
+assert.equal(jelly.shouldAppear(journey, () => .008), false);
+journey.starJellySeen = true;
+ctx.CV.logic.save.save(journey, storage);
+assert.equal(jelly.shouldAppear(ctx.CV.logic.save.load(storage), () => assert.fail('Already seen must not roll')), false);
+storage.setItem('wish.progress', JSON.stringify({version: 1}));
+assert.equal(ctx.CV.logic.save.load(storage).starJellySeen, false);
+saved.clear();
 assert.equal(ctx.TW.story.act(journey),1);journey.goldenCaught=1;assert.equal(ctx.TW.story.act(journey),2);
 journey.family.day=15;assert.equal(ctx.TW.story.act(journey),3);
 journey.family.flags.temple=true;assert.equal(ctx.TW.story.conclusion(journey,'village'),'ca-xom');
@@ -97,6 +112,9 @@ for(const [day,id] of [[1,'a'],[2,'a'],[3,'b'],[4,'a']]){
 saved.clear();
 ctx.TW.data.events=[];
 game.init();
+game.prog().starJellySeen = true;
+game.restart();
+assert.equal(ctx.CV.logic.save.load(storage).starJellySeen, false);
 const ui=new Element(), wish=new Element();
 const overlay=new Element();
 home.init(ui,wish,overlay);
@@ -332,6 +350,40 @@ game.actionDown(); game.update(.016);
 assert.equal(h.atHome,false);
 h.hour=23.75;game.spendSeaTime(1.25);
 assert.equal(h.day,2);assert.equal(h.hour,1);
+{
+  const get = ctx.document.getElementById;
+  const overlay = new Element();
+  overlay.parentElement = new Element();
+  const hudElement = new Element();
+  ctx.document.getElementById = id => id === 'tw-star-jelly' ? overlay : id === 'tw-ui' ? hudElement : get(id);
+  ctx.matchMedia = () => ({matches: false});
+  const shouldAppear = jelly.shouldAppear;
+  jelly.shouldAppear = progress => shouldAppear(progress, () => 0);
+  // Complete an ordinary catch through the same result path used by the game.
+  game.state.state = 'fight';
+  game.state.fight = {...fight, done: 'landed', perfect: false, legend: false};
+  game.state.cast = {fish: ctx.CV.data.fish.find(f => f.id === 'ca-nuc'), weightKg: .6};
+  const coins = game.prog().coins, basketSize = h.basket.length;
+  game.update(.016);
+  assert.equal(game.state.state, 'star-jelly');
+  assert.equal(ctx.CV.logic.save.load(storage).starJellySeen, true);
+  assert.equal(hudElement.inert, true);
+  assert.equal(h.basket.length, basketSize + 1);
+  assert.equal(game.prog().coins, coins);
+  const time = h.hour;
+  game.actionDown();
+  game.setStick(1, 1, true);
+  game.update(6.4);
+  game.setStick(0, 0, false);
+  assert.equal(game.state.state, 'show');
+  assert.equal(game.state.show.fish.id, 'ca-nuc');
+  assert.equal(h.hour, time);
+  assert.equal(hudElement.inert, false);
+  ctx.document.getElementById = get;
+  jelly.shouldAppear = shouldAppear;
+  game.update(.95);
+  game.actionDown();
+}
 home.enter();currentUI=hud;press('Nhịn');press('Sang ngày');
 assert.equal(h.day,2);assert.equal(h.hour,5.5);
 game.restart();game.depart();game.state.tutStep=0;

@@ -524,6 +524,11 @@
     progress.setAttribute('aria-label',t('Loài đã câu')); stats.appendChild(progress);
     mk(stats,'w-ledger',P.coins+t(' xu')+' · '+P.wishes+t(' điều ước đã nhận'));
     if(P.escapedTornado)mk(stats,'w-ledger',t('Thoát vòi rồng'));
+    if (P.starJellySeen) {
+      const memory = mk(stats, 'w-star-memory');
+      mk(memory, 'w-star-memory-icon', '✦').setAttribute('aria-hidden', 'true');
+      mk(memory, 'w-star-memory-label', CV.i18n.lang() === 'vi' ? 'Đã gặp Sứa Ôm Sao' : 'Met the Star-Hugging Jellyfish');
+    }
     const filters=mk(p,'w-catalog-filters'), grid=mk(p,'w-catalog-grid'), footer=mk(p,'w-catalog-pages');
     const prev=button(footer,'', '‹',()=>draw(page-1));
     prev.setAttribute('aria-label',t('Trang trước'));

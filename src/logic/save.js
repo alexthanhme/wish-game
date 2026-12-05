@@ -7,7 +7,7 @@
   const retired = new Set(['Duyên mới bên bến nước', 'Lời ước lọt tai Nhã']);
   function fresh(packId = 'vinh-nha') {
     return { version: VERSION, lang: CV.i18n.lang(), packId, wishes: 0, calm: 0, coins: 8, rod: 0, line: 0,
-      boat: 'thuyen-thung', dryStreak: 0, tutorialSeen: false, journal: {}, bestDays: 0, endings: [],
+      boat: 'thuyen-thung', dryStreak: 0, tutorialSeen: false, starJellySeen: false, journal: {}, bestDays: 0, endings: [],
       runCatches:0, runGrams:0, rankEligible:true, goldenCaught: 0, family: { debt:debtRules.principal, interestDay:0, seaHours:0, stamina:1, request:null, seen:{}, flags:{}, pendingEvent:null, reply:null, reaction:0, day: 1, hour: 5.5, love: 70, house: 0, basket: [], atHome: false, meal: false, due: 0, ending: null, scene: "morning" } };
   }
   function normalize(value) {
@@ -16,6 +16,7 @@
     const state = Object.assign(fresh(), value, { version: VERSION });
     if (!['en','vi'].includes(state.lang)) state.lang = CV.i18n.lang();
     state.tutorialSeen = state.tutorialSeen === true;
+    state.starJellySeen = state.starJellySeen === true;
     for (const key of ['wishes', 'calm', 'coins', 'rod', 'line', 'dryStreak']) {
       if (!Number.isSafeInteger(state[key]) || state[key] < 0) throw new Error('Bản lưu sai trường ' + key);
     }

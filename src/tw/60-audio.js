@@ -1033,7 +1033,8 @@
       const paused = S.phase === 'paused';
       // Lúc ghì cá, nền biển lùi nhẹ để tiếng cá cắn / dây căng luôn nghe rõ
       const fightNow = !!(TW.game && TW.game.rig && TW.game.rig.fighting);
-      drive('amb.g', amb.gain, paused ? 0.32 : fightNow ? 0.7 : 0.92, fightNow ? 0.12 : 0.4);
+      const quiet = TW.starJelly?.quiet() || 0;
+      drive('amb.g', amb.gain, paused ? 0.32 : fightNow ? 0.7 : 0.92 - .55 * quiet, fightNow ? 0.12 : 0.4);
 
       // 6. Kích hoạt các sự kiện tự nhiên theo thời gian thực
       if (!paused) {

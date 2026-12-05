@@ -134,6 +134,7 @@
           safe('post.end', endScene);
         }
         safe('show.draw', TW.show && TW.show.draw);TW.catchPhoto.capture();   // màn khoe cá vẽ đè sau cùng
+        safe('starJelly.draw', TW.starJelly.draw);
       }
       if (warm) { S.flash = warm.flash; S.dawn = warm.dawn; S.rain = warm.rain; }
 

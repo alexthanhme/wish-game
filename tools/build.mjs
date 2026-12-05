@@ -52,6 +52,11 @@ const head = `<!doctype html>
 html,body{margin:0;height:100%;background:#0a1424;overflow:hidden;overscroll-behavior:none}
 #tw-root{--hud-edge:max(12px,calc(50vw - 310px));position:fixed;inset:0;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 #tw-canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#tw-star-jelly{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#tw-root.w-star-jelly #tw-ui{opacity:0;visibility:hidden;pointer-events:none}
+#tw-root.w-star-jelly #tw-ui *{pointer-events:none}
+.w-star-memory{display:flex;align-items:center;gap:.65rem;margin:.75rem 0;padding:.65rem .8rem;border:1px solid #7fe9d866;border-radius:12px;background:linear-gradient(110deg,#1e535ab8,#162c4acc);color:#c8fff4;font-weight:700;text-align:left;box-shadow:inset 0 0 18px #81ffe617,0 2px 9px #091b2b88}
+.w-star-memory-icon{color:#ffe3a2;font-size:1.25em;text-shadow:0 0 10px #ffba56a8}
 #tw-ui{position:absolute;inset:0;pointer-events:none;text-shadow:0 1px 3px rgba(3,6,12,.85),0 0 12px rgba(3,6,12,.5)}
 #tw-loading,#tw-nogl{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#0a1424;color:#f0e6d2;font:600 20px system-ui,sans-serif;letter-spacing:.3em;text-align:center;padding:24px;transition:opacity .45s}
 #tw-nogl{letter-spacing:0;font-weight:400;font-size:16px;z-index:60}
@@ -408,6 +413,7 @@ html,body{margin:0;height:100%;background:#0a1424;overflow:hidden;overscroll-beh
 <body>
 <div id="tw-root">
 <canvas id="tw-canvas"></canvas>
+<canvas id="tw-star-jelly" aria-hidden="true" hidden></canvas>
 <div id="tw-ui"></div>
 <div id="tw-loading">${logo}</div>
 <div id="tw-nogl" hidden>Máy này chưa bật WebGL2 nên chưa ra khơi được. Hãy thử trình duyệt Chrome hoặc Safari bản mới.</div>
