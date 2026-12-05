@@ -289,7 +289,7 @@ i18n.set('vi'); i18n.set('en');
 assert.equal(label('w-sheet-title'),'Journal · Home Bay');
 game.panel('shop');
 i18n.set('vi'); i18n.set('en');
-assert.equal(label('w-ptitle'),'Upgrades');
+assert.equal(label('w-sheet-title'),'Upgrades');
 assert.ok(hud.all().some(el => el.textContent === 'Level 1: green zone +16%, fish 4% heavier'));
 assert.ok(hud.all().some(el => el.textContent === 'Level 1: needle 10% slower, +1 miss allowed'));
 game.panel(false);

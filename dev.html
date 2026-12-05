@@ -293,8 +293,8 @@ html,body{margin:0;height:100%;background:#0a1424;overflow:hidden;overscroll-beh
 #tw-ui .w-halo-arrow{position:absolute;pointer-events:none;color:#ffd45d;font-size:22px;text-shadow:0 1px 4px #372400}
 #tw-ui .w-sub:not(:empty){top:64%;left:9%;right:9%;width:fit-content;margin:auto;padding:5px 10px;border-radius:8px;white-space:normal;text-align:center;color:#fff6dd;background:#11232dde}
 /* Wish record book and honours board */
-/* Leaderboard and journal share the glass, type and accent of the in-game HUD. */
-.w-rank, .w-panel.w-journal {
+/* Leaderboard, journal and upgrades share the glass, type and accent of the in-game HUD. */
+.w-rank, .w-panel:is(.w-journal, .w-gear) {
   box-sizing: border-box;
   inset: 0;
   width: 100%;
@@ -312,7 +312,7 @@ html,body{margin:0;height:100%;background:#0a1424;overflow:hidden;overscroll-beh
 }
 .w-rank { position: fixed; }
 .w-rank::backdrop { background: transparent; }
-.w-rank[open], .w-panel.w-journal.w-show { display: grid; place-items: center; }
+.w-rank[open], .w-panel:is(.w-journal, .w-gear).w-show { display: grid; place-items: center; }
 .w-sheet, .w-rank-name, .w-rank-toast {
   font: 500 14px/1.4 "Be Vietnam Pro", system-ui, sans-serif;
   text-shadow: none;
@@ -544,7 +544,7 @@ html,body{margin:0;height:100%;background:#0a1424;overflow:hidden;overscroll-beh
   max-width: calc(100% - 16px);
 }
 .w-journal-title { min-width: 0; flex: 1; }
-.w-journal > .w-sheet { height: min(100%, 648px); }
+.w-journal > .w-sheet { height: auto; max-height: min(100%, 648px); }
 .w-journal .w-sheet-title { font-size: clamp(17px, 5.5vw, 24px); overflow-wrap: anywhere; }
 .w-collection { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 3px 6px; margin-top: 6px; font-size: 12px; }
 .w-collection-label, .w-ledger { color: var(--c-ink2); }
@@ -609,6 +609,54 @@ button.w-specimen { cursor: pointer; }
   .w-sheet { gap: 4px; padding: 8px; }
   .w-rank-help p { max-height: 52px; overflow: auto; }
 }
+
+.w-rank > .w-sheet { height: min(100%, 712px); }
+.w-gear > .w-sheet { height: auto; max-height: min(100%, 648px); }
+.w-gear-balance {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  color: var(--c-ink2);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.w-gear-list { display: grid; gap: 7px; }
+.w-gear-row {
+  display: grid;
+  grid-template-columns: 66px minmax(0, 1fr);
+  align-items: center;
+  gap: 5px 10px;
+  padding: 9px;
+}
+.w-gear .w-gear-art {
+  display: grid;
+  grid-row: span 2;
+  place-items: center;
+  min-width: 0;
+  color: var(--c-ink2);
+}
+.w-gear .w-gear-art svg { width: 100%; height: auto; max-height: 49px; }
+.w-gear .w-gear-art .k-i { width: 29px; height: 29px; }
+.w-gear-info { min-width: 0; }
+.w-gear-name { color: var(--c-ink); font-weight: 700; overflow-wrap: anywhere; }
+.w-gear-description, .w-gear-note { color: var(--c-ink2); font-size: 12px; }
+.w-gear-note { padding: 9px; }
+#tw-root .w-gear-row .k-btn, .w-gear-max {
+  grid-column: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  justify-self: end;
+  gap: 6px;
+  min-height: 44px;
+  min-width: 44px;
+  max-width: 100%;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+#tw-root .w-gear-row .k-btn:disabled { color: var(--c-ink2); cursor: default; }
+.w-gear-max { color: var(--c-gold); min-height: 32px; padding: 0 8px; }
 
 /* Sol: kim */
 .w-reel-tip{position:absolute;bottom:calc(154px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:max-content;max-width:84%;padding:6px 12px;border-radius:12px;background:#102b31ed;color:#ffefc9;text-align:center;pointer-events:none;font-size:14px}

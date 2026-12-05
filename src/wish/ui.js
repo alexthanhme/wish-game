@@ -593,49 +593,87 @@
     draw(0);
   }
 
-  function renderGear(shop,refresh) {
-    const g=TW.game, P=g.prog();
-    const boatLevel=P.family.boatLevel||(P.boat==='thuyen-go'?1:0);
-    if(boatLevel<2){
-      const cost=boatLevel?220:CV.logic.zones.woodenBoatPrice;
-      const buyBoat=button(shop,'w-row',t(boatLevel?'Mui và đèn bão':'Ghe gỗ (đi Khơi xa)')+' · '+cost+t(' xu'),()=>{
-        if(P.coins<cost)return;P.coins-=cost;P.boat='thuyen-go';P.family.boatLevel=boatLevel+1;g.persist();refresh();
-      });buyBoat.disabled=P.coins<cost;
+  function gearCost(parent, label, amount, onBuy, canBuy) {
+    if (!amount) {
+      mk(parent, 'w-gear-max', t('Tối đa'));
+      return;
     }
-    // 02/12: mỗi dòng ghi đúng tác dụng của bậc kế tiếp
+    const buy = button(parent, 'k-btn ' + (canBuy ? 'k-pri' : 'k-sec'), '', onBuy);
+    const coin = document.createElement('span');
+    coin.className = 'k-coin';
+    coin.setAttribute('aria-hidden', 'true');
+    buy.appendChild(coin);
+    const price = document.createElement('span');
+    price.textContent = label + amount + t(' xu');
+    buy.appendChild(price);
+    buy.disabled = !canBuy;
+  }
+
+  function renderGear(shop, refresh) {
+    const g = TW.game, P = g.prog();
+    const boatLevel = P.family.boatLevel || (P.boat === 'thuyen-go' ? 1 : 0);
+    const boat = mk(shop, 'w-sheet-row w-gear-row');
+    const boatArt = mk(boat, 'w-gear-art w-up-preview');
+    TW.boatLook?.renderPreview(boatArt, Math.min(2, boatLevel + 1));
+    const boatInfo = mk(boat, 'w-gear-info');
+    mk(boatInfo, 'w-gear-name', t(boatLevel ? 'Mui và đèn bão' : 'Ghe gỗ (đi Khơi xa)'));
+    mk(boatInfo, 'w-gear-description', (CV.i18n.lang() === 'vi' ? 'Bậc ' : 'Level ') + boatLevel + '/2');
+    const cost = boatLevel < 2 ? (boatLevel ? 220 : CV.logic.zones.woodenBoatPrice) : 0;
+    gearCost(boat, '', cost, () => {
+      if (P.coins < cost) return;
+      P.coins -= cost; P.boat = 'thuyen-go'; P.family.boatLevel = boatLevel + 1; g.persist(); refresh();
+    }, P.coins >= cost);
+
     const vi = CV.i18n.lang() === 'vi';
     const nextRod = n => vi ? 'Bậc ' + n + ': vùng xanh rộng thêm 16%, cá nặng thêm 4%' : 'Level ' + n + ': green zone +16%, fish 4% heavier';
     const nextLine = n => (vi ? 'Bậc ' + n + ': kim chậm hơn 10%' : 'Level ' + n + ': needle 10% slower') +
       (Math.ceil(n / 2) > Math.ceil((n - 1) / 2) ? (vi ? ', thêm 1 lượt bấm lệch' : ', +1 miss allowed') : '');
     const maxed = vi ? 'Đã nâng tối đa' : 'Fully upgraded';
-    [['rod', t('Cần câu'), P.rod < 5 ? nextRod(P.rod + 1) : maxed], ['line', t('Dây câu'), P.line < 5 ? nextLine(P.line + 1) : maxed]].forEach((it) => {
-      const lvl = P[it[0]], cost = g.price(it[0]), can = cost && P.coins >= cost;
-      const r = button(shop, 'w-row' + (can ? ' w-can' : ' w-cannot'), '', () => { if (g.buy(it[0])) refresh(); });
-      r.disabled = !can;
-      const a = mk(r, 'w-rmain');
-      mk(a, 'w-rname', it[1] + t(' · bậc ') + lvl + '/5');
-      mk(a, 'w-rsub', it[2]);
-      mk(r, 'w-rprice', cost ? t('Nâng: ') + cost + t(' xu') : t('Tối đa'));
-    });
+    for (const [key, name, describe] of [['rod', 'Cần câu', nextRod], ['line', 'Dây câu', nextLine]]) {
+      const level = P[key], price = g.price(key);
+      const row = mk(shop, 'w-sheet-row w-gear-row');
+      const art = mk(row, 'w-gear-art w-up-preview');
+      if (key === 'rod') TW.rodLook?.renderPreview(art, Math.min(4, level + 1));
+      else art.innerHTML = svg('<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><path d="M12 16h7l2 3"/>');
+      const info = mk(row, 'w-gear-info');
+      mk(info, 'w-gear-name', t(name) + t(' · bậc ') + level + '/5');
+      mk(info, 'w-gear-description', price ? describe(level + 1) : maxed);
+      gearCost(row, t('Nâng: '), price, () => { if (g.buy(key)) refresh(); }, P.coins >= price);
+    }
+    if (P.boat === 'thuyen-go') mk(shop, 'w-gear-note w-sheet-row', t('Ông lão đang có thuyền gỗ: chèo nhanh hơn.'));
   }
 
   function renderPanel() {
     const g = TW.game, P = g.prog(), pack = g.pack(), j = (P.journal[P.packId] || {}), p = el.panel;
     p.textContent = '';
-    p.classList.toggle('w-journal',g.state.panel !== 'shop');
-    if (g.state.panel === 'shop') {
-      const head = mk(p, 'w-phead');
-      mk(head, 'w-ptitle', t('Nâng cấp'));
-      button(head, 'w-btn', t('Đóng'), () => g.panel(false));
-      mk(p, 'w-pstat', P.coins + t(' xu'));
-      const shop = mk(p, 'w-plist');
-      const boatLevel=P.family.boatLevel||(P.boat==='thuyen-go'?1:0);
-      for(const [look,lvl] of [[TW.boatLook,Math.min(2,boatLevel+1)],[TW.rodLook,Math.min(4,P.rod+1)]]){
-        if(!look?.renderPreview)continue;
-        const preview=mk(shop,'w-up-preview');look.renderPreview(preview,lvl);
-      }
-      renderGear(shop,renderPanel);
-      if (P.boat === 'thuyen-go') mk(p, 'w-pnote', t('Ông lão đang có thuyền gỗ: chèo nhanh hơn.'));
+    const isShop = g.state.panel === 'shop';
+    p.classList.toggle('w-gear', isShop);
+    p.classList.toggle('w-journal', !isShop);
+    if (isShop) {
+      const sheet = mk(p, 'w-sheet k-card'), head = document.createElement('header');
+      sheet.appendChild(head); head.className = 'w-sheet-head';
+      const heading = mk(head, 'w-journal-title'), title = document.createElement('h2');
+      title.className = 'w-sheet-title'; title.textContent = t('Nâng cấp'); heading.appendChild(title);
+      const balance = mk(heading, 'w-gear-balance');
+      const coin = document.createElement('span');
+      coin.className = 'k-coin'; coin.setAttribute('aria-hidden', 'true'); balance.appendChild(coin);
+      const amount = mk(balance, 'w-gear-amount', P.coins + t(' xu'));
+      const close = button(head, 'w-sheet-close', '', () => g.panel(false));
+      close.innerHTML = ICON.close; close.setAttribute('aria-label', t('Đóng'));
+      const shop = mk(sheet, 'w-sheet-scroll w-gear-list');
+      const refresh = () => {
+        const offset = shop.scrollTop;
+        const focused = Array.from(shop.querySelectorAll('.w-gear-row')).findIndex(row => row.contains(document.activeElement));
+        shop.textContent = '';
+        renderGear(shop, refresh);
+        shop.scrollTop = offset;
+        amount.textContent = P.coins + t(' xu');
+        if (focused >= 0) {
+          const action = shop.querySelectorAll('.w-gear-row')[focused]?.querySelector('button:not(:disabled)');
+          (action || close).focus({ preventScroll: true });
+        }
+      };
+      renderGear(shop, refresh);
       return;
     }
     const sheet = mk(p,'w-sheet k-card'), head = document.createElement('header');
