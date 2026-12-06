@@ -90,7 +90,7 @@ for(const storage of [{DB},{BOARD}]){
   for(const id of legendLengths.keys()){
     const fish=fishData.CV.data.fish.find(f=>f.id===id);
     for(const mutant of [null,'giant']){
-      const roll=rod=>fishData.CV.logic.roll({fishTable:[fish],rod,mutant,rand:()=>.5,dryStreak:0});
+      const roll=rod=>fishData.CV.logic.roll({fishTable:[fish],zone:fish.zone||0,rod,mutant,rand:()=>.5,dryStreak:0});
       const cast=roll(5);
       assert.equal(cast.weightKg,Math.min(fish.weightKg[1],roll(0).weightKg*1.2));
       const result=await send({...replay,kind:'legend',fish:id,grams:Math.round(cast.weightKg*1000),

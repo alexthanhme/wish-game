@@ -478,9 +478,6 @@
     const kind=/^Mực/.test(n)?['Mực','squid']:/^Bạch tuộc/.test(n)?['Bạch tuộc','octopus']:/^Cua/.test(n)?['Cua','crab']:/^Lươn/.test(n)?['Lươn','eel']:['Cá','fish'];
     return (en?'Mutant '+kind[1]:kind[0]+' biến dị')+' · '+variant(id);
   }
-  function rarityLabel(f) {
-    return t(RARE[f.rarity]);
-  }
   const SILH_PATHS = {
     'ca-nuc': 'M6,21 C13,15 24,14 37,15 L44,12 L48,16 L54,18 L63,11 L58,21 L63,31 L54,24 L42,26 L26,27 C15,27 9,24 6,21 Z M24,14 L30,9 L34,14',
     'ca-com': 'M6,20 C14,16 32,16 52,18 L62,12 L57,21 L62,30 L52,24 C34,26 17,26 9,23 L13,22 L6,20 Z M28,16 L34,11 L38,16',
@@ -542,11 +539,6 @@
     return CV.data.zones[zone].name[CV.i18n.lang() === 'en' ? 1 : 0];
   }
 
-  function journalTier(f, tables) {
-    const home = f.zone || 0;
-    return CV.logic.tierAt(f, home, tables[home]);
-  }
-
   function journalZoneTables() {
     return CV.data.zones.map((_, seaZone) => CV.logic.zones.fishTable({family: {seaZone}}));
   }
@@ -554,7 +546,7 @@
   function journalOtherZones(f) {
     if (f.rarity === 'golden') return '';
     const names = journalZoneTables().flatMap((table, zone) =>
-      zone !== (f.zone || 0) && table.includes(f) && CV.logic.tierAt(f, zone, table)
+      zone !== (f.zone || 0) && table.includes(f) && CV.logic.tierAt(f, zone)
         ? [journalZoneName(zone)] : []
     );
     return names.length ? t('Cũng gặp ở {zones}', {zones: names.join(', ')}) : '';
@@ -564,10 +556,9 @@
     const active = pack.fish.filter(f => !f.retired);
     const got = active.filter(f => journal[f.id]).length;
     const fish = pack.fish.filter(f => !f.retired || journal[f.id]);
-    const tables = journalZoneTables();
     const entries = fish.map(f => {
-      const tier = journalTier(f, tables);
-      return {f, tier, region: tier === 'golden' ? CV.data.zones.length : (f.zone || 0)};
+      const home = f.zone || 0, tier = CV.logic.tierAt(f, home);
+      return {f, tier, region: tier === 'golden' ? CV.data.zones.length : home};
     });
     entries.sort((a, b) => a.region - b.region || journalTiers.indexOf(a.tier) - journalTiers.indexOf(b.tier));
     const stats=mk(title,'w-collection');
@@ -833,10 +824,11 @@
       if (s) {
         const f = s.fish;
         if(!s.view && ['hac-ngu','ca-kiem-anh-kim'].includes(f.id))TW.rankings.entry(mk(el.recordSlot,'w-entry'),P,s);
-        const tier = s.view ? journalTier(f, journalZoneTables()) : f.rarity;
+        const tier = s.tier ?? f.rarity;
         el.card.className = 'w-card k-card w-show w-r-' + tier;
         el.cTag.className = 'k-tag k-' + (KTAG[tier] || 'com');
-        el.cTag.textContent = s.mutant ? (tier === 'golden' ? rarityLabel(f) + ' · ' : '') + mutantTag(f, s.mutant) : t(RARE[tier]);
+        const rank = t(RARE[tier]);
+        el.cTag.textContent = s.mutant ? (tier === 'golden' ? rank + ' · ' : '') + mutantTag(f, s.mutant) : rank;
         el.cName.textContent = t(f.name);
         el.cSci.textContent = f.scientificName || '';
         const length = TW.game.catchLength(f, s.weightKg, s.lengthCm);

@@ -159,9 +159,10 @@
   }
   function openShow(info) {
     info.lengthCm = catchLength(info.fish, info.weightKg, info.lengthCm);
+    const tier = info.tier ?? info.fish.rarity;
     G.show = info; go('show');
-    TW.safe('show.open', () => TW.show.open(info.fish.id, info.fish.rarity, info.lengthCm, info.mutant || info.fish.mutant));
-    play('showcase', info.fish.rarity); if (info.record) setTimeout(() => play('newRecord'), 900);
+    TW.safe('show.open', () => TW.show.open(info.fish.id, tier, info.lengthCm, info.mutant || info.fish.mutant));
+    play('showcase', tier); if (info.record) setTimeout(() => play('newRecord'), 900);
   }
   function closeShow() {
     const info = G.show; G.show = null; TW.show.close();
@@ -370,7 +371,7 @@
         { const md = mood && mood.id; G.cast.sharkBite = G.cast.tier === 'rare' && !G.tutStep && Math.random() < (md === 'squall' ? .18 : md === 'storm' ? .12 : 0); }
         if (G.cast.fish.id === 'ca-vang' && G.inHalo) haloEnd();
         { const fam = prog.family; if (fam.bitesDay !== fam.day) { fam.bitesDay = fam.day; fam.bites = 0; } fam.bites++; tally(fam.day,'b'); }
-        G.fight = reel.timing(G.cast.fish, prog.rod, prog.line, G.tutStep === 3, ['squall','storm'].includes(mood?.id), Math.random, reel.comfort(h.day,h.stamina), h.day, CV.logic.zones.current(prog), prog.goldenCaught);
+        G.fight = reel.timing({id:G.cast.fish.id, rarity:G.cast.tier}, prog.rod, prog.line, G.tutStep === 3, ['squall','storm'].includes(mood?.id), Math.random, reel.comfort(h.day,h.stamina), h.day, CV.logic.zones.current(prog), prog.goldenCaught);
         TW.cleanHUD.reelHint(G.fight.style, h);
         if (G.cast.sharkBite) buzz(80);
         if (TW.fx && TW.fx.emit) TW.safe('fx.splash', () => {
@@ -383,7 +384,7 @@
         rig.grace = true; rig.fighting = true; rig.fishId = G.cast.fish.id; sd.len = 0.45 + Math.min(0.95, G.cast.weightKg * 0.32);
         splashDelay = .25;
         if (G.tutStep) G.tutStep = 4;
-        go('fight'); play('bite', G.cast.fish.rarity); buzz([90, 60, 140]); persist();
+        go('fight'); play('bite', G.cast.tier); buzz([90, 60, 140]); persist();
       }
     } else if (G.state === 'fight') {
       const f = G.fight;
@@ -418,20 +419,20 @@
           G.cast.weightKg *= 1.2;
           G.cast.lengthCm = 0;
         }
-        const fish = G.cast.fish;
+        const {fish, tier} = G.cast;
         let cmVal = catchLength(fish, G.cast.weightKg, G.cast.lengthCm);
         if(f.done==='landed' && ['hac-ngu','ca-kiem-anh-kim'].includes(fish.id)){
           const [min,max]=fish.lengthCm;
           cmVal=TW.clamp(Math.round(cmVal*(.95+.1*Math.random())),min,max);
         }
         G.cast.lengthCm=cmVal;
-        rig.landed = f.done === 'landed' ? { len: sd.len, lengthCm: cmVal, rarity: fish.rarity, golden: fish.id === 'ca-vang', t: 0, id: fish.id } : null;
+        rig.landed = f.done === 'landed' ? { len: sd.len, lengthCm: cmVal, rarity: tier, golden: fish.id === 'ca-vang', t: 0, id: fish.id } : null;
         G.last = { result: f.done, fish, weightKg: G.cast.weightKg };
         if (f.done === 'landed') {
           const old = prog && (prog.journal[prog.packId] || {})[fish.id], golden = fish.id === 'ca-vang';
           const mutant=G.cast.mutant||fish.mutant, mult=G.cast.mult||fish.mult||1;
           const coins = golden ? 0 : Math.max(1, Math.round((fish.sellPrice || 1) * mult * (f.perfect ? 1.5 : 1)));
-          G.pending = { fish, mutant, perfect: f.perfect, weightKg: G.cast.weightKg, lengthCm: cmVal, isNew: !old, record: !!old && G.cast.weightKg > old.bestKg, coins: coins * TW.seaEvents.price(h) };
+          G.pending = { fish, tier, mutant, perfect: f.perfect, weightKg: G.cast.weightKg, lengthCm: cmVal, isNew: !old, record: !!old && G.cast.weightKg > old.bestKg, coins: coins * TW.seaEvents.price(h) };
           // Hiệu ứng cá phá mặt nước vọt lên: cột nước, bọt trắng loang rộng, giọt văng & đốm sáng cho cá hiếm/cá vàng
           if (!discoverJelly) TW.safe('fx.breach', () => {
             const bx = TW.boat.bobber.wx, by = TW.boat.bobber.wy + 0.06, bz = TW.boat.bobber.wz;
@@ -439,7 +440,7 @@
             if (TW.fx && TW.fx.emit) {
               TW.fx.emit('splash', bx, by, bz, { n: Math.round(28 + szK * 38), up: 3.1 + szK * 2.5, spread: 2.1 + szK * 1.4, size: 1.15 });
               TW.fx.emit('spray', bx, by + 0.08, bz, { n: Math.round(24 + szK * 30), up: 2.2 + szK * 1.8, spread: 2.5, size: 1.05 });
-              if (fish.rarity === 'rare' || fish.rarity === 'golden') {
+              if (tier === 'rare' || tier === 'golden') {
                 TW.fx.emit('sparkle', bx, by + 0.25, bz, { n: golden ? 42 : 24, up: 2.5, spread: 2.3 });
               }
             }

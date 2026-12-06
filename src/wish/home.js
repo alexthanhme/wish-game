@@ -13,7 +13,7 @@
   const giftPrice = [1,1.3,1.8,2.5], giftLove = [1,.85,.7,.55];      // trang sức theo nhà
   const dailyDrop = [4,6,8,11];                                      // tình cảm tự giảm mỗi ngày
   const plainSupper = [5,4,2,0];                                     // bữa cá toàn cá thường
-  const tierOf = id => { const f=basketFish(id), z=Number(/:z([012])$/.exec(id)?.[1]||0); return f ? (CV.logic.tierAt?.(f,z,CV.data.fish)||f.rarity) : 'common'; };
+  const tierOf = id => { const f=basketFish(id), z=Number(/:z([012])$/.exec(id)?.[1]||0); return f ? (CV.logic.tierAt(f,z) ?? f.rarity) : 'common'; };
   const lines = {
     morning:'“Dậy rồi hả ông? Hôm nay nhớ mang cá to về nghe.”',
     visit:'“Đặt giỏ đây, để tui coi hôm nay biển cho nhà mình món gì.”',
@@ -80,7 +80,8 @@
   function ensureRequest() {
     const h=family();
     if (h.request || h.meal || h.ending) return;
-    const pool=game().fishTable().filter(f=>f.rarity==='common' || f.rarity==='uncommon');
+    const zone = CV.logic.zones.current(progress());
+    const pool = game().fishTable().filter(f => ['common', 'uncommon'].includes(CV.logic.tierAt(f, zone)));
     h.request=pool.length && Math.random()<.5 ? {fish:pool[Math.floor(Math.random()*pool.length)].id} : {coins:fee(6+4*h.house)};
     game().persist();
   }

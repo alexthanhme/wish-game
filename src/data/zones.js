@@ -1,10 +1,15 @@
 (function () {
   'use strict';
-  // Additional species opt in with fish.zone = 1 or 2 in the catalogue.
+  // Loài quê dùng hạng trong Sổ cá. Loài từ vùng trước chỉ theo ra nếu có tên ở đây.
   const zones = [
-    { name: ['Vịnh nhà', 'Home Bay'], day: 1, newSpecies: 0, absent: [] },
-    { name: ['Khơi xa', 'Open Sea'], day: 8, newSpecies: 8, absent: ['ca-com', 'ca-doi', 'ca-ngua'] },
-    { name: ['Vực Sâu', 'Legendary Depths'], day: 15, newSpecies: 10, absent: ['ca-com', 'ca-doi', 'ca-ngua', 'ca-nuc', 'ca-buom', 'cua-bien'] }
+    { name: ['Vịnh nhà', 'Home Bay'], day: 1, visitors: {} },
+    { name: ['Khơi xa', 'Open Sea'], day: 8, visitors: {
+      'ca-nuc': 'common', 'ca-bac-ma': 'common', 'ca-phen': 'common', 'ca-buom': 'common', 'ca-chim': 'common'
+    } },
+    { name: ['Vực Sâu', 'Legendary Depths'], day: 15, visitors: {
+      'ca-ngu-vay-vang': 'common', 'ca-thu-ngang': 'common', 'ca-mat-trang': 'common',
+      'ca-heo-co': 'common', 'ca-cam': 'common', 'ca-den-long': 'rare'
+    } }
   ];
   function available(p, zone) {
     return !!zones[zone] && p.family.day >= zones[zone].day &&
@@ -23,7 +28,7 @@
   }
   function fishTable(p) {
     const zone = current(p);
-    return CV.data.fish.filter(f => !f.retired && (f.zone || 0) <= zone && !zones[zone].absent.includes(f.id));
+    return CV.data.fish.filter(f => !f.retired && CV.logic.tierAt(f, zone));
   }
   // Old saves contain only bay catches. The suffix preserves mutant and perfect markers.
   function saleFactor(h, basketId) {

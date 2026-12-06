@@ -8,27 +8,10 @@
   var RARE_CAP = 0.39;
   // Cá hiếm gốc theo thời tiết (thay cho hệ số nhân cũ): đẹp 8, gió 10, sương 11, mưa 14, bão 20, giông 22.
   var WEATHER_RARE = { calm: 0.08, wind: 0.10, fog: 0.11, rain: 0.14, storm: 0.20, squall: 0.22 };
-  // Khơi xa chưa có loài riêng thì tạm giữ hai cá biển khơi này làm cá hiếm; Vực Sâu tạm lấy bốn con làm cá thường.
-  var OPEN_SEA_STANDIN = ['ca-co', 'ca-mat-trang'];
-  var DEEP_COMMON_STANDIN = ['ca-co', 'ca-mat-trang', 'luon-bien', 'ca-duoi'];
-
   // Hạng của một loài tại vùng đang câu. null = không có mặt ở vùng đó.
-  function tierAt(fish, zone, table) {
-    var home = fish.zone || 0, r = fish.rarity;
-    if (r === 'golden' || zone === 0) return r;
-    var hasOpen = table.some(function (f) { return f.zone === 1; });
-    if (zone === 1) {
-      if (home === 1) return 'rare';
-      if (fish.nightOnly) return r;
-      if (!hasOpen && OPEN_SEA_STANDIN.indexOf(fish.id) >= 0) return 'rare';
-      return r === 'rare' ? 'uncommon' : r === 'uncommon' ? 'common' : r;
-    }
-    if (home === 2) return 'rare';
-    if (home === 1) return 'common';
-    if (fish.id === 'bach-tuoc' || fish.id === 'ca-den-long') return 'rare';
-    if (fish.id === 'muc-ong') return 'uncommon';
-    if (!hasOpen && DEEP_COMMON_STANDIN.indexOf(fish.id) >= 0) return 'common';
-    return r === 'rare' ? 'uncommon' : null;
+  function tierAt(fish, zone) {
+    if ((fish.zone || 0) === zone || fish.rarity === 'golden') return fish.rarity;
+    return CV.data.zones?.[zone]?.visitors[fish.id] ?? null;
   }
   var MUTANT_CHANCE = 0.04;
   var MUTANT_DAY = ['albino', 'giant', 'iridescent'];
@@ -70,10 +53,10 @@
       if (fish.id === 'hac-ngu') { black = fish; continue; }
       if (fish.id === 'ca-kiem-anh-kim') { sword = fish; continue; }
       if (fish.retired && qFish !== fish.id) continue;
-      var tier = tierAt(fish, zone, input.fishTable);
+      var tier = tierAt(fish, zone) ?? (qFish === fish.id ? fish.rarity : null);
       if (!tier) continue;
-      // Vực Sâu tối sẵn: Bạch tuộc và Cá đèn lồng cắn cả ban ngày.
-      var dayOk = zone === 2 && tier === 'rare' && fish.nightOnly;
+      // Vực Sâu tối sẵn: cá đèn lồng ở đây cắn cả ban ngày.
+      var dayOk = zone === 2 && fish.id === 'ca-den-long';
       if (hasTime && fish.nightOnly && !isNight && !dayOk && qFish !== fish.id) continue;
       pools[tier].push(fish);
       // Ban đêm ưu tiên tăng nhẹ tỷ lệ gặp loài biển đêm để thưởng công ở lại

@@ -9,7 +9,7 @@ import vm from 'node:vm';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 let elapsed = 0;
 const ctx = vm.createContext({ URLSearchParams, performance: { now: () => elapsed } });
-for (const f of ['src/core/ns.js', 'src/data/i18n.js', 'src/data/palette.js', 'src/data/shapes.js', 'src/data/fish.js', 'src/data/weather.js', 'src/data/wishes.js', 'src/data/packs.js', 'src/logic/save.js', 'src/logic/roll.js', 'src/logic/clock.js', 'src/logic/reel.js']) {
+for (const f of ['src/core/ns.js', 'src/data/i18n.js', 'src/data/palette.js', 'src/data/shapes.js', 'src/data/fish.js', 'src/data/zones.js', 'src/data/weather.js', 'src/data/wishes.js', 'src/data/packs.js', 'src/logic/save.js', 'src/logic/roll.js', 'src/logic/clock.js', 'src/logic/reel.js']) {
   vm.runInContext(readFileSync(join(root, f), 'utf8'), ctx, { filename: f });
 }
 const CV = ctx.CV;
@@ -88,14 +88,37 @@ for (const [id,night,mood,afterDolphins] of [
   let black=0;
   for (let i=0;i<2000;i++) if (CV.logic.roll({fishTable:CV.data.fish,zone:0,night:true,hour:23,weather:{id:'storm',uncommonFactor:1.5},dryStreak:0,rand}).fish.id==='hac-ngu') black++;
   check(black===0,'Hắc Ngư không cắn ở Vịnh');
-  vm.runInContext(readFileSync(join(root,'src/data/zones.js'),'utf8'),ctx);
   const tableFor = z => CV.logic.zones.fishTable({family:{seaZone:z,day:21},boat:'thuyen-go',line:2});
+  const expectedByZone = [[[7,5,3],[7,6,5]], [[7,5,3],[7,5,3]], [[7,5,4],[7,5,4]]];
+  const observed = new Set();
   for (const z of [0,1,2]) {
-    const c={common:0,uncommon:0,rare:0,golden:0};
-    for (let i=0;i<20000;i++) c[CV.logic.roll({fishTable:tableFor(z),zone:z,hour:12,weather:{id:'calm',uncommonFactor:1},rareRule:{bonus:0},dryStreak:0,rand}).tier]++;
-    console.log('vùng',z,c);
-    check(Math.abs(c.common/200-65)<2 && Math.abs(c.uncommon/200-27)<2 && Math.abs(c.rare/200-8)<1.2,'Hạng 65/27/8 vùng '+z);
+    const fishTable = tableFor(z);
+    const homeTiers = new Set(fishTable.filter(f => (f.zone || 0) === z).map(f => f.rarity));
+    check(RARITY.slice(0,3).every(tier => homeTiers.has(tier)), 'Ba hạng cá quê vùng '+z);
+    for (const [index, hour] of [12,23].entries()) {
+      const c = {common:0,uncommon:0,rare:0,golden:0};
+      const seen = {common:new Set(),uncommon:new Set(),rare:new Set(),golden:new Set()};
+      const input = {fishTable,zone:z,hour,weather:{id:'calm',uncommonFactor:1},dryStreak:0,rand};
+      for (let i=0;i<20000;i++) {
+        const {fish,tier} = CV.logic.roll(input);
+        c[tier]++;
+        seen[tier].add(fish.id);
+        observed.add(fish.id);
+      }
+      const counts = RARITY.slice(0,3).map(tier => seen[tier].size);
+      console.log('vùng',z,'giờ',hour,c,counts);
+      check(counts.join() === expectedByZone[z][index].join(), 'Số loài mỗi hạng vùng '+z+' giờ '+hour);
+      check(Math.abs(c.common/200-65)<2 && Math.abs(c.uncommon/200-27)<2 && Math.abs(c.rare/200-8)<1.2,'Hạng 65/27/8 vùng '+z+' giờ '+hour);
+      check(seen.rare.has('ca-den-long') === (z === 2 || z === 0 && hour === 23), 'Khung giờ cá đèn lồng vùng '+z+' giờ '+hour);
+      check(seen.common.size + seen.uncommon.size + seen.rare.size === fishTable.filter(f => f.rarity !== 'golden' && (!f.nightOnly || hour === 23 || z === 2)).length, 'Câu được toàn bộ loài đủ điều kiện vùng '+z+' giờ '+hour);
+    }
   }
+  for (const input of [
+    {zone:0, hour:12, inHalo:true, rand:()=>0},
+    {zone:1, hour:23, weather:{id:'storm',uncommonFactor:1.5}, rand:()=>0},
+    {zone:2, hour:12, afterDolphins:true, rand:()=>0}
+  ]) observed.add(CV.logic.roll({fishTable:tableFor(input.zone),dryStreak:0,...input}).fish.id);
+  check(CV.data.fish.every(f => observed.has(f.id) === !f.retired), 'Mọi loài còn dùng đều câu được và loài đã ngừng luôn vắng');
   check(CV.logic.rareChance({bonus:.16},{id:'squall'})<=.39 && CV.logic.rareChance({bonus:.3},{id:'squall'})===.39,'Trần cá hiếm 39%');
   check(Math.abs(CV.logic.rareChance({bonus:0},{id:'rain'})-.14)<1e-9,'Mưa 14% cá hiếm');
 }

@@ -1,14 +1,14 @@
 CV.data.fish = [
   { id: 'ca-nuc', name: 'Cá nục', rarity: 'common', weightKg: [0.2, 0.6] },
   { id: 'ca-com', name: 'Cá cơm', rarity: 'common', weightKg: [0.006, 0.025] },
-  { id: 'ca-bac-ma', name: 'Cá bạc má', rarity: 'uncommon', weightKg: [0.15, 0.55] },
-  { id: 'ca-thu', name: 'Cá thu', rarity: 'rare', weightKg: [2, 9] },
+  { id: 'ca-bac-ma', name: 'Cá bạc má', rarity: 'common', weightKg: [0.15, 0.55] },
+  { id: 'ca-thu', name: 'Cá thu', rarity: 'uncommon', weightKg: [2, 9] },
   { id: 'ca-bop', name: 'Cá bớp', rarity: 'rare', weightKg: [3, 14] },
   { id: 'ca-vang', name: 'Cá vàng', rarity: 'golden', weightKg: [0.8, 2.4] }
 ];
 
 // Hệ số FishBase (Bayesian length-weight): W gram = a × L(cm)^b.
-// Giá theo độ hiếm, làm tròn từ 2 xu chia xác suất gặp (một cơ hội quầng/lượt).
+// Giá bán cố định theo loài.
 (function () {
   function profile(scientificName, a, b, sellPrice, description) {
     return { scientificName, a, b, sellPrice, description };
@@ -18,9 +18,9 @@ CV.data.fish = [
       'Lưng xanh vừa ló khỏi mạn thúng đã gợi nồi cá nục kho tiêu ở nhà.'),
     'ca-com': profile('Stolephorus indicus', 0.00468, 3.15, 6,
       'Một vệt bạc mảnh bằng ngón tay, cùng đàn cá theo ghe về bến mắm.'),
-    'ca-bac-ma': profile('Rastrelliger kanagurta', 0.00871, 3.07, 10,
+    'ca-bac-ma': profile('Rastrelliger kanagurta', 0.00871, 3.07, 6,
       'Bên mạn thúng, đôi má bạc lóe lên như nắng sớm ngoài cửa biển.'),
-    'ca-thu': profile('Scomberomorus commerson', 0.00661, 3.01, 29,
+    'ca-thu': profile('Scomberomorus commerson', 0.00661, 3.01, 15,
       'Vằn xanh vừa lướt qua con sóng thì sợi dây câu đã rít sát vành thúng.'),
     'ca-bop': profile('Rachycentron canadum', 0.00490, 3.11, 29,
       'Từ bóng bè ngoài vịnh, con bớp ghì một hơi làm chúi cả đầu cần.'),
@@ -36,20 +36,20 @@ CV.data.fish = [
 })();
 
 // Chiều dài ước lượng phục vụ trò chơi, nội suy theo căn bậc ba khối lượng.
-for (const [id, name, rarity, min, max, short, long, description, scientificName, retired] of [
+for (const [id, name, rarity, min, max, short, long, description, scientificName, retired, sellPrice] of [
   ["ca-moi","Cá mòi","common",0.04,0.22,12,23,"Một dải bạc lấp lánh theo đàn sát mặt nước.","Sardinella gibbosa",true],
   ["ca-doi","Cá đối","common",0.15,1.6,20,46,"Chiếc đuôi khỏe quẫy tung nước lợ ngoài cửa vịnh.","Mugil cephalus"],
   ["ca-trich","Cá trích","common",0.08,0.5,16,33,"Vảy xanh bạc rơi lấp lánh trong lòng thúng.","Clupea pallasii",true],
-  ["ca-chim","Cá chim trắng","uncommon",0.25,2,17,39,"Thân cá dẹt như chiếc lá bạc giữa làn sóng.","Pampus argenteus"],
-  ["ca-phen","Cá phèn","uncommon",0.08,0.65,14,30,"Đôi râu dưới cằm lần tìm mồi dưới đáy cát.","Upeneus moluccensis"],
+  ["ca-chim","Cá chim trắng","common",0.25,2,17,39,"Thân cá dẹt như chiếc lá bạc giữa làn sóng.","Pampus argenteus"],
+  ["ca-phen","Cá phèn","common",0.08,0.65,14,30,"Đôi râu dưới cằm lần tìm mồi dưới đáy cát.","Upeneus moluccensis"],
   ["ca-mu","Cá mú","rare",1,8,34,72,"Những đốm cam nổi bật khi cá rời hốc đá.","Epinephelus coioides"],
-  ["ca-hong","Cá hồng","rare",0.7,5,30,64,"Ánh hồng trên vảy vẫn rực khi mặt trời xuống thấp.","Lutjanus erythropterus"]
+  ["ca-hong","Cá hồng","uncommon",0.7,5,30,64,"Ánh hồng trên vảy vẫn rực khi mặt trời xuống thấp.","Lutjanus erythropterus",false,15]
 ]) {
   const base = CV.data.fish.find(f => f.rarity === rarity);
   const lengthAtKg = kg => Math.round(10 * (short + (long - short) *
     (Math.cbrt(kg) - Math.cbrt(min)) / (Math.cbrt(max) - Math.cbrt(min)))) / 10;
   CV.data.fish.push({ ...base, id, name, scientificName, description, weightKg: [min, max],
-    lengthCm: [short, long], lengthAtKg, ...(retired ? { retired: true } : {}) });
+    lengthCm: [short, long], lengthAtKg, ...(sellPrice === undefined ? {} : {sellPrice}), ...(retired ? { retired: true } : {}) });
 }
 
 // 8 loài mới (Neon): 5 loài ban ngày dáng độc đáo + 3 loài biển đêm (chỉ cắn khi trời tối, giá cao đáng tiền)
@@ -69,8 +69,8 @@ for (const [id, name, rarity, min, max, short, long, description, scientificName
     },
     {
       id: 'ca-co', name: 'Cá cờ mũi kiếm', scientificName: 'Istiophorus platypterus',
-      rarity: 'rare', weightKg: [6.0, 28.0], lengthCm: [75, 155],
-      sellPrice: 46, biteTime: 'day',
+      zone: 1, rarity: 'uncommon', weightKg: [6.0, 28.0], lengthCm: [75, 155],
+      sellPrice: 43, biteTime: 'day',
       description: 'Mũi kiếm sắc lẹm và vây lưng xanh biếc dựng cao như cánh buồm lướt sóng.',
     },
     {
@@ -89,19 +89,19 @@ for (const [id, name, rarity, min, max, short, long, description, scientificName
     {
       id: 'muc-ong', name: 'Mực ống', scientificName: 'Uroteuthis duvaucelii',
       rarity: 'uncommon', weightKg: [0.20, 1.2], lengthCm: [18, 42],
-      sellPrice: 24, biteTime: 'night', nightOnly: true,
+      sellPrice: 20, biteTime: 'night', nightOnly: true,
       description: 'Thân ống hồng trong mờ ánh tím, phụt nước lao vút về phía ánh đèn đêm.',
     },
     {
       id: 'bach-tuoc', name: 'Bạch tuộc', scientificName: 'Octopus cyanea',
       rarity: 'rare', weightKg: [0.80, 4.8], lengthCm: [28, 68],
-      sellPrice: 52, biteTime: 'night', nightOnly: true,
+      sellPrice: 42, biteTime: 'night', nightOnly: true,
       description: 'Tám xúc tu uốn lượn ghì chắc tay câu, chỉ rời hang đá khi màn đêm buông.',
     },
     {
       id: 'ca-den-long', name: 'Cá đèn lồng', scientificName: 'Himantolophus groenlandicus',
       rarity: 'rare', weightKg: [1.2, 7.5], lengthCm: [26, 62],
-      sellPrice: 64, biteTime: 'night', nightOnly: true,
+      sellPrice: 54, biteTime: 'night', nightOnly: true,
       description: 'Sinh vật biển sâu treo ngọn đèn xanh lân tinh lơ lửng trước hàm răng nhọn.',
     },
     {
@@ -118,8 +118,8 @@ for (const [id, name, rarity, min, max, short, long, description, scientificName
     },
     {
       id: 'luon-bien', name: 'Lươn biển', scientificName: 'Conger cinereus',
-      rarity: 'rare', weightKg: [1.2, 6.5], lengthCm: [68, 138],
-      sellPrice: 38,
+      rarity: 'uncommon', weightKg: [1.2, 6.5], lengthCm: [68, 138],
+      sellPrice: 17,
       description: 'Thân trụ dài uốn lượn mềm dẻo, vây lưng và vây hậu môn chạy liền một dải tới tận chóp đuôi.',
     },
     {
@@ -130,8 +130,8 @@ for (const [id, name, rarity, min, max, short, long, description, scientificName
     },
     {
       id: 'ca-mat-trang', name: 'Cá mặt trăng', scientificName: 'Mola mola',
-      rarity: 'rare', weightKg: [50, 250], lengthCm: [95, 220],
-      sellPrice: 48,
+      zone: 1, rarity: 'rare', weightKg: [50, 250], lengthCm: [95, 220],
+      sellPrice: 62,
       description: 'Thân tròn dẹt như chiếc đĩa khổng lồ với đôi vây dựng cao đối xứng, trôi chậm giữa đại dương.',
     },
     {
@@ -140,13 +140,13 @@ for (const [id, name, rarity, min, max, short, long, description, scientificName
       description: 'Đôi vây vàng cong như lưỡi liềm rạch nước ngay sau ghe.',
     },
     {
-      id: 'ca-heo-co', name: 'Cá nục heo cờ', scientificName: 'Coryphaena hippurus', zone: 1, rarity: 'rare',
-      weightKg: [1,18], lengthCm: [45,125], sellPrice: 70,
+      id: 'ca-heo-co', name: 'Cá nục heo cờ', scientificName: 'Coryphaena hippurus', zone: 1, rarity: 'uncommon',
+      weightKg: [1,18], lengthCm: [45,125], sellPrice: 41,
       description: 'Trán cao ló khỏi sóng, lưng xanh chớp vàng mỗi lần trở mình.',
     },
     {
-      id: 'ca-chuon', name: 'Cá chuồn cánh dài', scientificName: 'Exocoetus volitans', zone: 1, rarity: 'rare',
-      weightKg: [0.08,0.9], lengthCm: [18,43], sellPrice: 55,
+      id: 'ca-chuon', name: 'Cá chuồn cánh dài', scientificName: 'Exocoetus volitans', zone: 1, rarity: 'common',
+      weightKg: [0.08,0.9], lengthCm: [18,43], sellPrice: 10,
       description: 'Hai vây ngực xòe dài đưa con cá bạc lướt qua ngọn sóng.',
     },
     {
@@ -155,73 +155,73 @@ for (const [id, name, rarity, min, max, short, long, description, scientificName
       description: 'Những vạch lam lướt qua nhanh đến nỗi ông Tư tưởng nước vừa nứt đôi.',
     },
     {
-      id: 'ca-cam', name: 'Cá cam sọc', scientificName: 'Seriola dumerili', zone: 1, rarity: 'rare',
-      weightKg: [1,20], lengthCm: [40,110], sellPrice: 68,
+      id: 'ca-cam', name: 'Cá cam sọc', scientificName: 'Seriola dumerili', zone: 1, rarity: 'uncommon',
+      weightKg: [1,20], lengthCm: [40,110], sellPrice: 38,
       description: 'Một vệt hổ phách chạy dọc sườn con cá đang ghì dây sát mạn.',
     },
     {
-      id: 'ca-mat-to', name: 'Cá tráo mắt to', scientificName: 'Caranx sexfasciatus', zone: 1, rarity: 'rare',
-      weightKg: [0.4,9], lengthCm: [25,85], sellPrice: 58,
+      id: 'ca-mat-to', name: 'Cá tráo mắt to', scientificName: 'Caranx sexfasciatus', zone: 1, rarity: 'uncommon',
+      weightKg: [0.4,9], lengthCm: [25,85], sellPrice: 29,
       description: 'Con mắt tròn ánh bạc dõi theo chiếc phao giữa đàn cá đang xoay vòng.',
     },
     {
-      id: 'ca-ngu-soc', name: 'Cá ngừ vằn', scientificName: 'Katsuwonus pelamis', zone: 1, rarity: 'rare',
-      weightKg: [0.8,8], lengthCm: [32,75], sellPrice: 62,
+      id: 'ca-ngu-soc', name: 'Cá ngừ vằn', scientificName: 'Katsuwonus pelamis', zone: 1, rarity: 'uncommon',
+      weightKg: [0.8,8], lengthCm: [32,75], sellPrice: 32,
       description: 'Những sọc mực chạy dài dưới bụng bạc khi con cá ngừ nghiêng mình.',
     },
     {
-      id: 'ca-nham', name: 'Cá ép đĩa', scientificName: 'Remora remora', zone: 1, rarity: 'rare',
-      weightKg: [0.2,2], lengthCm: [24,64], sellPrice: 55,
+      id: 'ca-nham', name: 'Cá ép đĩa', scientificName: 'Remora remora', zone: 1, rarity: 'common',
+      weightKg: [0.2,2], lengthCm: [24,64], sellPrice: 10,
       description: 'Chiếc đĩa dẹt trên đầu chú cá đi nhờ trông như đế dép tí hon.',
     },
     {
-      id: 'ca-riu', name: 'Cá rìu bạc', scientificName: 'Argyropelecus aculeatus', zone: 2, rarity: 'rare',
-      weightKg: [0.003,0.03], lengthCm: [3,8], sellPrice: 80,
+      id: 'ca-riu', name: 'Cá rìu bạc', scientificName: 'Argyropelecus aculeatus', zone: 2, rarity: 'common',
+      weightKg: [0.003,0.03], lengthCm: [3,8], sellPrice: 46,
       description: 'Bụng dẹp như lưỡi rìu mang một hàng đèn xanh bé xíu.',
     },
     {
       id: 'ca-vay-quat', name: 'Cá vây quạt', scientificName: 'Caulophryne jordani', zone: 2, rarity: 'rare',
-      weightKg: [0.02,0.4], lengthCm: [7,20], sellPrice: 105,
+      weightKg: [0.02,0.4], lengthCm: [7,20], sellPrice: 90,
       description: 'Những tia vây dài đung đưa như nan quạt quanh thân tròn.',
     },
     {
-      id: 'ca-rong-den', name: 'Cá rồng đen', scientificName: 'Idiacanthus antrostomus', zone: 2, rarity: 'rare',
-      weightKg: [0.01,0.3], lengthCm: [12,55], sellPrice: 90,
+      id: 'ca-rong-den', name: 'Cá rồng đen', scientificName: 'Idiacanthus antrostomus', zone: 2, rarity: 'uncommon',
+      weightKg: [0.01,0.3], lengthCm: [12,55], sellPrice: 49,
       description: 'Hai hàng chấm sáng đánh dấu đường đi của thân cá mảnh như dải lụa.',
     },
     {
-      id: 'ca-mu-do', name: 'Cá tráp cam biển sâu', scientificName: 'Hoplostethus atlanticus', zone: 2, rarity: 'rare',
-      weightKg: [0.5,5], lengthCm: [24,55], sellPrice: 110,
+      id: 'ca-mu-do', name: 'Cá tráp cam biển sâu', scientificName: 'Hoplostethus atlanticus', zone: 2, rarity: 'uncommon',
+      weightKg: [0.5,5], lengthCm: [24,55], sellPrice: 52,
       description: 'Chiếc đầu sần màu gạch nhô ra khỏi bóng nước trước đôi vây cam.',
     },
     {
-      id: 'ca-duoi-chuot', name: 'Cá đuôi chuột', scientificName: 'Coryphaenoides rupestris', zone: 2, rarity: 'rare',
-      weightKg: [0.3,3], lengthCm: [35,95], sellPrice: 95,
+      id: 'ca-duoi-chuot', name: 'Cá đuôi chuột', scientificName: 'Coryphaenoides rupestris', zone: 2, rarity: 'uncommon',
+      weightKg: [0.3,3], lengthCm: [35,95], sellPrice: 50,
       description: 'Đầu tròn lắc nhẹ rồi chiếc đuôi nhọn ngoắt mất trong tối.',
     },
     {
       id: 'ca-mat-ong', name: 'Cá mắt ống', scientificName: 'Macropinna microstoma', zone: 2, rarity: 'rare',
-      weightKg: [0.015,0.15], lengthCm: [7,15], sellPrice: 115,
+      weightKg: [0.015,0.15], lengthCm: [7,15], sellPrice: 96,
       description: 'Hai mắt xanh hướng lên qua vòm đầu trong veo.',
     },
     {
       id: 'ca-dai-bac', name: 'Cá mái chèo', scientificName: 'Regalecus glesne', zone: 2, rarity: 'rare',
-      weightKg: [2,40], lengthCm: [110,370], sellPrice: 120,
+      weightKg: [2,40], lengthCm: [110,370], sellPrice: 110,
       description: 'Một chiếc mào đỏ lướt theo dải thân bạc dài hơn cả mái chèo.',
     },
     {
-      id: 'ca-mieng-tui', name: 'Lươn miệng túi', scientificName: 'Eurypharynx pelecanoides', zone: 2, rarity: 'rare',
-      weightKg: [0.06,0.9], lengthCm: [28,85], sellPrice: 100,
+      id: 'ca-mieng-tui', name: 'Lươn miệng túi', scientificName: 'Eurypharynx pelecanoides', zone: 2, rarity: 'uncommon',
+      weightKg: [0.06,0.9], lengthCm: [28,85], sellPrice: 51,
       description: 'Hàm dưới xòe như túi lưới và cuối đuôi lóe một đốm hồng.',
     },
     {
-      id: 'ca-rang-nanh', name: 'Cá răng nanh', scientificName: 'Anoplogaster cornuta', zone: 2, rarity: 'rare',
-      weightKg: [0.03,0.25], lengthCm: [8,17], sellPrice: 85,
+      id: 'ca-rang-nanh', name: 'Cá răng nanh', scientificName: 'Anoplogaster cornuta', zone: 2, rarity: 'uncommon',
+      weightKg: [0.03,0.25], lengthCm: [8,17], sellPrice: 48,
       description: 'Hai chiếc răng màu ngà nhô ra khi chú cá bé xíu ngoạm đầu dây.',
     },
     {
-      id: 'ca-den-sau', name: 'Cá đèn chấm ngọc', scientificName: 'Myctophum punctatum', zone: 2, rarity: 'rare',
-      weightKg: [0.003,0.04], lengthCm: [4,11], sellPrice: 80,
+      id: 'ca-den-sau', name: 'Cá đèn chấm ngọc', scientificName: 'Myctophum punctatum', zone: 2, rarity: 'common',
+      weightKg: [0.003,0.04], lengthCm: [4,11], sellPrice: 48,
       description: 'Chuỗi chấm ngọc dưới sườn cứ chớp lên mỗi lần cá đảo mình.',
     },
     // Ban ngày (5 loài)

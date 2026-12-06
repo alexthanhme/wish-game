@@ -27,7 +27,7 @@ const storage = {getItem:key=>saved.get(key) ?? null,setItem:(key,value)=>saved.
 const ctx = vm.createContext({ crypto, setTimeout, clearTimeout, localStorage:storage,navigator:{language:'vi-VN'}, document: {body:new Element(),querySelector:()=>new Element(),createElement: () => new Element()}, URLSearchParams, performance });
 vm.runInContext(readFileSync(new URL('../functions/lib/name-rule.js',import.meta.url),'utf8'),ctx);
 ctx.window = ctx;
-for (const file of ['core/ns','data/i18n','data/fish','data/zones','logic/save','wish/game','wish/star-jelly','wish/sea-events','logic/events','wish/art','wish/story','wish/leaderboard','wish/stages','wish/home','data/palette','wish/ui']) {
+for (const file of ['core/ns','data/i18n','data/fish','data/zones','logic/roll','logic/save','wish/game','wish/star-jelly','wish/sea-events','logic/events','wish/art','wish/story','wish/leaderboard','wish/stages','wish/home','data/palette','wish/ui']) {
   if (file === 'wish/game') {
     vm.runInContext(readFileSync(new URL('../src/logic/reel.js',import.meta.url),'utf8'),ctx);
     ctx.TW = {state:{},q:new URLSearchParams(),emit(){},boat:{rest:{}}};
