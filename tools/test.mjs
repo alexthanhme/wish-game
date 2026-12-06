@@ -89,7 +89,7 @@ for (const [id,night,mood,afterDolphins] of [
   for (let i=0;i<2000;i++) if (CV.logic.roll({fishTable:CV.data.fish,zone:0,night:true,hour:23,weather:{id:'storm',uncommonFactor:1.5},dryStreak:0,rand}).fish.id==='hac-ngu') black++;
   check(black===0,'Hắc Ngư không cắn ở Vịnh');
   const tableFor = z => CV.logic.zones.fishTable({family:{seaZone:z,day:21},boat:'thuyen-go',line:2});
-  const expectedByZone = [[[7,5,3],[7,6,5]], [[7,5,3],[7,5,3]], [[7,5,4],[7,5,4]]];
+  const expectedByZone = [[[7,5,3],[7,6,5]], [[7,5,3],[7,5,3]], [[5,5,4],[5,5,4]]];
   const observed = new Set();
   for (const z of [0,1,2]) {
     const fishTable = tableFor(z);

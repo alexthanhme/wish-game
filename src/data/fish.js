@@ -176,7 +176,7 @@ for (const [id, name, rarity, min, max, short, long, description, scientificName
     },
     {
       id: 'ca-riu', name: 'Cá rìu bạc', scientificName: 'Argyropelecus aculeatus', zone: 2, rarity: 'common',
-      weightKg: [0.003,0.03], lengthCm: [3,8], sellPrice: 46,
+      weightKg: [0.003,0.03], lengthCm: [3,8], sellPrice: 15,
       description: 'Bụng dẹp như lưỡi rìu mang một hàng đèn xanh bé xíu.',
     },
     {
@@ -221,7 +221,7 @@ for (const [id, name, rarity, min, max, short, long, description, scientificName
     },
     {
       id: 'ca-den-sau', name: 'Cá đèn chấm ngọc', scientificName: 'Myctophum punctatum', zone: 2, rarity: 'common',
-      weightKg: [0.003,0.04], lengthCm: [4,11], sellPrice: 48,
+      weightKg: [0.003,0.04], lengthCm: [4,11], sellPrice: 17,
       description: 'Chuỗi chấm ngọc dưới sườn cứ chớp lên mỗi lần cá đảo mình.',
     },
     // Ban ngày (5 loài)

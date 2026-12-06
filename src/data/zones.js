@@ -7,8 +7,9 @@
       'ca-nuc': 'common', 'ca-bac-ma': 'common', 'ca-phen': 'common', 'ca-buom': 'common', 'ca-chim': 'common'
     } },
     { name: ['Vực Sâu', 'Legendary Depths'], day: 15, visitors: {
-      'ca-ngu-vay-vang': 'common', 'ca-thu-ngang': 'common', 'ca-mat-trang': 'common',
-      'ca-heo-co': 'common', 'ca-cam': 'common', 'ca-den-long': 'rare'
+      // 06/12 anh Thanh: Vực Sâu về khoảng 30–35 xu mỗi lượt cắn. Cá thường theo ra là loài rẻ của Khơi xa,
+      // không còn cá hiếm Khơi xa (62–75 xu) đứng ở hạng thường.
+      'ca-chuon': 'common', 'ca-nham': 'common', 'ca-mat-to': 'common', 'ca-den-long': 'rare'
     } }
   ];
   function available(p, zone) {
