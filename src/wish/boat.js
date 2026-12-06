@@ -10,18 +10,19 @@
   const SEAT = RIM - .010, MZ = -.155, LEAN = .17;
   const HATZ = LEAN * .67 + .045;
   const FOOTBOARD = FLOOR + .365, REST_SLAT = MZ + .285;
-  // The eye stays above the bow quarter so both hands can work in front of the seat.
-  const PAD_AZIMUTH = .89;
+  // The seated angler's left is +X. The eye sits 12 cm forward of his hip.
+  const PAD_AZIMUTH = Math.asin((MZ + .12) / (R + .044));
   const radialX = Math.cos(PAD_AZIMUTH), radialZ = Math.sin(PAD_AZIMUTH);
   const PAD_PIVOT = [(R + .044) * radialX, RIM + .085, (R + .044) * radialZ];
-  const PAD_INBOARD = 1.10, PAD_OUTBOARD = 2.27, PAD_TIP = PAD_INBOARD + PAD_OUTBOARD;
-  const PAD_UPPER_GRIP = .205, PAD_LOWER_GRIP = .365, PAD_BLADE = .42;
+  const PAD_INBOARD = 1.28, PAD_OUTBOARD = 2.37, PAD_TIP = PAD_INBOARD + PAD_OUTBOARD;
+  const PAD_UPPER_GRIP = .075, PAD_LOWER_GRIP = .26, PAD_BLADE = .42;
+  const ROW_RATE = 1.27, ROW_PULL_START = .10, ROW_PULL_END = .48;
   const ROD_SLEEVE = [-.76, FLOOR + .20, .35];
   // Released, the rounded butt bears on a wooden rest and the lashing holds the shaft.
-  const PAD_REST_Y = FOOTBOARD + .153;
+  const PAD_REST_Y = PAD_PIVOT[1] + .065;
   const restRise = PAD_PIVOT[1] - PAD_REST_Y;
   const restRun = Math.sqrt(PAD_INBOARD ** 2 - restRise ** 2);
-  const PAD_REST_YAW = Math.asin((PAD_PIVOT[2] - REST_SLAT) / restRun);
+  const PAD_REST_YAW = -.50;
   const PAD_REST_SLOPE = -restRise / restRun;
   const restX = Math.cos(PAD_REST_YAW) * restRun / PAD_INBOARD;
   const restZ = Math.sin(PAD_REST_YAW) * restRun / PAD_INBOARD;
@@ -513,7 +514,8 @@ void main(){
     TW.lighthouse?.init(builder, lathe, tube);
     const ALB = TW.qf('alb', 0.4), MT = PAL.materials, col = (hex, k) => mul(lin(hex), ALB * (k || 1));
     C.boat = col(MT.hullOuter.color, 1.72); C.inner = col('#9a7a58', 1.05); C.rim = col(MT.hullRim.accent, 0.48); C.bench = col(MT.bench.color);
-    C.shirt = col('#3f7276', 1.26); C.pants = col('#313e56', 1.05); C.skin = col('#c6885c', 1.32);
+    C.shirt = col('#63412e', 1.26); C.pants = col('#313e56', 1.05); C.skin = col('#c6885c', 1.32);
+    C.distantShirt = col('#3f7276', 1.26);
     C.hat = col(MT.hat.color, 0.5); C.beard = col('#d5d0be', 1.4);
     C.rod = col(MT.rod.color, 0.92); C.rodNode = col(MT.rod.shade, 0.72); C.wrap = col(PAL.rodWrap || '#261c15', 0.8); C.pole = col(MT.lanternPole.color);
     C.bobber = lin(PAL.bobber); C.shadow = lin(PAL.fishShadow); C.gold = lin(PAL.gold); C.foam = lin(PAL.foam);
@@ -558,8 +560,10 @@ void main(){
       tube(b, [-width, y, z], [width, y, z], .055, .055, C.bench, 8, .77);
     }
     const restTop = PAD_REST_Y - .026;
+    tube(b, [paddleGrip[0], FOOTBOARD - .046, MZ + .495],
+      [paddleGrip[0], FOOTBOARD - .046, paddleGrip[1] + .065], .035, .035, C.bench, 8, .77);
     lathe(b, [[.046, 0],[.040,.035],[.031,restTop - FOOTBOARD],[.001,restTop - FOOTBOARD]],
-      paddleGrip[0], FOOTBOARD, REST_SLAT, C.bench, 10, .77);
+      paddleGrip[0], FOOTBOARD, paddleGrip[1], C.bench, 10, .77);
     lathe(b, [[0.001, 0], [0.15, 0.01], [0.18, 0.12], [0.14, 0.24], [0.16, 0.27]], -0.58, FLOOR + 0.04, 0.18, C.bench, 12, 0.5);
 
     // Thân ông lão, chân trần, đầu, râu bạc, nón lá (hai tay dựng động theo cần câu ở poseMesh)
@@ -821,7 +825,7 @@ void main(){
       qQuad(sPts[r][c], sPts[r][c + 1], sPts[r + 1][c + 1], sPts[r + 1][c], 1, 0.08, 0, sailC, 0.2);
     }
     // Bóng ngư phủ đội nón đứng lái phía sau mui & đèn dầu ấm trước mui ghe
-    lathe(gb, [[0.24, 0], [0.21, 0.95], [0.01, 1.15]], 0, 0.92, -4.35, C.shirt, 8, 0.2);
+    lathe(gb, [[0.24, 0], [0.21, 0.95], [0.01, 1.15]], 0, 0.92, -4.35, C.distantShirt, 8, 0.2);
     lathe(gb, [[0.38, 0], [0.18, 0.14], [0.01, 0.25]], 0, 2.05, -4.35, cabC, 10, 0.6);
     lathe(gb, ball(0.20, 5), 0, 2.35, 0.15, C.gold, 8, 1);
     return gb.mesh();
@@ -872,12 +876,13 @@ void main(){
   }
 
   // ---------------------------------------------------------------- vật lý nổi theo mặt sóng thật & nước tràn lòng thúng
-  const st = { px: 0, pz: 0, vx: 0, vz: 0, heading: 0, y: 0, vy: 0, pitch: 0, vp: 0, roll: 0, vr: 0, wob: 0, pad: 0, stampA: 0, bilge: 0, sloshX: 0, sloshZ: 0, vsx: 0, vsz: 0, spillCool: 0 };
+  const st = { px: 0, pz: 0, vx: 0, vz: 0, heading: 0, y: 0, vy: 0, pitch: 0, vp: 0, roll: 0, vr: 0, rowK: 0, strokePhase: 0, pad: 0, stampA: 0, bilge: 0, sloshX: 0, sloshZ: 0, vsx: 0, vsz: 0, spillCool: 0 };
   let bladeWet = false, bladeWakeIn = 0;
   const w0 = { x: 0, y: 0, z: 0, nx: 0, ny: 1, nz: 0 }, w1 = { x: 0, y: 0, z: 0, nx: 0, ny: 1, nz: 0 };
   function reset(x, z, heading) {
     st.px = x; st.pz = z; st.vx = st.vz = 0; st.heading = heading; st.vy = st.vp = st.vr = 0; st.pitch = st.roll = 0;
     st.bilge = 0; st.sloshX = st.sloshZ = st.vsx = st.vsz = 0;
+    st.rowK = st.strokePhase = 0;
     bladeWet = false; bladeWakeIn = 0;
     env.wave(x, z, w0); st.y = env.seaHeightRaw(x + w0.x, z + w0.z, w1);
   }
@@ -910,7 +915,6 @@ void main(){
       st.heading += TW.wrapAngle(Math.atan2(st.vx, st.vz) - st.heading) * Math.min(1, dt * 2.5);
     }
     st.heading = TW.wrapAngle(st.heading);
-    st.wob += dt * (3.1 + 1.8 * st.pad);
 
     // Đo cao độ mặt biển THẬT (seaHeight đã khử độ trôi ngang Gerstner) tại tâm và 4 điểm vành thúng
     const sh = Math.sin(st.heading), ch = Math.cos(st.heading), d = R * 0.92;
@@ -922,8 +926,10 @@ void main(){
 
     // Thúng tre nhẹ nổi cao trên đầu sóng; chỉ hơi khẳm xuống khi có nước đọng trong lòng
     const ty = 0.38 * hC + 0.155 * (hF + hB + hR + hL) + 0.015 * st.pad + .012 * Math.sin(S.time * 1.75) - st.bilge * 0.34;
-    const tp = -Math.atan2(hF - hB, 2 * d) * 0.92 + 0.055 * tens + 0.020 * st.pad * Math.sin(st.wob);
-    const tr = Math.atan2(hR - hL, 2 * d) * 0.92 + 0.040 * st.pad * Math.cos(st.wob);
+    const strokeAngle = (st.strokePhase - ROW_PULL_START) * 2 * Math.PI;
+    const strokeLoad = st.pad * st.rowK;
+    const tp = -Math.atan2(hF - hB, 2 * d) * 0.92 + 0.055 * tens + 0.026 * strokeLoad * Math.sin(strokeAngle);
+    const tr = Math.atan2(hR - hL, 2 * d) * 0.92 + 0.039 * strokeLoad * Math.sin(strokeAngle + .40);
 
     // Tích phân chia bước nhỏ với giảm chấn nhạy: thúng nổi bập bềnh theo từng con sóng ngay cả khi biển êm
     const heave0 = st.vy, steps = dt > 0.022 ? 2 : 1, sdt = dt / steps;
@@ -1103,31 +1109,40 @@ void main(){
     const input = TW.game.input;
     const rowing = !on && (TW.q.get('rowdemo') === '1' || Math.hypot(input.mx, input.mz) > .08);
     // Stage the hands before moving the shaft. The same path reverses on release.
-    const rowStep = dt / .35;
-    st.rowK = TW.saturate((st.rowK || 0) + (rowing ? rowStep : -rowStep));
+    const rowStep = dt / .33;
+    const wasRowing = st.rowK === 1;
+    st.rowK = TW.saturate(st.rowK + (rowing ? rowStep : -rowStep));
     const rk = st.rowK;
     const padK = TW.smoothstep(.22, 1, rk);
     const reachK = TW.smoothstep(.06, .22, rk);
     const rodK = TW.smoothstep(0, .12, rk);
-    const stroke = Math.sin(st.wob), lift = Math.cos(st.wob);
-    const power = TW.smoothstep(-.26, .40, lift);
+    // Enter the stroke after the hands settle; hold the current phase on release.
+    if (rk === 0) st.strokePhase = 0;
+    if (rk === 1 && wasRowing) {
+      st.strokePhase = (st.strokePhase + dt * (3.1 + 1.8 * st.pad) * ROW_RATE / (2 * Math.PI)) % 1;
+    }
+    const phase = st.strokePhase;
+    const pull = TW.smoothstep(ROW_PULL_START, ROW_PULL_END, phase);
+    const recovery = TW.smoothstep(.56, .98, phase);
+    const drive = pull - recovery;
+    const power = TW.smoothstep(.015, .095, phase) * (1 - TW.smoothstep(.48, .565, phase));
     const breath = Math.sin(S.time * 1.85), sway = Math.sin(S.time * 1.15);
     const pickUp = reachK * (1 - TW.smoothstep(0, .68, padK));
-    const turn = TW.lerp(TW.lerp(rodYaw * .18 + .13, .19, reachK), .29, pickUp);
+    const turn = TW.lerp(TW.lerp(rodYaw * .18 + .13, .17 + .15 * drive, reachK), .31, pickUp);
     const lean = on && rg.fighting ? -.18 - .18 * tens
-      : TW.lerp(TW.lerp(.07 + .034 * breath, .025 + .075 * power, reachK), .47, pickUp);
+      : TW.lerp(TW.lerp(.07 + .034 * breath, TW.lerp(.217, .038, drive), reachK), .38, pickUp);
     M.fromTRS(torso, 0, SEAT, MZ, turn, lean, .022 * sway * (1 - reachK));
     const shL = M.transformPoint(torso, [-.222,.409,.088]);
     const shR = M.transformPoint(torso, [.222,.409,.088]);
     // The one rigid shaft sweeps around the eye. Aim the blade at the local wave.
-    const sweep = TW.lerp(PAD_REST_YAW, .825 + .085 * stroke, padK);
+    const sweep = TW.lerp(PAD_REST_YAW, -.16 - .24 * drive, padK);
     const fx = Math.cos(sweep), fz = Math.sin(sweep);
     let slope = PAD_REST_SLOPE;
     if (padK > 0) {
       const pivot = M.transformPoint(model, PAD_PIVOT);
       const mid = PAD_OUTBOARD - PAD_BLADE * .5;
       const hullTilt = model[1] * fx + model[9] * fz;
-      const desiredDepth = TW.lerp(-.197, .038, power);
+      const desiredDepth = TW.lerp(-.165, .125, power);
       let angle = .30;
       for (let i = 0; i < 2; i++) {
         const across = mid * Math.cos(angle), drop = mid * Math.sin(angle);
@@ -1137,15 +1152,14 @@ void main(){
         angle = Math.asin(TW.clamp(down / Math.hypot(model[5], hullTilt), -.13, .81))
           + Math.atan2(hullTilt, model[5]);
       }
-      const gripRise = (shL[1] - .004 - PAD_PIVOT[1]) / (PAD_INBOARD - PAD_UPPER_GRIP);
-      angle = Math.min(angle, Math.asin(gripRise));
       slope = TW.lerp(PAD_REST_SLOPE, Math.tan(angle), padK);
     }
     const norm = 1 / Math.hypot(1, slope);
     const ux = fx * norm, uy = -slope * norm, uz = fz * norm;
     const pp = [PAD_PIVOT[0] - ux * PAD_INBOARD, PAD_PIVOT[1] - uy * PAD_INBOARD,
       PAD_PIVOT[2] - uz * PAD_INBOARD];
-    const bank = TW.lerp(Math.PI / 2, (1 - power) * .18, padK);
+    // Present the broad face on the pull, then feather the blade on the return.
+    const bank = TW.lerp(.38, TW.lerp(.18, 1.34, power), padK);
     const cb = Math.cos(bank), sb = Math.sin(bank);
     const ax = -fz, az = fx, nx = fx * uy, ny = -norm, nz = fz * uy;
     paddle.set([ax*cb+nx*sb, ny*sb, az*cb+nz*sb, 0, -ux,-uy,-uz,0,
@@ -1171,12 +1185,12 @@ void main(){
       if (wet !== bladeWet || (wet && bladeWakeIn <= 0)) {
         const contact = mix3(tip, heel, TW.saturate(tipDepth / Math.max(.001, tipDepth - heelDepth)));
         const surface = env.seaHeight(contact[0], contact[2]);
-        if (TW.ocean) TW.ocean.addWake(contact[0], contact[2], wet ? .66 : .42, .56);
+        if (TW.ocean) TW.ocean.addWake(contact[0], contact[2], wet ? .92 : .40, .66);
         if (wet !== bladeWet && TW.fx) {
           TW.fx.emit('spray', contact[0], surface + .025, contact[2],
-            { n: wet ? 6 : 4, up: wet ? .55 : .36, spread: .44, size: .72, life: .48 });
+            { n: wet ? 9 : 4, up: wet ? .82 : .36, spread: .54, size: .80, life: .51 });
           TW.fx.emit('splash', contact[0], surface + .025, contact[2],
-            { n: 4, up: .06, spread: .34, size: .74, life: .63, vx: st.vx * .3, vz: st.vz * .3 });
+            { n: wet ? 6 : 3, up: .06, spread: .42, size: .80, life: .67, vx: st.vx * .16, vz: st.vz * .16 });
         }
         bladeWakeIn = .11;
       }

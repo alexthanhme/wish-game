@@ -497,21 +497,25 @@
     const fx = Math.sin(cam.yaw), fz = Math.cos(cam.yaw), k = cam.fishK, e = k * k * (3 - 2 * k);
     const portrait = TW.env.sceneH > TW.env.sceneW;
     const back = TW.lerp(portrait ? 8.2 : 7.0, portrait ? 6.4 : 6.0, e), up = TW.lerp(3.4, portrait ? 6.0 : 5.6, e), ahead = TW.lerp(2.6, 3.0, e), ty = TW.lerp(0.9, 0.1, e);
+    // Leave room for the blade on the left in portrait, without changing the steering bearing.
+    const paddleRoom = cam.paddleRoom = TW.damp(cam.paddleRoom || 0, portrait && !TW.awaitStart ? .76 * (1 - e) : 0, 4.8, dt);
+    const viewX = cam.x + fz * paddleRoom, viewZ = cam.z - fx * paddleRoom;
     // lúc câu, ống kính lệch sang trái để thấy ông lão nghiêng người và cần tre chĩa ra mạn
     const yv = cam.yaw - 0.5 * e, bx = Math.sin(yv), bz = Math.cos(yv);
     let py = cam.y + up;
-    const sea = TW.env.seaHeight(cam.x - bx * back, cam.z - bz * back);
+    const eyeX = viewX - bx * back, eyeZ = viewZ - bz * back;
+    const sea = TW.env.seaHeight(eyeX, eyeZ);
     if (py < sea + 1.2) py = sea + 1.2;
     // 05/12: sóng dựng giữa ống kính và thúng thì ống kính tự nâng, luôn thấy trọn thúng
     { let need = py; const hy = b.y + 0.05;
       for (const f of [0.3, 0.55, 0.8]) {
-        const s2 = TW.env.seaHeight((cam.x - bx * back) * (1 - f) + b.x * f, (cam.z - bz * back) * (1 - f) + b.z * f);
+        const s2 = TW.env.seaHeight(eyeX * (1 - f) + b.x * f, eyeZ * (1 - f) + b.z * f);
         need = Math.max(need, (s2 + 0.38 - hy * f) / (1 - f));
       }
       cam.lift = TW.damp(cam.lift || 0, Math.min(6, need - py), need - py > (cam.lift || 0) ? 7 : 1.6, dt); py += cam.lift; }
-    c.pos[0] = cam.x - bx * back; c.pos[1] = py; c.pos[2] = cam.z - bz * back;
+    c.pos[0] = eyeX; c.pos[1] = py; c.pos[2] = eyeZ;
     if(tornado.phase==='chase')c.pos[0]+=.12*(1-tornado.dist01)*Math.sin(S.time*43);
-    c.target[0] = cam.x + fx * ahead; c.target[1] = cam.y + ty; c.target[2] = cam.z + fz * ahead;
+    c.target[0] = viewX + fx * ahead; c.target[1] = cam.y + ty; c.target[2] = viewZ + fz * ahead;
     c.fov = portrait ? 60 : 48; c.near = 0.25;
     if (cinematic) TW.starJelly.camera(c, cam.yaw, b);
   }
